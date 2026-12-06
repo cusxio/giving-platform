@@ -6,7 +6,7 @@ interface TransactionStatusProps {
   status: Status
 }
 
-export const transactionStatusStyles: Record<Status, string> = {
+const transactionStatusStyles: Record<Status, string> = {
   cancelled: cx('bg-elevated text-fg-muted'),
   failed: cx('bg-base-error text-fg-error'),
   held: cx('bg-base-warning text-fg-warning'),

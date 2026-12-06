@@ -34,7 +34,9 @@ describe('storing a code', () => {
   it('refreshes the live row that already holds its hash, with the new expiry and mode', async () => {
     expect.hasAssertions()
 
-    const statements = await sent(createToken(7, 'hash-of-123456', 'login'))
+    const statements = await sent(
+      createToken(7, 'hash-of-123456', 'login', new TZDate(minutesFromNow(5), 'UTC')),
+    )
 
     expect(statements).toStrictEqual([
       {

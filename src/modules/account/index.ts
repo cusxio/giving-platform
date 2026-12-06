@@ -6,4 +6,4 @@ export {
   useUpdateUserMutation,
   welcomeQuery,
 } from './account.queries'
-export type { User, UserSettings } from './account.types'
+export type { EarlierGift, User, UserSettings, Welcome } from './account.types'

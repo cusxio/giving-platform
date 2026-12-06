@@ -20,3 +20,13 @@ export function Spinner(props: SpinnerProps) {
     </svg>
   )
 }
+
+/** A small turning ring for a button that is busy. Turns by transform only. */
+export function BusyRing() {
+  return (
+    <span
+      aria-hidden
+      className="size-4 shrink-0 animate-spin rounded-full border-2 border-white/35 border-t-white"
+    />
+  )
+}

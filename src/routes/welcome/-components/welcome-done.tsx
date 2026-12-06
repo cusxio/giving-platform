@@ -1,30 +1,50 @@
-import { ArrowRightIcon } from '@phosphor-icons/react/dist/ssr'
-import { useNavigate } from '@tanstack/react-router'
-import { useCallback } from 'react'
+import { Link } from '@tanstack/react-router'
 
-import { TransactionIconStatus } from '#/components/transaction-icon-status'
-import { Button, buttonVariants } from '#/components/ui/button'
+import { ArrowRightIcon, CheckIcon } from '#/components/icons'
+import { buttonVariants } from '#/components/ui/button'
+import { cx } from '#/styles/cx'
 
-export function WelcomeDone() {
-  const navigate = useNavigate()
-  const goToOverview = useCallback(() => {
-    void navigate({ replace: true, to: '/overview' })
-  }, [navigate])
+/** What the donor chose for their guest gifts. `none` when they had none. */
+export type Choice = 'leave_out' | 'none' | 'show'
+
+export function WelcomeDone(props: {
+  choice: Choice
+  earlier: { count: number; total: string }
+  firstName: string
+}) {
+  const { choice, earlier, firstName } = props
 
   return (
-    <>
-      <TransactionIconStatus status="success" />
-      <div className="flex flex-col gap-y-4">
-        <h1 className="text-center text-4xl font-bold">You’re all set!</h1>
-        <p className="text-center text-balance text-fg-muted">
-          Your setup is complete and everything’s ready for you. Take a moment to look around and
-          make yourself at home.
-        </p>
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-2 text-center">
+        <span className="flex size-18 animate-pop items-center justify-center rounded-full bg-went-tint text-went">
+          <CheckIcon size={34} strokeWidth={2.2} />
+        </span>
+        <div className="flex animate-rise flex-col gap-2 [animation-delay:120ms]">
+          <h1 className="text-[30px] leading-[1.15] font-medium tracking-[-0.025em]">
+            You&apos;re all set, {firstName}
+          </h1>
+          <p className="text-balance text-fg-secondary">{lead(choice, earlier)}</p>
+        </div>
       </div>
-      <Button className={buttonVariants.second} onClick={goToOverview}>
-        Continue to home
-        <ArrowRightIcon size={16} weight="bold" />
-      </Button>
-    </>
+
+      <div className="animate-rise pt-8 [animation-delay:220ms]">
+        <Link className={cx(buttonVariants.main, 'w-full')} to="/">
+          Continue to Give
+          <ArrowRightIcon />
+        </Link>
+      </div>
+    </div>
   )
+}
+
+function lead(choice: Choice, earlier: { count: number; total: string }) {
+  if (choice === 'show') {
+    const gifts = earlier.count === 1 ? 'gift' : 'gifts'
+    return `Your ${earlier.count.toString()} earlier ${gifts}, ${earlier.total} in all, show in your history. You can change this in You.`
+  }
+  if (choice === 'leave_out') {
+    return 'Your history starts with your next gift. You can show your earlier gifts in You whenever you like.'
+  }
+  return 'Your account is ready. Gifts you make while signed in show up in your overview.'
 }

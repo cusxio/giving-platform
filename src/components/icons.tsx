@@ -152,3 +152,12 @@ export const SearchIcon = icon(
 )
 
 export const ReturnIcon = icon(<path d="M4 4v5h5M4.5 9A8 8 0 1 1 4 12" />)
+
+export const MailIcon = icon(
+  <>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <path d="M3.5 7l8.5 6 8.5-6" />
+  </>,
+)
+
+export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)

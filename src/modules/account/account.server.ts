@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { Type } from 'typebox'
 import { Compile } from 'typebox/compile'
 
-import { hasGuestTransaction } from '#/modules/payments/server'
+import { guestGiftItems } from '#/modules/payments/server'
 import { SignedOut, anyone, requireUser } from '#/server/authorize.server'
 import type { Deps } from '#/server/deps.server'
 import { required } from '#/server/infra-error'
@@ -11,16 +11,17 @@ import { noInput, parseWith } from '#/server/input.server'
 import { defineMutation, defineRead, returning, toNotFound } from '#/server/procedure.server'
 
 import { AccountNotFound } from './account.errors'
+import { toEarlierGifts } from './earlier-gifts'
 import { upsertPrivacyMode } from './user-settings.repository.server'
 import type { User } from './users.repository.server'
 import { findUserById, updateUserById } from './users.repository.server'
 
 export async function loadWelcome(deps: Pick<Deps, 'db'>, userId: User['id']) {
-  const read = await deps.db.batch([findUserById(userId), hasGuestTransaction(userId)])
-  return read.andThen(([user, guestTransactionExists]) =>
+  const read = await deps.db.batch([findUserById(userId), guestGiftItems(userId)])
+  return read.andThen(([user, items]) =>
     user === null
       ? Result.err(new AccountNotFound({ userId }))
-      : Result.ok({ guestTransactionExists, user }),
+      : Result.ok({ earlierGifts: toEarlierGifts(items), user }),
   )
 }
 

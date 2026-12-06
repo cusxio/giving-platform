@@ -15,16 +15,37 @@ export type TransactionId = Transaction['id']
 
 export { newTransactionId } from '#/server/schema.server'
 
-/** Whether the user gave as a guest before signing up. */
-export const hasGuestTransaction = defineQuery(
-  'payments.hasGuestTransaction',
+/**
+ * One row per fund of each gift the user made as a guest that went through, in cents.
+ * Newest gift first, then its largest fund.
+ */
+export const guestGiftItems = defineQuery(
+  'payments.guestGiftItems',
   (db, userId: User['id']) =>
     db
-      .select({ exists: transactions.id })
+      .select({
+        amount: transactionItems.amount,
+        createdAt: transactions.createdAt,
+        fundName: funds.name,
+        transactionId: transactions.id,
+      })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), eq(transactions.createdAs, 'guest')))
-      .limit(1),
-  (found) => found.length > 0,
+      .innerJoin(transactionItems, eq(transactionItems.transactionId, transactions.id))
+      .innerJoin(funds, eq(funds.id, transactionItems.fundId))
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.createdAs, 'guest'),
+          eq(transactions.status, COUNTED_STATUS),
+        ),
+      )
+      .orderBy(
+        desc(transactions.createdAt),
+        desc(transactions.id),
+        desc(transactionItems.amount),
+        asc(funds.name),
+      ),
+  rows,
 )
 
 export const findReceipt = defineQuery(

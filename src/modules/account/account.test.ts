@@ -2,7 +2,7 @@ import { isNotFound, isRedirect } from '@tanstack/react-router'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type { AuthErrorResponse, ServerErrorResponse, ValidationErrorResponse } from '#/core/wire'
-import { hasGuestTransaction } from '#/modules/payments/server'
+import { guestGiftItems } from '#/modules/payments/server'
 import { createDriverDb } from '#/server/testing/driver-db'
 import { createFakeDb } from '#/server/testing/fake-db'
 import { recordingLogger } from '#/server/testing/recording-logger'
@@ -20,6 +20,7 @@ import {
   updateProfile,
   updateUserAction,
 } from './account.server'
+import type { EarlierGift } from './earlier-gifts'
 import type { UserSettings } from './user-settings.repository.server'
 import { upsertPrivacyMode } from './user-settings.repository.server'
 import type { User } from './users.repository.server'
@@ -82,37 +83,51 @@ describe('the current user', () => {
 })
 
 describe('the welcome data', () => {
-  it.each([true, false])('reports guestTransactionExists=%s', async (exists) => {
+  it('reads the user and their guest gifts that went through in one round trip', async () => {
     expect.hasAssertions()
 
+    const gaveAt = new Date('2026-07-12T02:00:00Z')
     const db = createFakeDb()
       .on(findUserById, () => user)
-      .on(hasGuestTransaction, () => exists)
+      .on(guestGiftItems, () => [
+        { amount: 20_000, createdAt: gaveAt, fundName: 'Tithe', transactionId: 'T1' },
+        { amount: 2000, createdAt: gaveAt, fundName: 'Offering', transactionId: 'T1' },
+      ])
 
     expect(okValue(await loadWelcome({ db }, 2))).toStrictEqual({
-      guestTransactionExists: exists,
+      earlierGifts: [
+        {
+          amount: 220,
+          createdAt: gaveAt,
+          id: 'T1',
+          items: [
+            { amount: 200, fundName: 'Tithe' },
+            { amount: 20, fundName: 'Offering' },
+          ],
+        },
+      ],
       user,
     })
-    expect(db.roundTrips).toStrictEqual([[findUserById.queryName, hasGuestTransaction.queryName]])
+    expect(db.roundTrips).toStrictEqual([[findUserById.queryName, guestGiftItems.queryName]])
   })
 
   it('answers the signed-in user, redirects a guest to login, and hides a missing account', async () => {
     expect.hasAssertions()
 
     expectTypeOf<Awaited<ReturnType<typeof getWelcome>>>().toEqualTypeOf<{
-      guestTransactionExists: boolean
+      earlierGifts: EarlierGift[]
       user: User
     }>()
     const found = createFakeDb()
       .on(findUserById, () => user)
-      .on(hasGuestTransaction, () => false)
+      .on(guestGiftItems, () => [])
     const gone = createFakeDb()
       .on(findUserById, () => null)
-      .on(hasGuestTransaction, () => true)
+      .on(guestGiftItems, () => [])
 
     await expect(
       getWelcomeAction({ context: testContext(MEMBER, { db: found }) }),
-    ).resolves.toStrictEqual({ guestTransactionExists: false, user })
+    ).resolves.toStrictEqual({ earlierGifts: [], user })
     const guest = await getWelcomeAction({ context: testContext(null, { db: found }) }).catch(
       (error: unknown) => error,
     )
@@ -131,7 +146,7 @@ describe('the welcome data', () => {
 
     const db = createFakeDb()
       .on(findUserById, () => user)
-      .on(hasGuestTransaction, fail)
+      .on(guestGiftItems, fail)
     const { events, logger } = recordingLogger()
 
     await expect(

@@ -6,6 +6,7 @@ import { cx } from '#/styles/cx'
 interface InputProps extends Pick<
   FormInputProps,
   | 'autoCapitalize'
+  | 'autoComplete'
   | 'className'
   | 'disabled'
   | 'inputMode'
@@ -13,7 +14,9 @@ interface InputProps extends Pick<
   | 'name'
   | 'placeholder'
   | 'readOnly'
+  | 'ref'
   | 'required'
+  | 'spellCheck'
   | 'type'
 > {
   hideLabel?: boolean

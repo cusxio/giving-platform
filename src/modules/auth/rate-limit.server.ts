@@ -8,8 +8,8 @@ import type { Deps } from '#/server/deps.server'
 import type { InfraError } from '#/server/infra-error'
 
 import { RateLimitExceededError } from './auth.errors'
+import { CODE_LIFETIME_MINUTES } from './login-code'
 import { recordAttempt, resetAttempts } from './rate-limits.repository.server'
-import { CODE_LIFETIME_MINUTES } from './tokens.repository.server'
 
 type Action = 'otp_request' | 'otp_verify'
 

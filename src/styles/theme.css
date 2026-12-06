@@ -78,6 +78,7 @@
   --animate-pop: pop 420ms var(--ease-calm);
   --animate-halo: halo 800ms var(--ease-calm) both;
   --animate-roll: roll 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shake: shake 360ms var(--ease-calm);
 
   @keyframes swap {
     from {
@@ -131,6 +132,22 @@
   @keyframes roll {
     from {
       transform: translateY(0);
+    }
+  }
+
+  /* A code that didn't work shakes once, side to side. */
+  @keyframes shake {
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(5px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(2px);
     }
   }
 
