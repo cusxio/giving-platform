@@ -435,6 +435,7 @@ describe('refusing a reply', () => {
       const response = await handleEghlReturnPost(stubPaymentService(logger), request)
 
       expect(response).toMatchObject({ options: { replace: true, to: '/uh-oh' } })
+      expect(response).not.toHaveProperty('options.search')
       expect(events.map(({ event }) => event)).toStrictEqual([
         'eghl.return.received',
         `eghl.return.${why}`,
@@ -531,7 +532,7 @@ describe('failing to record a settlement', () => {
         ),
     ],
   ])(
-    'sends the donor of a %s return to the error page and logs the failure once',
+    'sends the donor of a %s return to the error page for its gift and logs the failure once',
     async (_method, run) => {
       expect.hasAssertions()
 
@@ -543,7 +544,7 @@ describe('failing to record a settlement', () => {
 
       expect(settled).toMatchObject({
         status: 'fulfilled',
-        value: { options: { replace: true, to: '/uh-oh' } },
+        value: { options: { replace: true, search: { gift: TRANSACTION_ID }, to: '/uh-oh' } },
       })
       expect(events.filter(({ level }) => level >= 50)).toMatchObject([
         {

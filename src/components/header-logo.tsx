@@ -9,9 +9,9 @@ export function HeaderLogo() {
     <header className="flex h-14 items-center justify-center px-4">
       <nav>
         <Button
-          className="p-4"
+          className="h-11 rounded-full px-2"
           render={
-            <Link aria-label="Collective" to="/">
+            <Link aria-label="Collective, home" to="/">
               <Logo className="w-24 fill-current" />
             </Link>
           }

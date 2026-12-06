@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { Error } from '#/components/error'
+import { ErrorMessage } from '#/components/error'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
 import { everyYearQuery } from '#/modules/analytics'
 
@@ -11,7 +11,7 @@ import { YearsTable } from './-components/years-table'
 
 export const Route = createFileRoute('/(app)/(su)/analytics/')({
   component: RouteComponent,
-  errorComponent: Error,
+  errorComponent: ErrorMessage,
 
   async loader({ context }) {
     await Promise.all([

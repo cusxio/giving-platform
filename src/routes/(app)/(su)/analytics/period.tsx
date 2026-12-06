@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { TZDate } from 'react-day-picker'
 
-import { Error } from '#/components/error'
+import { ErrorMessage } from '#/components/error'
 import type { DateRangePickerProps } from '#/components/ui/date-range-picker'
 import { DateRangePicker } from '#/components/ui/date-range-picker'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -28,7 +28,7 @@ const HeatmapChart = charts.component((m) => m.HeatmapChart)
 
 export const Route = createFileRoute('/(app)/(su)/analytics/period')({
   component: RouteComponent,
-  errorComponent: Error,
+  errorComponent: ErrorMessage,
 
   validateSearch: (search) => periodSearch(search.start, search.end),
 

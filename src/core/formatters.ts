@@ -46,3 +46,8 @@ export function createDateFormatter(
 export function monthLabel(month: number, style: 'long' | 'short') {
   return createDateFormatter({ month: style }).format(new TZDate(2000, month - 1, 1, clientTz))
 }
+
+/** A gift ID shortened for reading, as `T10000…0031`. The whole ID is what a donor copies. */
+export function shortGiftId(id: string) {
+  return id.length > 11 ? `${id.slice(0, 6)}…${id.slice(-4)}` : id
+}

@@ -67,6 +67,8 @@
   --animate-swap: swap 220ms var(--ease-calm);
   --animate-sheet-up: sheet-up 380ms var(--ease-calm);
   --animate-fade-in: fade-in 220ms var(--ease-calm);
+  --animate-rise: rise 320ms var(--ease-calm) both;
+  --animate-pop: pop 420ms var(--ease-calm);
 
   @keyframes swap {
     from {
@@ -78,6 +80,24 @@
   @keyframes sheet-up {
     from {
       transform: translateY(100%);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
     }
   }
 

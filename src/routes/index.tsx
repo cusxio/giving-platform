@@ -1,12 +1,11 @@
-import { BarricadeIcon } from '@phosphor-icons/react/dist/ssr'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import { FooterCopyright } from '#/components/footer-copyright'
-import { HeaderLogo } from '#/components/header-logo'
+import { BarrierIcon } from '#/components/icons'
+import { Logo } from '#/core/brand/logo'
 import { currentUserQuery, useOptionalAuthUser } from '#/modules/account'
 import { savedPaymentMethodsQuery } from '#/modules/payments'
 import { Nav } from '#/routes/-components/nav'
-import { cx } from '#/styles/cx'
 
 import { GivingForm } from './-components/giving-form/giving-form'
 import { linkedGift, opensOnDetails, parseFundSearch } from './-hooks/fund-search'
@@ -78,28 +77,30 @@ function RouteComponent() {
   const { isMaintenanceMode } = Route.useRouteContext()
 
   if (isMaintenanceMode) {
-    return (
-      <>
-        <HeaderLogo />
-        <main className="-mt-14 flex shrink-0 grow flex-col items-center justify-center gap-y-4 px-4">
-          <span
-            className={cx(
-              'flex h-16 w-16 items-center justify-center rounded-full',
-              'bg-base-warning text-fg-warning',
-            )}
-          >
-            <BarricadeIcon size={32} />
-          </span>
-          <h1 className="mt-4 text-center text-4xl font-bold text-balance">We’ll Be Right Back</h1>
-
-          <p className="text-center text-balance text-fg-muted">
-            We’re performing scheduled maintenance to improve performance and reliability. Thanks
-            for your patience.
-          </p>
-        </main>
-      </>
-    )
+    return <Maintenance />
   }
 
   return <IndexContent />
+}
+
+function Maintenance() {
+  return (
+    <div className="flex min-h-dvh flex-col px-4">
+      <header className="flex h-14 shrink-0 items-center justify-center">
+        <Logo className="w-24 fill-current" />
+      </header>
+      <main className="-mt-14 flex flex-1 flex-col items-center justify-center gap-3.5 px-3 py-6 text-center">
+        <span className="flex size-18 animate-pop items-center justify-center rounded-full bg-confirming-tint text-confirming">
+          <BarrierIcon size={34} />
+        </span>
+        <h1 className="mt-1 animate-rise text-display tracking-[-0.025em] text-balance [animation-delay:120ms]">
+          We’ll be right back
+        </h1>
+        <p className="max-w-80 animate-rise text-balance text-fg-secondary [animation-delay:180ms]">
+          We’re performing scheduled maintenance to improve performance and reliability. Thanks for
+          your patience.
+        </p>
+      </main>
+    </div>
+  )
 }
