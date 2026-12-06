@@ -279,17 +279,20 @@ describe('the overview', () => {
     })
   })
 
-  it("lists each recent gift's funds in item order", async () => {
+  it("lists each recent gift's funds in item order, five gifts at most", async () => {
     expect.hasAssertions()
 
     const statements: string[] = []
-    const db = createDriverDb((sql) => {
+    const params: unknown[][] = []
+    const db = createDriverDb((sql, values) => {
       statements.push(sql)
+      params.push(values)
       return Promise.resolve({ rowCount: 0, rows: [] })
     })
 
     await db.run(recentTransactions({ donor, endExclusive: undefined, start: undefined }))
 
+    expect(params[0]?.at(-1)).toBe(5)
     expect(statements[0]).toContain(
       'coalesce(array_agg("funds"."name" order by "transaction_items"."id") filter (where "funds"."name" is not null), \'{}\')',
     )
@@ -368,7 +371,6 @@ describe('the overview', () => {
     type RhythmMonth =
       | { month: number; state: 'before' | 'noGift' | 'notYet' }
       | { month: number; state: 'given'; total: number }
-    type Largest = { amount: number; date: Date; funds: string[] } | null
     expectTypeOf<Omit<Wire, 'hero'>>().toEqualTypeOf<{
       funds: { amount: number; fundName: string; share: number }[]
       giveAgain: Repeatable | null
@@ -391,7 +393,6 @@ describe('the overview', () => {
         | {
             gifts: number
             kind: 'year'
-            largest: Largest
             months: RhythmMonth[]
             monthsGiven: number
             monthsSoFar: number
@@ -401,7 +402,6 @@ describe('the overview', () => {
             firstGift: Date | null
             gifts: number
             kind: 'all'
-            largest: Largest
             monthsGiven: number
             monthsSoFar: number
             usualGift: number

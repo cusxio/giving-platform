@@ -171,3 +171,24 @@ export const SignOutIcon = icon(
 )
 
 export const TrendIcon = icon(<path d="M4 19h16M5 15l4-4 3 3 7-7" />)
+
+export const SparkleIcon = icon(
+  <>
+    <path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" />
+    <path d="M19 15v5M16.5 17.5h5" />
+  </>,
+)
+
+export const PieIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3v9l6.4 6.4" />
+  </>,
+)
+
+export const CalendarIcon = icon(
+  <>
+    <rect height="15" rx="3" width="16" x="4" y="5" />
+    <path d="M4 10h16M9 3v4M15 3v4" />
+  </>,
+)

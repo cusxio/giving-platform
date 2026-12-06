@@ -1,5 +1,12 @@
 import { QueryClient, queryOptions } from '@tanstack/react-query'
-import { isRedirect } from '@tanstack/react-router'
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  isRedirect,
+} from '@tanstack/react-router'
+import type { ReactElement } from 'react'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
@@ -40,6 +47,7 @@ vi.mock<typeof HeroCharts>(import('./-components/hero-charts'), async (actual) =
 const { Route } = await import('./route')
 const { OverviewFunds } = await import('./-components/overview-funds')
 const { OverviewHero } = await import('./-components/overview-hero')
+const { OverviewRecent } = await import('./-components/overview-recent')
 const { AllYearsRhythm, OverviewRhythm } = await import('./-components/overview-rhythm')
 
 interface Search {
@@ -96,7 +104,6 @@ const repeat = <T>(count: number, value: T) => Array.from({ length: count }, () 
 const rhythm = {
   gifts: 7,
   kind: 'year' as const,
-  largest: { amount: 2234.56, date: new Date('2026-03-01T00:00:00Z'), funds: ['Tithe'] },
   months: months(...repeat(4, gave(432.1)), ...repeat(8, 'notYet' as const)),
   monthsGiven: 4,
   monthsSoFar: 4,
@@ -106,7 +113,6 @@ const allRhythm = {
   firstGift: new Date('2025-12-01T00:00:00Z'),
   gifts: 3,
   kind: 'all' as const,
-  largest: { amount: 2234.56, date: new Date('2026-01-04T00:00:00Z'), funds: ['Tithe'] },
   monthsGiven: 2,
   monthsSoFar: 3,
   usualGift: 432.1,
@@ -258,16 +264,20 @@ function renderAmounts(privacyMode: boolean) {
   return [
     createElement(OverviewHero, { hero: yearHero, privacyMode }),
     createElement(OverviewHero, { hero: allHero, privacyMode }),
-    createElement(OverviewFunds, { funds, privacyMode }),
-    createElement(OverviewRhythm, { isCurrentYear: true, privacyMode, rhythm, year: 2026 }),
-    createElement(AllYearsRhythm, { privacyMode, rhythm: allRhythm }),
+    createElement(OverviewFunds, { funds, period: 'this year', privacyMode, scope: 'In 2026' }),
+    createElement(OverviewRhythm, { period: 'this year', privacyMode, rhythm, year: 2026 }),
+    createElement(AllYearsRhythm, {
+      period: 'since December 2025',
+      privacyMode,
+      rhythm: allRhythm,
+    }),
   ]
     .map((element) => renderToString(element))
     .join('')
 }
 
-const svgText = (html: string) =>
-  [...html.matchAll(/<text[^>]*>(?<label>[^<]*)<\/text>/gu)].map((m) => m.groups?.label ?? '')
+const labels = (html: string) =>
+  [...html.matchAll(/(?:aria-label|title)="(?<label>[^"]*)"/gu)].map((m) => m.groups?.label ?? '')
 const visibleText = (html: string) => html.replaceAll(/<[^>]*>/gu, ' ').replaceAll(/\s+/gu, ' ')
 
 async function loadCharts() {
@@ -285,20 +295,21 @@ describe('the overview charts', () => {
 
     const html = renderAmounts(false)
 
-    expect(html).toContain('Running total for 2026 compared with 2025')
+    expect(html).toContain('Running total of your giving in 2026 against 2025')
     expect(html).toContain('Running total within each year, 2025 to 2026')
-    expect(svgText(html)).toStrictEqual(expect.arrayContaining(['Jan', 'Dec']))
+    expect(visibleText(html)).toContain('J Jan F Feb M Mar A Apr M May J Jun J Jul A Aug S Sep')
     expect(visibleText(html)).toMatch(/2026 RM\s1,234 .*2025 RM\s2,222\.22/u)
   })
 
-  it('hide every amount in privacy mode, axis ticks and legend totals included', async () => {
+  it('hide every amount in privacy mode, amount lines and year totals included', async () => {
     expect.hasAssertions()
     await loadCharts()
 
     const html = renderAmounts(true)
 
-    expect(visibleText(html)).not.toMatch(/1,234|3,456|2,234|2,222|1,222|432|321|450|\d(?:\.\d)?K/u)
-    expect(svgText(html).filter((label) => /\d/u.test(label))).toStrictEqual([])
+    expect(visibleText(html)).not.toMatch(/1,234|3,456|2,222|432|321|450|RM\s?\d/u)
+    expect(labels(html).filter((label) => /RM\s?\d|\d,\d{3}/u.test(label))).toStrictEqual([])
+    expect(visibleText(html)).toContain('Last year’s figure is hidden too')
     expect(html).toContain('RM —')
   })
 })
@@ -306,23 +317,31 @@ describe('the overview charts', () => {
 const heroWords = (hero: AllHero) =>
   visibleText(renderToString(createElement(OverviewHero, { hero, privacyMode: false })))
 const rhythmWords = (privacyMode: boolean) =>
-  visibleText(renderToString(createElement(AllYearsRhythm, { privacyMode, rhythm: allRhythm })))
+  visibleText(
+    renderToString(
+      createElement(AllYearsRhythm, {
+        period: 'since December 2025',
+        privacyMode,
+        rhythm: allRhythm,
+      }),
+    ),
+  )
 
 describe('the all-years hero', () => {
-  it('compares this year with last year by the same date', async () => {
+  it('gives this year so far and all of last year under the total', async () => {
     expect.hasAssertions()
     await loadCharts()
 
-    expect(heroWords(allHero)).toContain('2026 is 174% ahead of this time last year (RM 450)')
+    expect(heroWords(allHero)).toContain('RM 1,234 in 2026 so far, RM 2,222.22 in all of 2025')
   })
 
-  it("says so once this year's gifts pass all of last year's", async () => {
+  it('reads out the current year against last year by the same date', async () => {
     expect.hasAssertions()
     await loadCharts()
-    const passed = heroWords({ ...allHero, years: [pace2026, { ...pace2025, total: 1000 }] })
 
-    expect(passed).toContain('2026 has already passed all of 2025')
-    expect(passed).not.toContain('this time last year')
+    expect(heroWords(allHero)).toContain(
+      'By today you have given RM 1,234 in 2026, RM 784 more than by the same day in 2025.',
+    )
   })
 
   it('picks the current year until another is chosen', async () => {
@@ -340,7 +359,7 @@ describe('the all-years rhythm', () => {
   it('counts the months given since the first gift', () => {
     expect.hasAssertions()
 
-    expect(rhythmWords(false)).toContain('You gave in 2 of 3 months since December 2025')
+    expect(rhythmWords(false)).toContain('You gave in 2 months since December 2025')
   })
 
   it('names each month with its year and amount, or why it has none', () => {
@@ -355,11 +374,69 @@ describe('the all-years rhythm', () => {
     expect(text).toContain('December 2025: RM 321')
   })
 
-  it('shows the first gift and the largest, with its date and funds', () => {
+  it('says only that a month had a gift when amounts are hidden', () => {
     expect.hasAssertions()
 
-    expect(rhythmWords(false)).toMatch(
-      /First gift 1 Dec 2025 .*Largest gift RM 2,234\.56 4 Jan 2026 ?, Tithe/u,
-    )
+    expect(rhythmWords(true)).toContain('January 2026: gave')
+  })
+
+  it('shows the gifts, the usual gift and the month of the first gift, and no largest gift', () => {
+    expect.hasAssertions()
+
+    const text = rhythmWords(false)
+
+    expect(text).toMatch(/Gifts 3 .*Usual gift RM 432\.10? .*First gift Dec 2025/u)
+    expect(text).not.toContain('Largest')
+  })
+})
+
+const gift = (status: History.Overview['recent'][number]['status']) => ({
+  amount: 210,
+  createdAt: new Date('2026-11-13T02:00:00Z'),
+  funds: ['Tithe', 'Offering'],
+  id: `T-${status}`,
+  status,
+})
+/** Renders links, which need a router, on a bare one at `/`. */
+async function withRouter(element: ReactElement) {
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+    routeTree: createRootRoute({ component: () => element }),
+  })
+  await router.load()
+  return renderToString(createElement(RouterProvider, { router }))
+}
+const recentWords = (status: History.Overview['recent'][number]['status']) =>
+  withRouter(createElement(OverviewRecent, { privacyMode: false, recent: [gift(status)] }))
+
+describe('the recent gifts', () => {
+  it('title a gift by its funds and link it to its page', async () => {
+    expect.hasAssertions()
+
+    const html = await recentWords('success')
+
+    expect(visibleText(html)).toContain('Tithe and Offering 13 Nov 2026 RM 210')
+    expect(html).toContain('href="/transaction/T-success"')
+  })
+
+  it.each(['failed', 'cancelled'] as const)(
+    "strike the amount of a %s gift and say it didn't go through",
+    async (status) => {
+      expect.hasAssertions()
+
+      const html = await recentWords(status)
+
+      expect(html).toMatch(/line-through[^>]*>RM\s210</u)
+      expect(visibleText(html)).toContain('Didn&#x27;t go through')
+    },
+  )
+
+  it('say a pending gift is being confirmed, without striking it', async () => {
+    expect.hasAssertions()
+
+    const html = await recentWords('pending')
+
+    expect(visibleText(html)).toContain('Being confirmed')
+    expect(html).not.toContain('line-through')
   })
 })

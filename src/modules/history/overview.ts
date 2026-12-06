@@ -253,26 +253,15 @@ function rhythmMonths(
 
 function giftStats(gifts: readonly Gift[]) {
   const centsByMonth = new Map<number, number>()
-  let largest: Gift | undefined
   for (const gift of gifts) {
     const key = monthNumber(gift.createdAt)
     centsByMonth.set(key, (centsByMonth.get(key) ?? 0) + gift.amount)
-    if (largest === undefined || gift.amount > largest.amount) {
-      largest = gift
-    }
   }
 
   return {
     centsByMonth,
     stats: {
       gifts: gifts.length,
-      largest: largest
-        ? {
-            amount: centsToRinggit(largest.amount),
-            date: largest.createdAt,
-            funds: largest.items.map((item) => item.fundName),
-          }
-        : null,
       monthsGiven: centsByMonth.size,
       usualGift: centsToRinggit(median(gifts.map((gift) => gift.amount))),
     },

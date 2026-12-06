@@ -1,6 +1,6 @@
 import { TZDate, clientTz } from './date'
 
-export const REDACTED_VALUE = '—'
+const REDACTED_VALUE = '—'
 
 export function createCurrencyFormatter(
   options?: Omit<Intl.NumberFormatOptions, 'currency' | 'style'> & {

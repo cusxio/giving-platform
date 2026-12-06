@@ -59,6 +59,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             {privacy !== 'none' && (
               <PrivacyToggle
                 className={cx(privacy === 'wide' && 'hidden lg:flex')}
+                labelled={privacy === 'everywhere'}
                 privacyMode={donor.privacyMode}
               />
             )}

@@ -28,6 +28,9 @@ export function FundTile(props: { fund: Fund }) {
   )
 }
 
+/** A fund's colour as a background class, for a bar or a mark of another size. */
+export const fundInk = (fund: Fund) => look[fund].dot
+
 /** A fund's colour as a dot. */
 export function FundDot(props: { className?: string; fund: Fund }) {
   return (

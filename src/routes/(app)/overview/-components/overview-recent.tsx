@@ -1,86 +1,124 @@
 import { Link } from '@tanstack/react-router'
+import { useId } from 'react'
 
-import { TransactionStatus } from '#/components/transaction-status'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '#/components/ui/table'
 import type { Overview } from '#/modules/history'
+import { cx } from '#/styles/cx'
 
-import { dayMonthYear, money } from './format'
-import { FundName } from './fund-dot'
+import { dayMonthYear, listFunds, money } from './format'
+import { FundInk } from './fund-dot'
+import { OverviewCard } from './overview-card'
+
+type Gift = Overview['recent'][number]
+
+/**
+ * What a row says under its amount. A gift that didn't go through strikes its amount; a held
+ * gift is never listed, so it has no words of its own.
+ */
+const STATUS: Record<
+  Gift['status'],
+  { color: string; label: string; note: string; struck: boolean } | null
+> = {
+  cancelled: {
+    color: 'text-missed',
+    label: "didn't go through",
+    note: "Didn't go through",
+    struck: true,
+  },
+  failed: {
+    color: 'text-missed',
+    label: "didn't go through",
+    note: "Didn't go through",
+    struck: true,
+  },
+  held: null,
+  pending: {
+    color: 'text-confirming',
+    label: 'being confirmed, not counted yet',
+    note: 'Being confirmed',
+    struck: false,
+  },
+  refunded: { color: 'text-fg-label', label: 'refunded', note: 'Refunded', struck: true },
+  success: null,
+}
 
 interface OverviewRecentProps {
+  className?: string
   privacyMode: boolean
   recent: Overview['recent']
 }
 
 export function OverviewRecent(props: OverviewRecentProps) {
-  const { privacyMode, recent } = props
+  const { className, privacyMode, recent } = props
+  const id = useId()
 
   return (
-    <section className="mt-10 flex flex-col">
-      <div className="flex items-baseline justify-between gap-x-2 border-x border-t border-border bg-base-0 px-4 py-3">
-        <h2 className="text-fg-muted">Recent gifts</h2>
-        <Link
-          className="text-sm text-fg-subtle transition-colors hover:text-fg-muted hover:underline"
-          to="/transactions"
+    <OverviewCard
+      aria-labelledby={id}
+      className={cx('flex flex-col overflow-hidden', className)}
+      delay={200}
+    >
+      <h2 className="px-5 pt-4.5 pb-1.5 text-title lg:px-6 lg:pt-6 lg:pb-2" id={id}>
+        Recent gifts
+      </h2>
+      <ul className="flex flex-col">
+        {recent.map((gift, index) => (
+          <li className={cx(index > 0 && 'border-t border-hairline')} key={gift.id}>
+            <RecentRow gift={gift} privacyMode={privacyMode} />
+          </li>
+        ))}
+      </ul>
+      <Link
+        className="flex h-13 items-center justify-center border-t border-hairline font-medium"
+        to="/transactions"
+      >
+        See all gifts
+      </Link>
+    </OverviewCard>
+  )
+}
+
+function RecentRow(props: { gift: Gift; privacyMode: boolean }) {
+  const { gift, privacyMode } = props
+  const status = STATUS[gift.status]
+  const title = gift.funds.length > 0 ? listFunds(gift.funds) : 'Gift'
+  const date = dayMonthYear.format(gift.createdAt)
+  const amount = money(gift.amount, privacyMode)
+
+  return (
+    <Link
+      aria-label={[date, title, amount, status?.label].filter(Boolean).join(', ')}
+      className="flex min-h-16 items-center gap-3 px-4 py-2.5 lg:px-6"
+      params={{ transactionId: gift.id }}
+      to="/transaction/$transactionId"
+    >
+      <span aria-hidden className="flex w-7.5 shrink-0 items-center">
+        {gift.funds.map((fundName, index) => (
+          <FundInk
+            className={cx(
+              'size-3.5 border-2 border-surface',
+              index > 0 && '-ml-1.25',
+              status?.struck === true && 'opacity-50',
+            )}
+            fundName={fundName}
+            key={fundName}
+          />
+        ))}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-px">
+        <span className="truncate font-medium">{title}</span>
+        <span className="text-small text-fg-secondary">{date}</span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-0.75">
+        <span
+          className={cx(
+            'font-medium whitespace-nowrap tabular-nums',
+            status?.struck === true && 'text-fg-label line-through',
+          )}
         >
-          View all
-        </Link>
-      </div>
-
-      <div className="no-scrollbar overflow-auto">
-        <Table className="min-w-140">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-left">Date</TableHead>
-              <TableHead className="text-left">Funds</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-right">Status</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recent.map((gift) => (
-              <TableRow className="text-fg-muted/80" key={gift.id}>
-                <TableCell className="whitespace-nowrap tabular-nums">
-                  <Link
-                    className="hover:text-fg-default hover:underline"
-                    params={{ transactionId: gift.id }}
-                    to="/transaction/$transactionId"
-                  >
-                    {dayMonthYear.format(gift.createdAt)}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  <span className="flex flex-wrap gap-x-3 gap-y-1">
-                    {gift.funds.map((fundName) => (
-                      <FundName fundName={fundName} key={fundName} />
-                    ))}
-                  </span>
-                </TableCell>
-                <TableCell className="text-right font-mono">
-                  {money(gift.amount, privacyMode)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <TransactionStatus status={gift.status} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      {recent.some((gift) => gift.status === 'pending') && (
-        <p className="border-x border-b border-border px-4 py-2.5 text-xs text-fg-subtle">
-          Processing means we are waiting for the payment to be confirmed. The gift counts in your
-          totals once it is confirmed.
-        </p>
-      )}
-    </section>
+          {amount}
+        </span>
+        {status && <span className={cx('text-[12px]', status.color)}>{status.note}</span>}
+      </span>
+    </Link>
   )
 }

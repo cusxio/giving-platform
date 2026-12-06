@@ -1,6 +1,8 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import * as v from 'valibot'
 
+import { HeartIcon } from '#/components/icons'
+import { buttonVariants } from '#/components/ui/button'
 import { config } from '#/core/brand'
 import { clientTz, now } from '#/core/date'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -8,18 +10,18 @@ import { useAuthUser } from '#/modules/account'
 import { availableYearsQuery, overviewQuery } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-import { BibleVerse } from './-components/bible-verse'
 import { GreetUser } from './-components/greet-user'
 import { heroCharts } from './-components/load-hero-charts'
 import { OverviewEmpty } from './-components/overview-empty'
 import { OverviewFunds } from './-components/overview-funds'
 import { OverviewGiveAgain } from './-components/overview-give-again'
 import { OverviewHero } from './-components/overview-hero'
-import { OverviewNotices } from './-components/overview-notices'
+import { FailedGiftNotice, OverviewNotices } from './-components/overview-notices'
 import { OverviewRecent } from './-components/overview-recent'
 import { AllYearsRhythm, OverviewRhythm } from './-components/overview-rhythm'
+import { fundsScope, periodWords } from './-components/overview-text'
 import { OverviewWelcome } from './-components/overview-welcome'
-import { OverviewYearSelector, hasMultipleYears } from './-components/overview-year-selector'
+import { PeriodControl } from './-components/period-control'
 
 // A year outside these bounds is read as no year, so it never reaches the server.
 const year = v.pipe(
@@ -97,72 +99,69 @@ function RouteComponent() {
     data: { funds, giveAgain, hero, notices, recent, rhythm },
   } = useSuspenseQueryDeferred(overviewQuery(user.id, user.journey, year))
 
-  const showYearSelector = hasMultipleYears(years)
+  const today = now(clientTz)
 
   if (hasZeroTransactions) {
     return (
-      <div
-        className={cx(
-          'flex shrink-0 grow flex-col items-center justify-center',
-          'mx-auto w-full max-w-xl',
-          'gap-y-4 p-4',
-        )}
-      >
-        <OverviewWelcome user={user} />
+      <div className="mx-auto flex w-full max-w-140 flex-col gap-3 pt-2 pb-4 lg:gap-4 lg:pt-14">
+        {notices.failedGift && <FailedGiftNotice gift={notices.failedGift} />}
+        <OverviewWelcome firstName={user.firstName} />
       </div>
     )
   }
 
+  const period = periodWords(hero)
+
   return (
-    <div className="mx-auto w-full max-w-5xl shrink-0 grow p-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <GreetUser user={user} />
-        {showYearSelector && <OverviewYearSelector year={year} years={years} />}
+    <div className="flex flex-col gap-3 pb-4 lg:gap-4">
+      <div className="flex animate-rise flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-4 lg:px-1 lg:pt-7 lg:pb-2">
+        <GreetUser className="px-1 pb-2 lg:p-0" user={user} />
+        <div className="flex items-center gap-2.5">
+          {years.includes('all') && (
+            <PeriodControl className="flex-1 lg:flex-none" currentYear={today.getFullYear()} />
+          )}
+          <Link className={cx(buttonVariants.main, 'max-lg:hidden')} to="/">
+            <HeartIcon />
+            Give
+          </Link>
+        </div>
       </div>
 
-      <div className="mt-6 flex flex-col gap-4">
-        <OverviewNotices notices={notices} privacyMode={privacyMode} />
+      <OverviewNotices notices={notices} today={today} />
 
-        {recent.length > 0 ? (
-          <>
-            <div className="flex flex-wrap gap-4">
-              <OverviewHero className="flex-[999_1_34rem]" hero={hero} privacyMode={privacyMode} />
-              <OverviewFunds className="flex-[1_1_18rem]" funds={funds} privacyMode={privacyMode} />
+      {recent.length > 0 ? (
+        <>
+          <div className="flex flex-wrap gap-3 lg:gap-4">
+            <OverviewHero className="flex-[999_1_35rem]" hero={hero} privacyMode={privacyMode} />
+            <div className="flex min-w-0 flex-[1_1_18rem] flex-col gap-3 lg:gap-4">
+              {giveAgain && <OverviewGiveAgain gift={giveAgain} privacyMode={privacyMode} />}
+              <OverviewFunds
+                funds={funds}
+                period={period}
+                privacyMode={privacyMode}
+                scope={fundsScope(hero)}
+              />
             </div>
+          </div>
 
-            <div className="flex flex-wrap gap-4">
-              {rhythm.kind === 'all' && (
-                <AllYearsRhythm
-                  className="flex-[1_1_18rem]"
-                  privacyMode={privacyMode}
-                  rhythm={rhythm}
-                />
-              )}
-              {rhythm.kind === 'year' && typeof year === 'number' && (
-                <OverviewRhythm
-                  className="flex-[1_1_18rem]"
-                  isCurrentYear={hero.kind === 'year' && hero.today !== null}
-                  privacyMode={privacyMode}
-                  rhythm={rhythm}
-                  year={year}
-                />
-              )}
-              {giveAgain && (
-                <OverviewGiveAgain
-                  className="flex-[1_1_18rem]"
-                  gift={giveAgain}
-                  privacyMode={privacyMode}
-                />
-              )}
-            </div>
-
-            <BibleVerse />
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(22.5rem,100%),1fr))] items-start gap-3 lg:gap-4">
+            {rhythm.kind === 'all' && (
+              <AllYearsRhythm period={period} privacyMode={privacyMode} rhythm={rhythm} />
+            )}
+            {rhythm.kind === 'year' && typeof year === 'number' && (
+              <OverviewRhythm
+                period={period}
+                privacyMode={privacyMode}
+                rhythm={rhythm}
+                year={year}
+              />
+            )}
             <OverviewRecent privacyMode={privacyMode} recent={recent} />
-          </>
-        ) : (
-          typeof year === 'number' && <OverviewEmpty year={year} />
-        )}
-      </div>
+          </div>
+        </>
+      ) : (
+        typeof year === 'number' && <OverviewEmpty year={year} />
+      )}
     </div>
   )
 }

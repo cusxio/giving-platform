@@ -1,16 +1,13 @@
-import { areaY, defineChart, dot, lineY, ruleX } from '@tanstack/charts'
+import { areaY, defineChart, dot, lineY, ruleX, ruleY } from '@tanstack/charts'
 import { Chart } from '@tanstack/charts/react'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { useMemo } from 'react'
 
-import { TZDate, clientTz, differenceInDays } from '#/core/date'
-import { createCurrencyFormatter, monthLabel } from '#/core/formatters'
+import { TZDate, clientTz } from '#/core/date'
 
 import { dayMonth, money } from './format'
-import { LAST_YEAR, THIS_YEAR, paceStyle } from './pace'
-
-const compact = createCurrencyFormatter({ notation: 'compact' })
+import { LAST_YEAR, PICKED_YEAR, THIS_YEAR, daysIn, paceStyle } from './pace'
 
 interface DayTotal {
   day: number
@@ -21,131 +18,158 @@ interface DayTotal {
 const toRows = (totals: readonly number[], year: number): DayTotal[] =>
   totals.map((total, day) => ({ day, total, year }))
 
-/** An x scale of the days of `year`, ticked at each month's start. */
-function daysOf(year: number) {
-  const jan1 = new TZDate(year, 0, 1, clientTz)
-  const days = differenceInDays(new TZDate(year + 1, 0, 1, clientTz), jan1)
-  const monthStarts = Array.from({ length: 12 }, (_, month) =>
-    differenceInDays(new TZDate(year, month, 1, clientTz), jan1),
-  )
-  const monthOf = new Map(monthStarts.map((day, month) => [day, month + 1]))
+const AREA = 'overview-area'
+
+/** This year's area fades from a faint white at the line to nothing at the floor. */
+const area = (opacity: number) => ({
+  id: AREA,
+  stops: [
+    { color: THIS_YEAR, offset: 0, opacity },
+    { color: THIS_YEAR, offset: 1, opacity: 0 },
+  ],
+  x1: 0,
+  x2: 0,
+  y1: 0,
+  y2: 1,
+})
+
+/**
+ * The plot fills the whole surface, with no axes of the chart's own: the hero lays its amount
+ * and month labels over it, so the chart and the labels share one box.
+ */
+function frame(year: number, top: number) {
   return {
-    axis: {
-      ticks: {
-        format: (day: number) => monthLabel(monthOf.get(day) ?? 1, 'short'),
-        values: monthStarts,
-      },
+    guides: false,
+    margin: 0,
+    scales: {
+      x: { scale: scaleLinear().domain([0, daysIn(year) - 1]) },
+      y: { scale: scaleLinear().domain([0, top]) },
     },
-    scale: scaleLinear().domain([0, days - 1]),
   }
 }
 
-const amounts = (privacyMode: boolean) => ({
-  axis: { ticks: { count: 3, format: (amount: number) => compact.format(amount, privacyMode) } },
-  grid: true,
-  nice: true,
-  scale: scaleLinear,
-})
+const grid = (top: number) => ruleY([0, top / 2, top], { stroke: 'var(--color-hairline)' })
+
+const todayRule = (today: number | null) =>
+  ruleX(today === null ? [] : [today], { stroke: 'var(--color-grabber)', strokeDasharray: '2 4' })
+
+/** A dot on a line with a soft ring around it. */
+const marker = (at: DayTotal | undefined, color: string) => [
+  dot(at ? [at] : [], { fill: color, fillOpacity: 0.16, r: 10, x: 'day', y: 'total', z: 'year' }),
+  dot(at ? [at] : [], { fill: color, r: 5, x: 'day', y: 'total', z: 'year' }),
+]
 
 const dayTitle = (year: number, day: number) =>
   dayMonth.format(new TZDate(year, 0, 1 + day, clientTz))
 
+const surface = '[&_.ts-chart:focus:not(:focus-visible)]:outline-none [&_svg]:overflow-visible'
+
 interface YearChartProps {
+  ariaLabel: string
   lastYear: readonly number[] | null
   privacyMode: boolean
   thisYear: readonly number[]
   today: number | null
+  top: number
   year: number
 }
 
 export function YearChart(props: YearChartProps) {
-  const { lastYear, privacyMode, thisYear, today, year } = props
+  const { ariaLabel, lastYear, privacyMode, thisYear, today, top, year } = props
 
   const definition = useMemo(() => {
     const current = toRows(thisYear, year)
     const previous = lastYear ? toRows(lastYear, year - 1) : []
-    const latest = current.at(-1)
 
     return defineChart({
+      ...frame(year, top),
       focus: 'group-x',
+      gradients: [area(0.14)],
       marks: [
-        areaY(current, {
-          fill: THIS_YEAR,
-          fillOpacity: 0.08,
-          x: 'day',
-          y1: 0,
-          y2: 'total',
-          z: 'year',
-        }),
+        grid(top),
+        areaY(current, { fill: `url(#${AREA})`, x: 'day', y1: 0, y2: 'total', z: 'year' }),
         lineY(previous, {
           stroke: LAST_YEAR,
           strokeDasharray: '5 5',
-          strokeWidth: 1.5,
+          strokeWidth: 1.75,
           x: 'day',
           y: 'total',
           z: 'year',
         }),
-        lineY(current, { stroke: THIS_YEAR, strokeWidth: 2.5, x: 'day', y: 'total', z: 'year' }),
-        ruleX(today === null ? [] : [today], { stroke: LAST_YEAR, strokeDasharray: '2 3' }),
-        dot(today === null || latest === undefined ? [] : [latest], {
-          fill: THIS_YEAR,
-          r: 4,
-          x: 'day',
-          y: 'total',
-          z: 'year',
-        }),
+        todayRule(today),
+        lineY(current, { stroke: THIS_YEAR, strokeWidth: 2.25, x: 'day', y: 'total', z: 'year' }),
+        ...marker(today === null ? undefined : current.at(-1), THIS_YEAR),
       ],
-      scales: { x: daysOf(year), y: amounts(privacyMode) },
       tooltip: {
         content: (points) => ({
-          rows: points.map((point) => ({
-            color: point.datum.year === year ? THIS_YEAR : LAST_YEAR,
-            label: String(point.datum.year),
-            value: money(point.datum.total, privacyMode),
-          })),
+          rows: [year, year - 1].flatMap((shown) => {
+            const point = points.find((candidate) => candidate.datum.year === shown)
+            return point
+              ? [
+                  {
+                    color: shown === year ? THIS_YEAR : LAST_YEAR,
+                    label: String(shown),
+                    value: money(point.datum.total, privacyMode),
+                  },
+                ]
+              : []
+          }),
           title: dayTitle(year, points[0]?.datum.day ?? 0),
         }),
         use: tooltip,
       },
     })
-  }, [lastYear, privacyMode, thisYear, today, year])
+  }, [lastYear, privacyMode, thisYear, today, top, year])
 
   return (
     <Chart
-      ariaLabel={
-        lastYear
-          ? `Running total for ${year} compared with ${year - 1}`
-          : `Running total for ${year}`
-      }
-      className="px-4 pt-2 pb-2"
+      ariaLabel={ariaLabel}
+      aspectRatio={2}
+      className={surface}
       definition={definition}
-      height={200}
       initialWidth={640}
     />
   )
 }
 
 interface PaceChartProps {
+  ariaLabel: string
   currentYear: number
   picked: number
   privacyMode: boolean
   today: number
+  top: number
   /** Newest first, each on the current year's calendar. */
   years: readonly { runningTotals: readonly number[]; year: number }[]
 }
 
 export function PaceChart(props: PaceChartProps) {
-  const { currentYear, picked, privacyMode, today, years } = props
+  const { ariaLabel, currentYear, picked, privacyMode, today, top, years } = props
 
   const definition = useMemo(() => {
     // oxlint-disable-next-line unicorn/no-array-reverse -- Avoid toReversed until the runtime lib supports it.
     const oldestFirst = years.filter((row) => row.year !== picked).reverse()
     const pickedLast = [...oldestFirst, ...years.filter((row) => row.year === picked)]
-    const todayTotal = years.find((row) => row.year === currentYear)?.runningTotals[today]
+    const atToday = (year: number): DayTotal | undefined => {
+      const total = years.find((row) => row.year === year)?.runningTotals[today]
+      return total === undefined ? undefined : { day: today, total, year }
+    }
+    const current = years.find((row) => row.year === currentYear)
 
     return defineChart({
+      ...frame(currentYear, top),
       focus: 'group-x',
+      gradients: [area(0.1)],
       marks: [
+        grid(top),
+        areaY(current ? toRows(current.runningTotals, currentYear) : [], {
+          fill: `url(#${AREA})`,
+          x: 'day',
+          y1: 0,
+          y2: 'total',
+          z: 'year',
+        }),
+        todayRule(today),
         ...pickedLast.map(({ runningTotals, year }) => {
           const style = paceStyle(year, currentYear, picked)
           return lineY(toRows(runningTotals, year), {
@@ -158,13 +182,9 @@ export function PaceChart(props: PaceChartProps) {
             z: 'year',
           })
         }),
-        ruleX([today], { stroke: LAST_YEAR, strokeDasharray: '2 3' }),
-        dot(
-          todayTotal === undefined ? [] : [{ day: today, total: todayTotal, year: currentYear }],
-          { fill: THIS_YEAR, r: 4, x: 'day', y: 'total', z: 'year' },
-        ),
+        ...marker(picked === currentYear ? undefined : atToday(picked), PICKED_YEAR),
+        ...marker(atToday(currentYear), THIS_YEAR),
       ],
-      scales: { x: daysOf(currentYear), y: amounts(privacyMode) },
       tooltip: {
         content: (points) => ({
           rows: years.flatMap(({ year }) => {
@@ -184,14 +204,14 @@ export function PaceChart(props: PaceChartProps) {
         use: tooltip,
       },
     })
-  }, [currentYear, picked, privacyMode, today, years])
+  }, [currentYear, picked, privacyMode, today, top, years])
 
   return (
     <Chart
-      ariaLabel={`Running total within each year, ${years.at(-1)?.year ?? currentYear} to ${currentYear}`}
-      className="px-4 pt-2 pb-2"
+      ariaLabel={ariaLabel}
+      aspectRatio={2}
+      className={surface}
       definition={definition}
-      height={200}
       initialWidth={640}
     />
   )

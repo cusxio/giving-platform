@@ -14,7 +14,6 @@ export {
   endOfMonth,
   endOfYear,
   formatDistanceToNow,
-  getWeek,
   startOfDay,
   startOfMonth,
   startOfYear,

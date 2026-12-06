@@ -1,29 +1,39 @@
-import { CalendarXIcon, HandHeartIcon } from '@phosphor-icons/react/dist/ssr'
 import { Link } from '@tanstack/react-router'
+import { useId } from 'react'
 
-import { Button, buttonVariants } from '#/components/ui/button'
-import { cx } from '#/styles/cx'
+import { CalendarIcon, HeartIcon } from '#/components/icons'
+import { buttonVariants } from '#/components/ui/button'
 
-interface OverviewEmptyProps {
-  year: number
-}
+import { OverviewCard } from './overview-card'
 
-export function OverviewEmpty(props: OverviewEmptyProps) {
+/** A year without a gift yet, for a donor who gave in other years. */
+export function OverviewEmpty(props: { year: number }) {
   const { year } = props
+  const id = useId()
   return (
-    <div className="flex flex-col items-center gap-y-4 border border-border bg-base-1 px-4 py-24">
-      <CalendarXIcon size={32} />
-
-      <h1 className="text-center text-xl text-fg-1 sm:text-2xl">No contributions yet for {year}</h1>
-
-      <p className="text-center text-balance text-fg-muted">
-        Your overview will update automatically once you make your first gift of the year.
-      </p>
-
-      <Button className={cx(buttonVariants.main, 'mt-4')} render={<Link to="/" />}>
-        Make a contribution
-        <HandHeartIcon size={20} weight="duotone" />
-      </Button>
-    </div>
+    <OverviewCard
+      aria-labelledby={id}
+      className="flex flex-col items-center gap-4 px-5 py-12 text-center"
+      delay={40}
+    >
+      <span
+        aria-hidden
+        className="flex size-14 animate-pop items-center justify-center rounded-full bg-well"
+      >
+        <CalendarIcon size={26} />
+      </span>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-title" id={id}>
+          No gifts yet in {year}
+        </h2>
+        <p className="text-balance text-fg-secondary">
+          Your overview will fill in once you make your first gift of the year.
+        </p>
+      </div>
+      <Link className={buttonVariants.main} to="/">
+        <HeartIcon />
+        Give
+      </Link>
+    </OverviewCard>
   )
 }

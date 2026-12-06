@@ -1,26 +1,24 @@
-import { FUND_CHART_COLOR_MAP } from '#/core/brand/funds'
+import type { CSSProperties } from 'react'
+
+import { fundInk } from '#/components/fund-mark'
 import { fundOf } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-export function fundColorClass(fundName: string) {
-  const fund = fundOf(fundName)
-  return fund ? FUND_CHART_COLOR_MAP[fund] : 'text-fg-subtle'
+interface FundInkProps {
+  className?: string
+  fundName: string
+  style?: CSSProperties
 }
 
-function FundDot(props: { fundName: string }) {
+/** A fund's colour, sized by `className`. A fund that no longer takes gifts is grey. */
+export function FundInk(props: FundInkProps) {
+  const { className, fundName, style } = props
+  const fund = fundOf(fundName)
   return (
     <span
       aria-hidden
-      className={cx('size-2 shrink-0 rounded-full bg-current', fundColorClass(props.fundName))}
+      className={cx('shrink-0 rounded-full', fund ? fundInk(fund) : 'bg-fg-label', className)}
+      style={style}
     />
-  )
-}
-
-export function FundName(props: { fundName: string }) {
-  return (
-    <span className="inline-flex items-center gap-x-2">
-      <FundDot fundName={props.fundName} />
-      {props.fundName}
-    </span>
   )
 }

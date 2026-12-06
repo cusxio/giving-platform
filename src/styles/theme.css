@@ -16,6 +16,8 @@
   --color-fg-chip: #d4d4d4;
   --color-fg-secondary: #a3a3a3;
   --color-fg-label: #969696;
+  /* Last year's line and an open month's ring. */
+  --color-fg-faint: #6b6b6b;
 
   --color-link: #7cb8ff;
   --color-link-hover: #a8d0ff;

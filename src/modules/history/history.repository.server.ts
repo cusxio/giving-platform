@@ -52,7 +52,7 @@ export const recentTransactions = defineQuery(
       .where(and(...inScope(scope), inArray(transactions.status, LISTED_STATUSES)))
       .groupBy(transactions.id)
       .orderBy(desc(transactions.createdAt))
-      .limit(15),
+      .limit(5),
   rows,
 )
 
