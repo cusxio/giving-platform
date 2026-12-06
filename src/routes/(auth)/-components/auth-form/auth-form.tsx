@@ -1,17 +1,21 @@
 import { Form } from '@ariakit/react'
 
+import type { FundSearch } from '#/routes/-hooks/fund-search'
+
 import AuthFormEmail from './auth-form-email'
 import { AuthFormOtp } from './auth-form-otp'
 import { useAuthForm } from './use-auth-form'
 
 interface AuthFormProps {
   email?: string
+  /** A gift the donor started before signing in, to open again once they have. */
+  gift?: FundSearch
   mode: 'login' | 'signup'
 }
 
 export function AuthForm(props: AuthFormProps) {
-  const { mode, email } = props
-  const { store, submitting, view } = useAuthForm(mode, email)
+  const { mode, email, gift } = props
+  const { store, submitting, view } = useAuthForm(mode, email, gift)
 
   return (
     <Form

@@ -69,6 +69,29 @@ describe('handleFormSubmission', () => {
     },
   )
 
+  it('names the email that has an account, so the review offers to sign in with it', async () => {
+    expect.hasAssertions()
+
+    vi.clearAllMocks()
+    const setError = vi.fn<(name: string, error: unknown) => void>()
+    await handleFormSubmission(
+      values,
+      {
+        mutateAsync: () =>
+          Promise.resolve({ error: { code: 'EMAIL_EXISTS' }, type: 'BUSINESS_ERROR' }),
+      } as unknown as Submission[1],
+      {
+        names: { email: 'email' },
+        setError,
+        setFieldTouched: vi.fn<(name: string, touched: boolean) => void>(),
+      } as unknown as Submission[2],
+      vi.fn<(value: SetStateAction<boolean>) => void>(),
+      false,
+    )
+
+    expect(setError).toHaveBeenCalledWith('email_info', 'donor@example.test')
+  })
+
   it('shows only the invalid request toast for an INVALID_REQUEST business error', async () => {
     expect.hasAssertions()
 

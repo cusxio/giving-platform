@@ -99,3 +99,12 @@ export const PersonIcon = icon(
     <path d="M4 21a8 8 0 0 1 16 0" />
   </>,
 )
+
+export const InfoIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </>,
+)
+
+export const CloseIcon = icon(<path d="M6 6l12 12M18 6L6 18" />)

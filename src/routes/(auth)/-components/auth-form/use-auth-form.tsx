@@ -6,10 +6,11 @@ import { toast } from '#/components/ui/toaster'
 import { assertExhaustive } from '#/core/assert-exhaustive'
 import type { RequestOtpResponse, VerifyOtpResponse } from '#/modules/auth'
 import { useRequestOtpMutation, useVerifyOtpMutation } from '#/modules/auth'
+import type { FundSearch } from '#/routes/-hooks/fund-search'
 
 const fallback = 'Something unexpected has occurred. Please try again later.'
 
-export function useAuthForm(mode: 'login' | 'signup', defaultEmail?: string) {
+export function useAuthForm(mode: 'login' | 'signup', defaultEmail?: string, gift?: FundSearch) {
   const [view, setView] = useState<'enter-email' | 'enter-otp'>('enter-email')
   const store = useFormStore({
     defaultValues: { email: defaultEmail ?? '', otp: '' },
@@ -82,7 +83,9 @@ export function useAuthForm(mode: 'login' | 'signup', defaultEmail?: string) {
           break
         }
         case 'SUCCESS': {
-          await navigate({ to: mode === 'signup' ? '/welcome' : '/' })
+          await (mode === 'signup'
+            ? navigate({ to: '/welcome' })
+            : navigate({ search: gift ?? {}, to: '/' }))
           break
         }
         default: {
