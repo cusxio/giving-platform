@@ -7,7 +7,6 @@ import { buttonVariants } from '#/components/ui/button'
 import { FormSubmitButton } from '#/components/ui/form-submit-button'
 import type { InputOtpProps } from '#/components/ui/input-otp'
 import { InputOtp } from '#/components/ui/input-otp'
-import { cx } from '#/styles/cx'
 
 interface AuthFormOtpProps {
   store: FormStore<{ email: string; otp: string }>
@@ -48,7 +47,7 @@ export function AuthFormOtp(props: AuthFormOtpProps) {
           />
           <FormError name={store.names.otp} render={<Alert className="empty:hidden" />} />
         </div>
-        <FormSubmitButton className={cx(buttonVariants.white, 'h-9')} submitting={submitting}>
+        <FormSubmitButton className={buttonVariants.main} submitting={submitting}>
           Continue with code
         </FormSubmitButton>
       </div>

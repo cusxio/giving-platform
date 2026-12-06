@@ -6,7 +6,6 @@ import { buttonVariants } from '#/components/ui/button'
 import { FormSubmitButton } from '#/components/ui/form-submit-button'
 import { Input } from '#/components/ui/input'
 import { config } from '#/core/brand'
-import { cx } from '#/styles/cx'
 
 interface AuthFormEmailProps {
   mode: 'login' | 'signup'
@@ -19,7 +18,7 @@ export default function AuthFormEmail(props: AuthFormEmailProps) {
 
   return (
     <>
-      <h1 className="text-center font-serif text-xl">
+      <h1 className="text-center text-xl">
         {mode === 'login' ? 'Welcome to Collective' : 'Create an account'}
       </h1>
       <div className="my-8 grid gap-y-4">
@@ -35,7 +34,7 @@ export default function AuthFormEmail(props: AuthFormEmailProps) {
           />
           <FormError name={store.names.email} render={<Alert className="empty:hidden" />} />
         </div>
-        <FormSubmitButton className={cx(buttonVariants.white, 'h-9')} submitting={submitting}>
+        <FormSubmitButton className={buttonVariants.main} submitting={submitting}>
           Continue with email
         </FormSubmitButton>
       </div>

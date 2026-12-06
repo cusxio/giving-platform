@@ -20,7 +20,7 @@ export function OverviewEmpty(props: OverviewEmptyProps) {
         Your overview will update automatically once you make your first gift of the year.
       </p>
 
-      <Button className={cx(buttonVariants.lime, 'mt-4 h-10 gap-x-2')} render={<Link to="/" />}>
+      <Button className={cx(buttonVariants.main, 'mt-4')} render={<Link to="/" />}>
         Make a contribution
         <HandHeartIcon size={20} weight="duotone" />
       </Button>

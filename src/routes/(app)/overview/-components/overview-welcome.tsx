@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import type { User } from '#/modules/account'
-import { cx } from '#/styles/cx'
 
 interface OverviewWelcomeProps {
   user: Pick<User, 'firstName' | 'lastName'>
@@ -23,7 +22,7 @@ export function OverviewWelcome(props: OverviewWelcomeProps) {
         </p>
       </div>
 
-      <Button className={cx(buttonVariants.lime, 'h-10 gap-x-2')} render={<Link to="/" />}>
+      <Button className={buttonVariants.main} render={<Link to="/" />}>
         Make your first contribution
         <HandHeartIcon size={20} weight="duotone" />
       </Button>

@@ -45,11 +45,7 @@ export function FundsPanel(props: FundsPanelProps) {
   return (
     <Panel
       aside={
-        <Button
-          className={cx(buttonVariants.subtle, 'h-8')}
-          disabled={funds.length === 0}
-          onClick={exportCsv}
-        >
+        <Button className={buttonVariants.second} disabled={funds.length === 0} onClick={exportCsv}>
           Export CSV
         </Button>
       }

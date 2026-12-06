@@ -93,7 +93,7 @@ export function GivingForm(props: GivingFormProps) {
 
 function GivingFormHero() {
   return (
-    <h1 className="mb-4 text-center font-serif text-3xl tracking-wide text-balance sm:text-4xl md:text-5xl">
+    <h1 className="mb-4 text-center text-3xl tracking-wide text-balance sm:text-4xl md:text-5xl">
       I would <span className="text-[#ff9592] underline underline-offset-8">love</span> to give,
     </h1>
   )

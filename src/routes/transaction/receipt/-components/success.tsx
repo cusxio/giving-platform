@@ -4,7 +4,6 @@ import { Suspense } from 'react'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import type { Receipt } from '#/modules/payments'
-import { cx } from '#/styles/cx'
 
 import { Confetti } from './confetti'
 import { TransactionStatusLayout } from './transaction-status-layout'
@@ -35,7 +34,7 @@ export function Success(props: SuccessProps) {
               <span>You can now create an account to give faster and view your history</span>
             </p>
             <Button
-              className={cx('h-8 gap-x-2', buttonVariants.subtle)}
+              className={buttonVariants.second}
               render={<Link search={{ email: user.email }} to="/welcome/signup" />}
             >
               Create an account

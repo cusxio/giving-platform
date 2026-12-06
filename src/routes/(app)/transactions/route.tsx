@@ -70,7 +70,7 @@ function RouteComponent() {
           </p>
         </div>
 
-        <Button className={cx(buttonVariants.lime, 'h-10 gap-x-2')} render={<Link to="/" />}>
+        <Button className={buttonVariants.main} render={<Link to="/" />}>
           Make your first contribution
           <HandHeartIcon size={20} weight="duotone" />
         </Button>

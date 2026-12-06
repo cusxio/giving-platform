@@ -4,7 +4,6 @@ import { useCallback } from 'react'
 
 import { TransactionIconStatus } from '#/components/transaction-icon-status'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { cx } from '#/styles/cx'
 
 export function WelcomeDone() {
   const navigate = useNavigate()
@@ -22,7 +21,7 @@ export function WelcomeDone() {
           make yourself at home.
         </p>
       </div>
-      <Button className={cx(buttonVariants.subtle, 'h-10 gap-x-2')} onClick={goToOverview}>
+      <Button className={buttonVariants.second} onClick={goToOverview}>
         Continue to home
         <ArrowRightIcon size={16} weight="bold" />
       </Button>

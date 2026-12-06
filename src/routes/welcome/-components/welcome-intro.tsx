@@ -39,7 +39,7 @@ export function WelcomeIntro() {
       <Separator className="h-px w-3/4 border-border" orientation="horizontal" />
 
       <Button
-        className={cx(buttonVariants.lime, 'h-10 gap-x-2')}
+        className={buttonVariants.main}
         onClick={() => {
           setView('form')
         }}

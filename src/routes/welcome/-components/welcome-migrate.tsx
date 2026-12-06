@@ -103,7 +103,7 @@ export function WelcomeMigrate() {
 
         <div className="my-4 flex flex-col items-center gap-4 sm:flex-row">
           <Button
-            className={cx(buttonVariants.subtle, 'h-10 min-w-42 gap-x-2')}
+            className={cx(buttonVariants.second, 'min-w-42')}
             onClick={() => {
               updateJourney('start_fresh')
             }}
@@ -113,7 +113,7 @@ export function WelcomeMigrate() {
           </Button>
           <span>or</span>
           <Button
-            className={cx(buttonVariants.lime, 'h-10 min-w-42 gap-x-2')}
+            className={cx(buttonVariants.main, 'min-w-42')}
             onClick={() => {
               updateJourney('migrate')
             }}

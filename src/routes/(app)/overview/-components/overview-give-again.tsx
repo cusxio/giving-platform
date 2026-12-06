@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import type { Overview } from '#/modules/history'
-import { cx } from '#/styles/cx'
 
 import { dayMonth, money } from './format'
 import { FundName } from './fund-dot'
@@ -32,10 +31,7 @@ export function OverviewGiveAgain(props: OverviewGiveAgainProps) {
             </li>
           ))}
         </ul>
-        <Button
-          className={cx(buttonVariants.subtle, 'h-11 text-fg-1')}
-          render={<Link search={gift.give} to="/" />}
-        >
+        <Button className={buttonVariants.second} render={<Link search={gift.give} to="/" />}>
           Give the same again
         </Button>
       </div>

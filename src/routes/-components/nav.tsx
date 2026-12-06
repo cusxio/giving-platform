@@ -2,7 +2,6 @@ import { ArrowRightIcon } from '@phosphor-icons/react/dist/ssr'
 import { Link } from '@tanstack/react-router'
 
 import { Logo } from '#/core/brand/logo'
-import { cx } from '#/styles/cx'
 
 import { Button, buttonVariants } from '../../components/ui/button'
 
@@ -21,7 +20,7 @@ export function Nav(props: NavProps) {
       <div className="flex items-center gap-x-1 sm:gap-x-2">
         {isAuthenticated ? (
           <Button
-            className={cx(buttonVariants.subtle, 'h-8 gap-2')}
+            className={buttonVariants.text}
             render={
               <Link to="/overview">
                 <span>Overview</span>
@@ -36,7 +35,7 @@ export function Nav(props: NavProps) {
               render={<Link to="/auth/login">Login</Link>}
             />
             <Button
-              className={cx(buttonVariants.subtle, 'h-8')}
+              className={buttonVariants.text}
               render={<Link to="/welcome/signup">Sign up</Link>}
             />
           </>

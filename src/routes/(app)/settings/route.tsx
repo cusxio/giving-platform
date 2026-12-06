@@ -5,7 +5,6 @@ import { buttonVariants } from '#/components/ui/button'
 import { FormSubmitButton } from '#/components/ui/form-submit-button'
 import { UserFormFields } from '#/components/user-form-fields'
 import { useAuthUser } from '#/modules/account'
-import { cx } from '#/styles/cx'
 
 import { useSettingsForm } from './-hooks/use-settings-form'
 
@@ -27,7 +26,7 @@ function RouteComponent() {
       <Form className="grid gap-y-6" resetOnSubmit={false} store={store}>
         <UserFormFields emailReadOnly store={store} />
         <div className="flex justify-end">
-          <FormSubmitButton className={cx(buttonVariants.white, 'h-9')} submitting={submitting}>
+          <FormSubmitButton className={buttonVariants.main} submitting={submitting}>
             Update
           </FormSubmitButton>
         </div>

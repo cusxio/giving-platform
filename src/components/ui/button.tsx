@@ -3,23 +3,28 @@ import { Button as BaseButton } from '@ariakit/react'
 
 import { cx } from '#/styles/cx'
 
+const round = cx(
+  'inline-flex shrink-0 press items-center justify-center gap-2 rounded-full font-medium select-none',
+  'transition-[transform,opacity] disabled:cursor-default aria-disabled:cursor-default',
+)
+
+/**
+ * One main action a screen, at 52. A second action at 48. A text button at 44.
+ */
 export const buttonVariants = {
-  lime: cx(
-    'px-4 text-sm font-semibold transition-colors',
-    'bg-[#d4ff70] text-base-1',
-    'active:bg-bg-[#d4ff70]/90 hover:bg-[#d4ff70]/80',
+  main: cx(
+    round,
+    'h-13 px-6 text-base',
+    'bg-action text-on-action',
+    'disabled:bg-disabled disabled:text-fg-label aria-disabled:bg-disabled aria-disabled:text-fg-label',
   ),
-  subtle: cx(
-    'px-2 text-sm transition-colors',
-    'border border-border',
-    'bg-surface text-fg-muted',
-    'hover:bg-elevated hover:text-fg-default',
+  second: cx(
+    round,
+    'h-12 px-5 text-base',
+    'border border-hairline-strong bg-well text-fg',
+    'disabled:text-fg-label aria-disabled:text-fg-label',
   ),
-  white: cx(
-    'px-4 text-sm font-semibold transition-colors',
-    'bg-fg-1 text-base-1',
-    'hover:bg-fg-1/90 active:bg-fg-1/80',
-  ),
+  text: cx(round, 'h-11 px-4 text-[15px]', 'text-fg-secondary hover:text-fg'),
 }
 
 export function Button(props: ButtonProps) {

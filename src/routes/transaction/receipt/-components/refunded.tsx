@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 
 import { Button, buttonVariants } from '#/components/ui/button'
 import type { Receipt } from '#/modules/payments'
-import { cx } from '#/styles/cx'
 
 import { TransactionStatusLayout } from './transaction-status-layout'
 
@@ -19,7 +18,7 @@ export function Refunded(props: RefundedProps) {
       p="This donation was refunded. The full amount goes back to the card or account you paid with, which can take a few days."
       status={status}
     >
-      <Button className={cx('h-8', buttonVariants.subtle)} render={<Link replace to="/" />}>
+      <Button className={buttonVariants.second} render={<Link replace to="/" />}>
         Give Again
       </Button>
     </TransactionStatusLayout>

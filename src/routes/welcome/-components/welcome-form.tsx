@@ -42,10 +42,7 @@ export function WelcomeForm(props: WelcomeFormProps) {
 
         <UserFormFields emailReadOnly store={store} />
 
-        <FormSubmitButton
-          className={cx(buttonVariants.lime, 'h-10 gap-x-2', 'mt-8')}
-          submitting={submitting}
-        >
+        <FormSubmitButton className={cx(buttonVariants.main, 'mt-8')} submitting={submitting}>
           {guestTransactionExists ? (
             <>
               Continue

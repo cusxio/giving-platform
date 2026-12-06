@@ -58,7 +58,7 @@ export function GivingFormTotal(props: GivingFormTotalProps) {
           </Button>
         )}
 
-        <FormSubmitButton className={cx(buttonVariants.lime, 'h-8')} submitting={submitting}>
+        <FormSubmitButton className={buttonVariants.main} submitting={submitting}>
           {view === 'amounts' ? 'Continue' : <>Give {formatter.format(totalInCents / 100)}</>}
         </FormSubmitButton>
       </div>

@@ -22,11 +22,7 @@ export function NotFound() {
           </p>
         </div>
 
-        <Button
-          render={
-            <Link className={cx(buttonVariants.subtle, 'mt-4 h-10 gap-x-2')} replace to="/" />
-          }
-        >
+        <Button render={<Link className={cx(buttonVariants.second, 'mt-4')} replace to="/" />}>
           <ArrowLeftIcon />
           Return to Home
         </Button>
