@@ -3,8 +3,9 @@ import { useId } from 'react'
 import type { Overview } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-import { money } from './format'
-import { FundInk } from './fund-dot'
+import { money } from '../../-components/format'
+import { FundInk } from '../../-components/fund-dot'
+
 import { OverviewCard } from './overview-card'
 import { percentShares } from './overview-text'
 

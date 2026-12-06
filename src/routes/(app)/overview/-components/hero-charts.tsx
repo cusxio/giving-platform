@@ -6,7 +6,8 @@ import { useMemo } from 'react'
 
 import { TZDate, clientTz } from '#/core/date'
 
-import { dayMonth, money } from './format'
+import { dayMonth, money } from '../../-components/format'
+
 import { LAST_YEAR, PICKED_YEAR, THIS_YEAR, daysIn, paceStyle } from './pace'
 
 interface DayTotal {

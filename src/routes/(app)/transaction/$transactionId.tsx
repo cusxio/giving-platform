@@ -1,83 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
-import { TransactionItemsTable } from '#/components/transaction-items-table'
-import { TransactionStatus } from '#/components/transaction-status'
-import { TZDate, clientTz, formatDistanceToNow } from '#/core/date'
-import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
-import { centsToRinggit } from '#/core/money'
-import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
-import { transactionQuery } from '#/modules/history'
-
+/** A gift's old address. Its sheet now opens over the gifts list. */
 export const Route = createFileRoute('/(app)/transaction/$transactionId')({
-  component: RouteComponent,
-
-  async loader({ params, context }) {
-    const { queryClient } = context
-    const { transactionId } = params
-
-    await queryClient.query({ ...transactionQuery(transactionId), staleTime: 'static' })
+  beforeLoad({ params }) {
+    throw redirect({ params, replace: true, to: '/transactions/$transactionId' })
   },
 })
-
-function RouteComponent() {
-  const { transactionId } = Route.useParams()
-  const { data } = useSuspenseQueryDeferred(transactionQuery(transactionId))
-  const [transaction, transactionItems] = data
-  const { id, createdAt: createdAtProp, amount: amountInCents, status } = transaction
-  const createdAt = useMemo(() => new TZDate(createdAtProp, clientTz), [createdAtProp])
-
-  const displayDate = useMemo(
-    () =>
-      createDateFormatter({ dateStyle: 'full', hourCycle: 'h12', timeStyle: 'short' })
-        .formatToParts(createdAt)
-        .map((part) =>
-          (part.type === 'dayPeriod' ? part.value.toUpperCase() : part.value).replaceAll(
-            /\s+/gu,
-            ' ',
-          ),
-        )
-        .join(''),
-    [createdAt],
-  )
-
-  return (
-    <div className="mx-auto w-full max-w-lg p-4">
-      <div className="grid gap-y-4">
-        <div>
-          <TransactionStatus status={status} />
-        </div>
-
-        <div>
-          <SubHeading>Transaction Id</SubHeading>
-          <div className="font-mono text-fg-default">{id}</div>
-        </div>
-
-        <div>
-          <SubHeading>Total</SubHeading>
-          <div className="font-mono">
-            {createCurrencyFormatter({ showSymbol: true }).format(centsToRinggit(amountInCents))}
-          </div>
-        </div>
-
-        <div>
-          <SubHeading>Date</SubHeading>
-          <div>
-            <span>{displayDate} </span>
-            <span className="text-sm text-fg-subtle">({formatDistanceToNow(createdAt)} ago)</span>
-          </div>
-        </div>
-
-        <div className="mt-16">
-          <SubHeading>Details</SubHeading>
-          <TransactionItemsTable transactionItems={transactionItems} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function SubHeading(props: { children: ReactNode }) {
-  return <div className="mb-2 text-xs text-fg-muted uppercase">{props.children}</div>
-}

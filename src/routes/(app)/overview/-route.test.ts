@@ -416,7 +416,7 @@ describe('the recent gifts', () => {
     const html = await recentWords('success')
 
     expect(visibleText(html)).toContain('Tithe and Offering 13 Nov 2026 RM 210')
-    expect(html).toContain('href="/transaction/T-success"')
+    expect(html).toContain('href="/transactions/T-success"')
   })
 
   it.each(['failed', 'cancelled'] as const)(
@@ -431,12 +431,15 @@ describe('the recent gifts', () => {
     },
   )
 
-  it('say a pending gift is being confirmed, without striking it', async () => {
-    expect.hasAssertions()
+  it.each(['pending', 'held'] as const)(
+    'say a %s gift is being confirmed, without striking it',
+    async (status) => {
+      expect.hasAssertions()
 
-    const html = await recentWords('pending')
+      const html = await recentWords(status)
 
-    expect(visibleText(html)).toContain('Being confirmed')
-    expect(html).not.toContain('line-through')
-  })
+      expect(visibleText(html)).toContain('Being confirmed')
+      expect(html).not.toContain('line-through')
+    },
+  )
 })

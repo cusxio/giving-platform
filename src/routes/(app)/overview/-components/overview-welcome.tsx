@@ -6,7 +6,7 @@ import { buttonVariants } from '#/components/ui/button'
 import { funds } from '#/core/brand'
 import { cx } from '#/styles/cx'
 
-import { listFunds } from './format'
+import { listFunds } from '../../-components/format'
 
 const fundNames = listFunds(funds.map((fund) => fund.charAt(0).toUpperCase() + fund.slice(1)))
 

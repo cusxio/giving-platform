@@ -4,12 +4,12 @@ import type { SessionUser } from '#/server/authorize.server'
 
 import {
   getAvailableYears,
+  getGifts,
   getLastGift,
   getOverview,
   getTransaction,
-  getTransactions,
 } from './history.functions'
-import type { OverviewInput, TransactionInput } from './history.server'
+import type { TransactionInput, YearInput } from './history.server'
 
 // The server reads the journey from the session. It stays in the keys so a journey change refetches.
 type Journey = SessionUser['journey']
@@ -30,17 +30,17 @@ export function lastGiftQuery(userId: number, journey: Journey) {
   })
 }
 
-export function overviewQuery(userId: number, journey: Journey, year: OverviewInput['year']) {
+export function overviewQuery(userId: number, journey: Journey, year: YearInput['year']) {
   return queryOptions({
     queryFn: () => getOverview({ data: { year } }),
     queryKey: ['overview', { journey, userId, year }],
   })
 }
 
-export function transactionsQuery(userId: number, journey: Journey, page = 1) {
+export function giftsQuery(userId: number, journey: Journey, year: YearInput['year']) {
   return queryOptions({
-    queryFn: () => getTransactions({ data: { page } }),
-    queryKey: ['transactions', { journey, page, userId }],
+    queryFn: () => getGifts({ data: { year } }),
+    queryKey: ['gifts', { journey, userId, year }],
   })
 }
 

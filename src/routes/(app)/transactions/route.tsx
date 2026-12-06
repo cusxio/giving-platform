@@ -1,95 +1,117 @@
-import { HandHeartIcon, ReceiptIcon } from '@phosphor-icons/react/dist/ssr'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import * as v from 'valibot'
 
-import { Button, buttonVariants } from '#/components/ui/button'
-import { Pagination } from '#/components/ui/pagination'
 import { config } from '#/core/brand'
+import { funds } from '#/core/brand/funds'
+import { clientTz, now } from '#/core/date'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
 import { useAuthUser } from '#/modules/account'
-import { transactionsQuery } from '#/modules/history'
-import { cx } from '#/styles/cx'
+import { availableYearsQuery, giftsQuery } from '#/modules/history'
 
-import { TransactionsTable } from '../-components/transactions-table'
+import { GiftsEmpty } from './-components/gifts-empty'
+import { FundChips, YearSegments } from './-components/gifts-filters'
+import { GiftsList } from './-components/gifts-list'
+import { giftsView } from './-components/gifts-view'
 
-const searchSchema = v.object({ page: v.optional(v.pipe(v.number(), v.safeInteger())) })
+// A year outside these bounds is read as no year, so it never reaches the server.
+const year = v.pipe(
+  v.number(),
+  v.integer(),
+  v.minValue(2000),
+  v.check((value) => value <= now(clientTz).getFullYear() + 1),
+)
+const searchSchema = v.object({
+  fund: v.optional(v.picklist(funds)),
+  page: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2))),
+  year: v.optional(v.union([year, v.literal('all')])),
+})
+type GiftsSearch = v.InferOutput<typeof searchSchema>
+
+/** Each field is read on its own, so one bad value doesn't drop the others. */
+function parseSearch(search: Record<string, unknown>): GiftsSearch {
+  const pick = <K extends keyof GiftsSearch>(key: K) => {
+    const parsed = v.safeParse(searchSchema.entries[key], search[key])
+    return parsed.success ? (parsed.output as GiftsSearch[K]) : undefined
+  }
+  return { fund: pick('fund'), page: pick('page'), year: pick('year') }
+}
+
+/** The years a donor can pick, newest first, with every year when there is more than one. */
+function yearChoices(currentYear: number, dataYears: readonly number[]) {
+  const years = [...new Set([currentYear, ...dataYears])]
+  years.sort((a, b) => b - a)
+  return years.length > 1 ? [...years, 'all' as const] : years
+}
 
 export const Route = createFileRoute('/(app)/transactions')({
-  validateSearch(search): v.InferOutput<typeof searchSchema> {
-    const parseResult = v.safeParse(searchSchema, search)
+  validateSearch: (search): GiftsSearch => parseSearch(search),
 
-    if (!parseResult.success) {
-      return { page: undefined }
-    }
-
-    return { page: parseResult.output.page }
-  },
-  loaderDeps: ({ search }) => ({ page: Math.max(1, search.page ?? 1) }),
+  loaderDeps: ({ search }) => ({ year: search.year }),
 
   component: RouteComponent,
 
-  head: () => ({ meta: [{ title: `Transactions · ${config.entity}` }] }),
+  head: () => ({ meta: [{ title: `Gifts · ${config.entity}` }] }),
 
-  async loader({ context, deps: { page } }) {
-    const {
-      user: { id: userId, journey },
-      queryClient,
-    } = context
+  async loader({ context, deps }) {
+    const { id: userId, journey } = context.user
+    const currentYear = now(clientTz).getFullYear()
+    const effectiveYear = deps.year ?? currentYear
 
-    await queryClient.query({ ...transactionsQuery(userId, journey, page), staleTime: 'static' })
+    const gifts = context.queryClient.query({
+      ...giftsQuery(userId, journey, effectiveYear),
+      staleTime: 'static',
+    })
+    gifts.catch(() => {})
+    const dataYears = await context.queryClient.query({
+      ...availableYearsQuery(userId, journey),
+      staleTime: 'static',
+    })
+    const years: readonly (number | 'all')[] = yearChoices(currentYear, dataYears)
+    if (!years.includes(effectiveYear) || deps.year === currentYear) {
+      throw redirect({
+        replace: true,
+        search: (prev) => ({ ...prev, page: undefined, year: undefined }),
+        to: '/transactions',
+      })
+    }
+    await gifts
+    return { currentYear, years }
   },
 })
 
 function RouteComponent() {
-  const { page } = Route.useLoaderDeps()
+  const { fund, page = 1 } = Route.useSearch()
+  const { currentYear, years } = Route.useLoaderData()
+  const { year = currentYear } = Route.useLoaderDeps()
   const {
     user: { id: userId, journey },
     userSettings: { privacyMode },
   } = useAuthUser()
+  const { data: gifts } = useSuspenseQueryDeferred(giftsQuery(userId, journey, year))
 
-  const {
-    data: { totalCount, transactions, pageSize },
-  } = useSuspenseQueryDeferred(transactionsQuery(userId, journey, page))
-
-  const pageCount = Math.ceil(totalCount / pageSize)
-
-  if (transactions.length === 0) {
-    return (
-      <div
-        className={cx(
-          'flex shrink-0 grow flex-col items-center justify-center',
-          'mx-auto w-full max-w-xl gap-y-4 p-4',
-        )}
-      >
-        <ReceiptIcon className="text-fg-1" size={48} />
-
-        <div className="mb-8 flex flex-col gap-y-4 text-center">
-          <h1 className="text-2xl">You don’t have any transactions yet</h1>
-          <p className="text-balance text-fg-muted">
-            Once you make your first gift, it will appear here.
-          </p>
-        </div>
-
-        <Button className={buttonVariants.main} render={<Link to="/" />}>
-          Make your first contribution
-          <HandHeartIcon size={20} weight="duotone" />
-        </Button>
-      </div>
-    )
-  }
+  const neverGave = years.length === 1 && gifts.length === 0
 
   return (
-    <div className="mx-auto w-full max-w-4xl p-4">
-      <h2 className="border-x border-t border-border bg-base-0 px-4 py-3 text-fg-muted">
-        Transactions
-      </h2>
-      <div className="no-scrollbar overflow-auto">
-        <TransactionsTable privacyMode={privacyMode} transactions={transactions} />
-      </div>
-
-      <div className="my-4">
-        <Pagination page={page} pageCount={pageCount} to="/transactions" />
-      </div>
+    <div className="mx-auto flex w-full max-w-118 flex-col">
+      <header className="flex animate-rise flex-col gap-0.5 pt-4 pb-5">
+        <h1 className="text-[28px] font-medium tracking-[-0.02em]">Gifts</h1>
+        {neverGave && <p className="text-fg-secondary">No gifts yet</p>}
+      </header>
+      {neverGave ? (
+        <GiftsEmpty />
+      ) : (
+        <>
+          <YearSegments year={year} years={years} />
+          <FundChips fund={fund} />
+          <GiftsList
+            fund={fund}
+            privacyMode={privacyMode}
+            view={giftsView(gifts, fund, page)}
+            year={year}
+          />
+        </>
+      )}
+      <Outlet />
     </div>
   )
 }

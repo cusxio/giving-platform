@@ -13,7 +13,6 @@ export {
   differenceInDays,
   endOfMonth,
   endOfYear,
-  formatDistanceToNow,
   startOfDay,
   startOfMonth,
   startOfYear,

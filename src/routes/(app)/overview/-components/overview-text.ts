@@ -2,7 +2,7 @@ import { TZDate, clientTz } from '#/core/date'
 import type { Overview } from '#/modules/history'
 import { fundOf } from '#/modules/history'
 
-import { dayMonth, listFunds, longMonthYear, money } from './format'
+import { dayMonth, listFunds, longMonthYear, money } from '../../-components/format'
 
 type Hero = Overview['hero']
 type YearHero = Extract<Hero, { kind: 'year' }>

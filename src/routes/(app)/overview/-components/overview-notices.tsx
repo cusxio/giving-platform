@@ -7,7 +7,8 @@ import { cardLabel } from '#/components/ui/payment-methods'
 import type { Overview } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-import { dayMonth } from './format'
+import { dayMonth } from '../../-components/format'
+
 import { expiryWhen } from './overview-text'
 
 type Notices = Overview['notices']

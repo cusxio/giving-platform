@@ -22,6 +22,7 @@ import { Route as appsuAnalyticsRouteRouteImport } from './routes/(app)/(su)/ana
 import { Route as appsuInsightsRouteImport } from './routes/(app)/(su)/insights'
 import { Route as appsuReportsRouteImport } from './routes/(app)/(su)/reports'
 import { Route as appTransactionTransactionIdRouteImport } from './routes/(app)/transaction/$transactionId'
+import { Route as appTransactionsTransactionIdRouteImport } from './routes/(app)/transactions/$transactionId'
 import { Route as authAuthLoginRouteImport } from './routes/(auth)/auth.login'
 import { Route as authWelcomeSignupRouteImport } from './routes/(auth)/welcome.signup'
 import { Route as ApiAuthCronRouteImport } from './routes/api/auth.cron'
@@ -95,6 +96,12 @@ const appTransactionTransactionIdRoute =
     path: '/transaction/$transactionId',
     getParentRoute: () => appRouteRoute,
   } as any)
+const appTransactionsTransactionIdRoute =
+  appTransactionsTransactionIdRouteImport.update({
+    id: '/$transactionId',
+    path: '/$transactionId',
+    getParentRoute: () => appTransactionsRouteRoute,
+  } as any)
 const authAuthLoginRoute = authAuthLoginRouteImport.update({
   id: '/auth/login',
   path: '/auth/login',
@@ -148,11 +155,12 @@ export interface FileRoutesByFullPath {
   '/uh-oh': typeof UhOhRoute
   '/overview': typeof appOverviewRouteRoute
   '/settings': typeof appSettingsRouteRoute
-  '/transactions': typeof appTransactionsRouteRoute
+  '/transactions': typeof appTransactionsRouteRouteWithChildren
   '/analytics': typeof appsuAnalyticsRouteRouteWithChildren
   '/insights': typeof appsuInsightsRoute
   '/reports': typeof appsuReportsRoute
   '/transaction/$transactionId': typeof appTransactionTransactionIdRoute
+  '/transactions/$transactionId': typeof appTransactionsTransactionIdRoute
   '/auth/login': typeof authAuthLoginRoute
   '/welcome/signup': typeof authWelcomeSignupRoute
   '/api/auth/cron': typeof ApiAuthCronRoute
@@ -169,10 +177,11 @@ export interface FileRoutesByTo {
   '/uh-oh': typeof UhOhRoute
   '/overview': typeof appOverviewRouteRoute
   '/settings': typeof appSettingsRouteRoute
-  '/transactions': typeof appTransactionsRouteRoute
+  '/transactions': typeof appTransactionsRouteRouteWithChildren
   '/insights': typeof appsuInsightsRoute
   '/reports': typeof appsuReportsRoute
   '/transaction/$transactionId': typeof appTransactionTransactionIdRoute
+  '/transactions/$transactionId': typeof appTransactionsTransactionIdRoute
   '/auth/login': typeof authAuthLoginRoute
   '/welcome/signup': typeof authWelcomeSignupRoute
   '/api/auth/cron': typeof ApiAuthCronRoute
@@ -193,11 +202,12 @@ export interface FileRoutesById {
   '/(app)/(su)': typeof appsuRouteRouteWithChildren
   '/(app)/overview': typeof appOverviewRouteRoute
   '/(app)/settings': typeof appSettingsRouteRoute
-  '/(app)/transactions': typeof appTransactionsRouteRoute
+  '/(app)/transactions': typeof appTransactionsRouteRouteWithChildren
   '/(app)/(su)/analytics': typeof appsuAnalyticsRouteRouteWithChildren
   '/(app)/(su)/insights': typeof appsuInsightsRoute
   '/(app)/(su)/reports': typeof appsuReportsRoute
   '/(app)/transaction/$transactionId': typeof appTransactionTransactionIdRoute
+  '/(app)/transactions/$transactionId': typeof appTransactionsTransactionIdRoute
   '/(auth)/auth/login': typeof authAuthLoginRoute
   '/(auth)/welcome/signup': typeof authWelcomeSignupRoute
   '/api/auth/cron': typeof ApiAuthCronRoute
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/reports'
     | '/transaction/$transactionId'
+    | '/transactions/$transactionId'
     | '/auth/login'
     | '/welcome/signup'
     | '/api/auth/cron'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/insights'
     | '/reports'
     | '/transaction/$transactionId'
+    | '/transactions/$transactionId'
     | '/auth/login'
     | '/welcome/signup'
     | '/api/auth/cron'
@@ -265,6 +277,7 @@ export interface FileRouteTypes {
     | '/(app)/(su)/insights'
     | '/(app)/(su)/reports'
     | '/(app)/transaction/$transactionId'
+    | '/(app)/transactions/$transactionId'
     | '/(auth)/auth/login'
     | '/(auth)/welcome/signup'
     | '/api/auth/cron'
@@ -382,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appTransactionTransactionIdRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/transactions/$transactionId': {
+      id: '/(app)/transactions/$transactionId'
+      path: '/$transactionId'
+      fullPath: '/transactions/$transactionId'
+      preLoaderRoute: typeof appTransactionsTransactionIdRouteImport
+      parentRoute: typeof appTransactionsRouteRoute
+    }
     '/(auth)/auth/login': {
       id: '/(auth)/auth/login'
       path: '/auth/login'
@@ -477,11 +497,22 @@ const appsuRouteRouteWithChildren = appsuRouteRoute._addFileChildren(
   appsuRouteRouteChildren,
 )
 
+interface appTransactionsRouteRouteChildren {
+  appTransactionsTransactionIdRoute: typeof appTransactionsTransactionIdRoute
+}
+
+const appTransactionsRouteRouteChildren: appTransactionsRouteRouteChildren = {
+  appTransactionsTransactionIdRoute: appTransactionsTransactionIdRoute,
+}
+
+const appTransactionsRouteRouteWithChildren =
+  appTransactionsRouteRoute._addFileChildren(appTransactionsRouteRouteChildren)
+
 interface appRouteRouteChildren {
   appsuRouteRoute: typeof appsuRouteRouteWithChildren
   appOverviewRouteRoute: typeof appOverviewRouteRoute
   appSettingsRouteRoute: typeof appSettingsRouteRoute
-  appTransactionsRouteRoute: typeof appTransactionsRouteRoute
+  appTransactionsRouteRoute: typeof appTransactionsRouteRouteWithChildren
   appTransactionTransactionIdRoute: typeof appTransactionTransactionIdRoute
 }
 
@@ -489,7 +520,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appsuRouteRoute: appsuRouteRouteWithChildren,
   appOverviewRouteRoute: appOverviewRouteRoute,
   appSettingsRouteRoute: appSettingsRouteRoute,
-  appTransactionsRouteRoute: appTransactionsRouteRoute,
+  appTransactionsRouteRoute: appTransactionsRouteRouteWithChildren,
   appTransactionTransactionIdRoute: appTransactionTransactionIdRoute,
 }
 

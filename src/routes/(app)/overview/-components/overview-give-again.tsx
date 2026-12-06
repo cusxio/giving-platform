@@ -6,8 +6,9 @@ import { buttonVariants } from '#/components/ui/button'
 import type { Overview } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-import { dayMonthYear, money } from './format'
-import { FundInk } from './fund-dot'
+import { dayMonthYear, money } from '../../-components/format'
+import { FundInk } from '../../-components/fund-dot'
+
 import { OverviewCard } from './overview-card'
 import { closedFundsNote } from './overview-text'
 

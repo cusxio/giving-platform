@@ -5,7 +5,8 @@ import { monthLabel } from '#/core/formatters'
 import type { Overview } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
-import { exactMoney, longMonthYear, money } from './format'
+import { exactMoney, longMonthYear, money } from '../../-components/format'
+
 import { heroCharts } from './load-hero-charts'
 import { OverviewCard } from './overview-card'
 import { allChartLabel, allDelta, paceReadout, yearChartLabel, yearDelta } from './overview-text'

@@ -297,17 +297,13 @@ function allRhythm(gifts: readonly Gift[], now: TZDate) {
   }
 }
 
-/** A gift's funds and amounts, ready to give again, or `null` when no fund still takes gifts. */
-export function repeatable(rows: readonly NewestItemRow[]) {
-  const [first] = rows
-  if (first === undefined) {
-    return null
-  }
+/** A gift's amounts per fund that still takes gifts, as a giving link reads them, or `null` when none does. */
+export function giveSearch(items: readonly { amount: number; fundName: string }[]) {
   const cents = new Map<Fund, number>()
-  for (const row of rows) {
-    const fund = fundOf(row.fundName)
+  for (const item of items) {
+    const fund = fundOf(item.fundName)
     if (fund) {
-      cents.set(fund, (cents.get(fund) ?? 0) + row.amount)
+      cents.set(fund, (cents.get(fund) ?? 0) + item.amount)
     }
   }
   if (cents.size === 0) {
@@ -316,6 +312,16 @@ export function repeatable(rows: readonly NewestItemRow[]) {
   const give: GiveSearch = Object.fromEntries(
     [...cents].map(([fund, amount]) => [fund, centsToRinggit(amount)]),
   )
+  return give
+}
+
+/** A gift's funds and amounts, ready to give again, or `null` when no fund still takes gifts. */
+export function repeatable(rows: readonly NewestItemRow[]) {
+  const [first] = rows
+  const give = giveSearch(rows)
+  if (first === undefined || give === null) {
+    return null
+  }
   return {
     amount: centsToRinggit(first.giftAmount),
     date: first.createdAt,
