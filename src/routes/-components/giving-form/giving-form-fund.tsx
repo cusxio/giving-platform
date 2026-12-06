@@ -45,12 +45,15 @@ export function GivingFormFund(props: GivingFormFundProps) {
         <button
           aria-controls={`${id}-panel`}
           aria-expanded={open}
-          className="flex h-16 w-full items-center gap-3 px-4 text-left"
+          className="flex h-16 w-full items-center gap-3 px-4 text-left lg:h-17 lg:gap-3.5 lg:px-5"
           onClick={onToggle}
           type="button"
         >
           <FundTile fund={fund} />
-          <span className="flex-1 text-[16px] font-medium">{name}</span>
+          <span className="flex-1 text-[16px] font-medium">
+            {name}
+            <span className="sr-only">, </span>
+          </span>
           <span
             className={cx(
               'tabular-nums',
@@ -70,7 +73,10 @@ export function GivingFormFund(props: GivingFormFundProps) {
         </button>
       </h2>
       {open && (
-        <div className="flex animate-fade-in flex-col gap-3 px-4 pb-4" id={`${id}-panel`}>
+        <div
+          className="flex animate-fade-in flex-col gap-3 px-4 pb-4 lg:px-5 lg:pb-5"
+          id={`${id}-panel`}
+        >
           <GivingFormFundQuickFill fund={fund} onSelect={onChange} value={value} />
           <label
             className={cx(

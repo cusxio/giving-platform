@@ -20,13 +20,17 @@ const ringgitAndSen = createCurrencyFormatter({ decimal: 'always', showSymbol: t
 
 interface GivingFormReviewProps {
   authenticated: boolean
+  /** A wide screen shows the review beside the funds, before any amount is picked. */
+  panel?: boolean
+  /** Every amount can go through and the total is above zero. */
+  ready: boolean
   savedPaymentMethods: SavedPaymentMethod[]
   store: GivingFormStore
 }
 
 /** What the donor gives, from whom, and how they pay, with the one action that sends them to eGHL. */
 export function GivingFormReview(props: GivingFormReviewProps) {
-  const { authenticated, savedPaymentMethods, store } = props
+  const { authenticated, panel = false, ready, savedPaymentMethods, store } = props
   const values = useStoreState(store, 'values')
   // `email_info` is no field of the form: it holds the address the server found an account for.
   const emailWithAccount = useStoreState(
@@ -44,18 +48,31 @@ export function GivingFormReview(props: GivingFormReviewProps) {
   )
   const hasAccount = !authenticated && emailWithAccount === values.email && values.email !== ''
 
+  const from = authenticated ? (
+    <Donor store={store} />
+  ) : (
+    <GuestFields hasAccount={hasAccount} store={store} total={total} />
+  )
+
   return (
     <>
-      <div className="flex flex-col gap-2.5 overflow-y-auto px-4">
-        {authenticated ? (
-          <Donor store={store} />
+      <div className={cx('flex flex-col gap-2.5', !panel && 'overflow-y-auto px-4')}>
+        {panel ? (
+          <h2 className="text-title" id="this-gift">
+            This gift
+          </h2>
         ) : (
-          <GuestFields hasAccount={hasAccount} store={store} total={total} />
+          from
         )}
 
-        <div className="flex flex-col rounded-well bg-well px-3.5 py-1.5">
+        <div aria-live="polite" className="flex flex-col rounded-well bg-well px-3.5 py-1.5">
+          {lines.length === 0 && (
+            <p className="flex min-h-10 items-center text-[14px] text-fg-label">
+              Nothing yet. Pick a fund and an amount.
+            </p>
+          )}
           {lines.map(({ amount, fund }) => (
-            <div className="flex h-10 items-center gap-2.5" key={fund}>
+            <div className="flex h-10 animate-fade-in items-center gap-2.5" key={fund}>
               <FundDot fund={fund} />
               <span className="flex-1 text-fg-chip capitalize">{fund}</span>
               <span className="tabular-nums">
@@ -69,6 +86,8 @@ export function GivingFormReview(props: GivingFormReviewProps) {
           </div>
         </div>
 
+        {panel && from}
+
         {authenticated && savedPaymentMethods.length > 0 && (
           <PaymentMethods savedPaymentMethods={savedPaymentMethods} store={store} />
         )}
@@ -80,7 +99,7 @@ export function GivingFormReview(props: GivingFormReviewProps) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2 px-4 pt-4 pb-6">
+      <div className={cx('flex flex-col gap-2', !panel && 'px-4 pt-4 pb-6')}>
         {hasAccount ? (
           <>
             <Link
@@ -107,9 +126,18 @@ export function GivingFormReview(props: GivingFormReviewProps) {
               You’ll pay on eGHL’s secure page, then come back here for your receipt. eGHL emails a
               confirmation to {authenticated ? `${values.email}.` : 'the email above.'}
             </p>
-            <FormSubmitButton className={cx(buttonVariants.main, 'w-full')} submitting={submitting}>
-              Give {total}
-            </FormSubmitButton>
+            {ready ? (
+              <FormSubmitButton
+                className={cx(buttonVariants.main, 'w-full')}
+                submitting={submitting}
+              >
+                Give {total}
+              </FormSubmitButton>
+            ) : (
+              <button className={cx(buttonVariants.main, 'w-full')} disabled type="button">
+                Give
+              </button>
+            )}
           </>
         )}
       </div>

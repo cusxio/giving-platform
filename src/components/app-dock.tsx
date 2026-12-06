@@ -11,6 +11,8 @@ const destinations = [
   { Icon: PersonIcon, label: 'You', to: '/settings' },
 ] as const
 
+const active = { exact: true, includeSearch: false }
+
 /** The signed-in donor's way between pages on a phone. It floats over the page's foot. */
 export function AppDock(props: { className?: string }) {
   return (
@@ -24,7 +26,7 @@ export function AppDock(props: { className?: string }) {
     >
       {destinations.map(({ Icon, label, to }) => (
         <Link
-          activeOptions={{ exact: true, includeSearch: false }}
+          activeOptions={active}
           activeProps={{ 'aria-current': 'page', className: 'bg-raised text-fg' }}
           className="flex h-12.5 w-19 press flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium text-fg-secondary"
           inactiveProps={{ className: 'hover:text-fg' }}
@@ -32,6 +34,33 @@ export function AppDock(props: { className?: string }) {
           to={to}
         >
           <Icon size={20} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** The same destinations as a pill in the header, for a wide screen. */
+export function AppPillNav(props: { className?: string }) {
+  return (
+    <nav
+      aria-label="Main"
+      className={cx(
+        'flex gap-0.5 rounded-full border border-hairline bg-surface p-1',
+        props.className,
+      )}
+    >
+      {destinations.map(({ Icon, label, to }) => (
+        <Link
+          activeOptions={active}
+          activeProps={{ 'aria-current': 'page', className: 'bg-raised text-fg' }}
+          className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-fg-secondary transition-colors duration-160"
+          inactiveProps={{ className: 'hover:text-fg' }}
+          key={to}
+          to={to}
+        >
+          <Icon size={16} />
           {label}
         </Link>
       ))}

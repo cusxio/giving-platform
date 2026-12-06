@@ -20,7 +20,7 @@ interface GivingFormFundQuickFillProps {
 export function GivingFormFundQuickFill(props: GivingFormFundQuickFillProps) {
   const { fund, onSelect, value } = props
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
       {quickAmounts[fund].map((amount) => {
         const pressed = value !== '' && Number(value) === amount
         return (

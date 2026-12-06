@@ -1,7 +1,7 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 
 import { FundDot } from '#/components/fund-mark'
-import { BarrierIcon } from '#/components/icons'
+import { BarrierIcon, RepeatIcon } from '#/components/icons'
 import { buttonVariants } from '#/components/ui/button'
 import { Logo } from '#/core/brand/logo'
 import { now } from '#/core/date'
@@ -66,21 +66,23 @@ function IndexContent() {
   const { gift, setFundsInUrl, clearUrl } = useGivingUrl()
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4">
-      <GiveHeader initial={user && (user.firstName ?? user.email).charAt(0).toUpperCase()} />
-      <main className="pt-6">
+    <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4 lg:max-w-268 lg:pb-16">
+      <GiveHeader
+        donor={
+          user && {
+            initial: (user.firstName ?? user.email).charAt(0).toUpperCase(),
+            privacyMode: authUser?.userSettings.privacyMode ?? false,
+          }
+        }
+      />
+      <main className="pt-6 lg:pt-7">
         <GivingForm
           gift={gift}
           initialView={opensOnDetails(gift) ? 'details' : 'amounts'}
-          intro={
-            donor === null ? (
-              <GiveHero />
-            ) : (
-              <SignedInIntro
-                donor={donor}
-                firstName={user?.firstName ?? ''}
-                privacyMode={authUser?.userSettings.privacyMode ?? false}
-              />
+          hero={<GiveHero donor={donor} firstName={user?.firstName ?? ''} />}
+          lastGift={
+            donor && (
+              <LastGift donor={donor} privacyMode={authUser?.userSettings.privacyMode ?? false} />
             )
           }
           onBack={clearUrl}
@@ -92,39 +94,44 @@ function IndexContent() {
   )
 }
 
-function GiveHero(props: { lead?: string }) {
+interface Donor {
+  journey: Parameters<typeof lastGiftQuery>[1]
+  userId: number
+}
+
+interface GiveHeroProps {
+  donor: Donor | null
+  firstName: string
+}
+
+function GiveHero(props: GiveHeroProps) {
+  const { donor, firstName } = props
   return (
-    <div className="flex flex-col gap-1.5 pb-2">
+    <div className="flex flex-col gap-1.5 pb-2 lg:px-1">
       <h1 className="text-display tracking-[-0.025em]">
         I would <span className="text-love">love</span> to give,
       </h1>
       <p className="text-[15px] text-fg-secondary">
-        {props.lead ?? 'to Collective Central. Pick a fund and an amount.'}
+        {donor && firstName !== '' ? <Lead donor={donor} firstName={firstName} /> : defaultLead}
       </p>
     </div>
   )
 }
 
-interface SignedInIntroProps {
-  donor: { journey: Parameters<typeof lastGiftQuery>[1]; userId: number }
-  firstName: string
-  privacyMode: boolean
+const defaultLead = 'to Collective Central. Pick a fund and an amount.'
+
+function Lead(props: { donor: Donor; firstName: string }) {
+  const { donor, firstName } = props
+  const { data: lastGift } = useSuspenseQueryDeferred(lastGiftQuery(donor.userId, donor.journey))
+  return lastGift !== null && backAfterGap(lastGift.date, now())
+    ? `Good to see you, ${firstName}. Pick a fund and an amount.`
+    : defaultLead
 }
 
-function SignedInIntro(props: SignedInIntroProps) {
-  const { donor, firstName, privacyMode } = props
+function LastGift(props: { donor: Donor; privacyMode: boolean }) {
+  const { donor, privacyMode } = props
   const { data: lastGift } = useSuspenseQueryDeferred(lastGiftQuery(donor.userId, donor.journey))
-  const today = now()
-  const back = lastGift !== null && firstName !== '' && backAfterGap(lastGift.date, today)
-
-  return (
-    <>
-      <GiveHero
-        lead={back ? `Good to see you, ${firstName}. Pick a fund and an amount.` : undefined}
-      />
-      {lastGift && <LastGiftCard lastGift={lastGift} privacyMode={privacyMode} today={today} />}
-    </>
-  )
+  return lastGift && <LastGiftCard lastGift={lastGift} privacyMode={privacyMode} today={now()} />
 }
 
 interface LastGiftCardProps {
@@ -138,7 +145,7 @@ function LastGiftCard(props: LastGiftCardProps) {
   return (
     <section
       aria-label="Your last gift"
-      className="flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4"
+      className="flex flex-col gap-3 rounded-card border border-hairline bg-surface p-4 lg:-mx-5 lg:rounded-none lg:border-x-0 lg:border-t-0 lg:bg-transparent lg:px-5 lg:pt-0 lg:pb-5"
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-label text-fg-label uppercase">
@@ -163,6 +170,7 @@ function LastGiftCard(props: LastGiftCardProps) {
         })}
       </ul>
       <Link className={buttonVariants.second} search={lastGift.give} to="/">
+        <RepeatIcon className="hidden lg:block" size={16} />
         Give the same again
       </Link>
     </section>
