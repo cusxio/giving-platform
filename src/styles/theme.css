@@ -156,47 +156,6 @@
   --breakpoint-bp-overview-2col: 52rem;
 }
 
-/*
- * Names the pages used before the redesign, pointed at the design language so a page that has
- * not been redrawn yet still sits on the new greys. Each goes when its last caller does.
- */
-@theme {
-  --color-base-0: var(--color-page);
-  --color-base-1: var(--color-page);
-  --color-elevated: var(--color-well);
-
-  --color-fg-1: var(--color-fg);
-  --color-fg-default: var(--color-fg-chip);
-  --color-fg-muted: var(--color-fg-secondary);
-  --color-fg-subtle: var(--color-fg-label);
-
-  --color-border: var(--color-hairline-strong);
-
-  --color-chart-1: var(--color-fg);
-  --color-chart-2: #22d3ee;
-  --color-chart-3: var(--color-fund-mission);
-  --color-chart-4: var(--color-fund-tithe);
-  --color-chart-5: #fb923c;
-
-  --color-fg-success: var(--color-went);
-  --color-base-success: var(--color-went-tint);
-  --color-fg-error: var(--color-missed);
-  --color-base-error: var(--color-missed-tint);
-  --color-fg-warning: var(--color-confirming);
-  --color-base-warning: var(--color-confirming-tint);
-  --color-fg-info: var(--color-link);
-  --color-base-info: rgb(124 184 255 / 0.16);
-
-  --color-purple-bg: var(--color-fund-future-tint);
-  --color-purple-fg: var(--color-fund-future);
-  --color-lime-bg: var(--color-fund-mission-tint);
-  --color-lime-fg: var(--color-fund-mission);
-  --color-red-bg: var(--color-missed-tint);
-  --color-red-fg: var(--color-fund-offering);
-  --color-yellow-bg: var(--color-confirming-tint);
-  --color-yellow-fg: var(--color-fund-tithe);
-}
-
 @layer base {
   html {
     color-scheme: dark;

@@ -1,43 +1,67 @@
-import { FUND_CHART_COLOR_MAP } from '#/core/brand/funds'
+import type { Fund } from '#/core/brand/funds'
+import { funds } from '#/core/brand/funds'
 import { TZDate, clientTz } from '#/core/date'
-import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
+import { createCurrencyFormatter, createDateFormatter, monthLabel } from '#/core/formatters'
 import type { Change, Range, Rate } from '#/modules/analytics'
 
-const MIN_FOR_PERCENT = 10
+/** A group, band or fund under this shows a dash, and a percent needs this many behind it. */
+const MIN_GROUP = 10
+
+export const UNDER_TEN = '— under 10'
 
 export const NO_VALUE = '—'
 
-export const currency = createCurrencyFormatter({ showSymbol: true })
-export const wholeCurrency = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
-export const compactCurrency = createCurrencyFormatter({ notation: 'compact', showSymbol: true })
+const whole = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
+const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
+
+/** As `RM 371,800`, or `RM —` with amounts hidden. */
+export const money = (amount: number, hidden: boolean) => whole.format(amount, hidden)
+
+/** As `RM 150.00`. */
+export const exactMoney = (amount: number, hidden: boolean) => exact.format(amount, hidden)
+
+/** As `RM 372k` or `RM 1.53M`, for an axis or a chip. */
+export function compactMoney(amount: number, hidden: boolean) {
+  const thousands = Math.round(amount / 1000)
+  if (hidden || amount < 1000) {
+    return whole.format(amount, hidden)
+  }
+  if (thousands >= 1000) {
+    return `RM ${(amount / 1_000_000).toFixed(2)}M`
+  }
+  if (amount >= 10_000) {
+    return `RM ${thousands}k`
+  }
+  return `RM ${(amount / 1000).toFixed(1).replace(/\.0$/u, '')}k`
+}
+
 export const count = new Intl.NumberFormat('en-MY')
 
 export const percent = (share: number) => `${Math.round(share * 100)}%`
 
-export function shareText(part: number, whole: number) {
-  return whole >= MIN_FOR_PERCENT ? percent(part / whole) : null
-}
+export const isSmall = (value: number) => value < MIN_GROUP
 
-export interface RateText {
-  readonly main: string
-  readonly detail: string
-  readonly share: number
-}
+/** A count, or a dash under 10. */
+export const groupCount = (value: number) => (isSmall(value) ? UNDER_TEN : count.format(value))
 
-export function rateText(rate: Rate | null): RateText {
-  if (rate === null) {
-    return { detail: 'Needs two years of history', main: NO_VALUE, share: 0 }
-  }
-  const share = rate.of > 0 ? rate.gaveAgain / rate.of : 0
-  const counts = `${count.format(rate.gaveAgain)} of ${count.format(rate.of)}`
-  return rate.of >= MIN_FOR_PERCENT
-    ? { detail: counts, main: percent(share), share }
-    : { detail: '', main: counts, share }
-}
+/** A share as a percent, or `null` with fewer than 10 behind it. */
+export const shareText = (part: number, of: number) => (isSmall(of) ? null : percent(part / of))
 
 export type Tone = 'down' | 'flat' | 'up'
 
-export function changeText(value: number, prior: number): { text: string; tone: Tone } {
+export const TONE_TEXT: Record<Tone, string> = {
+  down: 'text-missed',
+  flat: 'text-fg-label',
+  up: 'text-went',
+}
+
+interface Toned {
+  readonly text: string
+  readonly tone: Tone
+}
+
+/** A figure against the same days last year, as `Up 9.7%`. */
+export function changeText(value: number, prior: number): Toned {
   if (prior === 0) {
     return value === 0
       ? { text: 'None either year', tone: 'flat' }
@@ -47,94 +71,74 @@ export function changeText(value: number, prior: number): { text: string; tone: 
   if (Math.abs(change) < 0.0005) {
     return { text: 'Same as last year', tone: 'flat' }
   }
-  const arrow = change > 0 ? '▲' : '▼'
   return {
-    text: `${arrow} ${Math.abs(change * 100).toFixed(1)}%`,
+    text: `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change * 100).toFixed(1)}%`,
     tone: change > 0 ? 'up' : 'down',
   }
 }
 
-const FIRST_YEARS: Record<Exclude<Change['kind'], 'against'>, string> = {
-  'first-full-year': 'First full year',
-  'first-year': 'First year',
+/** A change, or a dash when fewer than 10 stand behind either side of it. */
+export function changeOver(behind: { prior: number; value: number }, change: Toned): Toned {
+  return isSmall(behind.value) || isSmall(behind.prior)
+    ? { text: '— under 10', tone: 'flat' }
+    : change
 }
 
-export function yearChangeText(value: number, change: Change): { text: string; tone: Tone } {
-  return change.kind === 'against'
-    ? changeText(value, change.prior)
-    : { text: FIRST_YEARS[change.kind], tone: 'flat' }
-}
-
-export function growthText(rate: number) {
-  const points = Math.round(rate * 100)
-  if (points === 0) {
-    return '0%'
+/** A year against `against`, as `10% more than the same days of 2025`. */
+export function yearChangeText(value: number, change: Change, against: string): Toned {
+  if (change.kind === 'first-year') {
+    return { text: 'First year', tone: 'flat' }
   }
-  return `${points > 0 ? '+' : '−'}${Math.abs(points)}%`
-}
-
-export function rateChangeText(
-  value: Rate | null,
-  prior: Rate | null,
-): { text: string; tone: Tone } {
-  if (
-    value === null ||
-    prior === null ||
-    value.of < MIN_FOR_PERCENT ||
-    prior.of < MIN_FOR_PERCENT
-  ) {
-    return { text: NO_VALUE, tone: 'flat' }
+  if (change.kind === 'first-full-year') {
+    return { text: 'First full year', tone: 'flat' }
   }
-  const points = Math.round((value.gaveAgain / value.of - prior.gaveAgain / prior.of) * 100)
+  if (change.prior === 0) {
+    return { text: `None in ${against}`, tone: 'flat' }
+  }
+  const points = Math.round(((value - change.prior) / change.prior) * 100)
   if (points === 0) {
-    return { text: 'Same as last year', tone: 'flat' }
+    return { text: `The same as ${against}`, tone: 'flat' }
   }
   return {
-    text: `${points > 0 ? '▲' : '▼'} ${Math.abs(points)} pts`,
+    text: `${Math.abs(points)}% ${points > 0 ? 'more' : 'less'} than ${against}`,
     tone: points > 0 ? 'up' : 'down',
   }
 }
 
-export const TONE_CLASS: Record<Tone, string> = {
-  down: 'text-red-fg',
-  flat: 'text-fg-subtle',
-  up: 'text-fg-success',
-}
+/** `YYYY-MM-DD` as its parts. */
+const partsOf = (iso: string) => ({
+  day: Number(iso.slice(8, 10)),
+  month: Number(iso.slice(5, 7)),
+  year: Number(iso.slice(0, 4)),
+})
 
-const dayMonth = createDateFormatter({ day: 'numeric', month: 'short' })
+export const shortMonth = (month: number) => monthLabel(month, 'long').slice(0, 3)
+
 const dayMonthYear = createDateFormatter({ day: 'numeric', month: 'short', year: 'numeric' })
 
-const dateOf = (iso: string) =>
-  new TZDate(
-    Number(iso.slice(0, 4)),
-    Number(iso.slice(5, 7)) - 1,
-    Number(iso.slice(8, 10)),
-    clientTz,
-  )
-
-export function rangeText(range: Range) {
-  const start = dateOf(range.start)
-  const end = dateOf(range.end)
-  const startText =
-    range.start.slice(0, 4) === range.end.slice(0, 4)
-      ? dayMonth.format(start)
-      : dayMonthYear.format(start)
-  return `${startText} to ${dayMonthYear.format(end)}`
+/** As `13 Nov 2026`. */
+export function dayText(iso: string) {
+  const { day, month, year } = partsOf(iso)
+  return dayMonthYear.format(new TZDate(year, month - 1, day, clientTz))
 }
 
-export const weekStartText = (year: number, week: number) =>
-  dayMonth.format(new TZDate(year, 0, 1 + (week - 1) * 7, clientTz))
+/** As `1 Jan to 13 Nov 2026`, or `1 – 13 Nov 2026` joined by an en dash. */
+export function rangeText(range: Range, joiner = ' to ') {
+  const start = partsOf(range.start)
+  const end = partsOf(range.end)
+  if (start.year !== end.year) {
+    return `${dayText(range.start)}${joiner}${dayText(range.end)}`
+  }
+  if (start.month !== end.month) {
+    return `${start.day} ${shortMonth(start.month)}${joiner}${dayText(range.end)}`
+  }
+  return `${start.day}${joiner}${dayText(range.end)}`
+}
 
-const monthShort = createDateFormatter({ month: 'short' })
-const monthYear = createDateFormatter({ month: 'short', year: '2-digit' })
-
-export const monthText = (month: string, withYear: boolean) =>
-  (withYear ? monthYear : monthShort).format(dateOf(`${month}-15`))
-
+/** The months a period touches, as `YYYY-MM`, first to last. */
 export function monthsOf(range: Range): string[] {
   const months: string[] = []
-  let year = Number(range.start.slice(0, 4))
-  let month = Number(range.start.slice(5, 7))
+  let { month, year } = partsOf(range.start)
   const last = range.end.slice(0, 7)
   for (;;) {
     const key = `${year}-${String(month).padStart(2, '0')}`
@@ -150,14 +154,69 @@ export function monthsOf(range: Range): string[] {
   }
 }
 
-export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-export const BLOCKS = ['12am', '3am', '6am', '9am', '12pm', '3pm', '6pm', '9pm']
+/** As `November 2026`. */
+export const monthYearText = (month: string) =>
+  `${monthLabel(Number(month.slice(5, 7)), 'long')} ${month.slice(0, 4)}`
 
-const hasColor = (key: string): key is keyof typeof FUND_CHART_COLOR_MAP =>
-  Object.hasOwn(FUND_CHART_COLOR_MAP, key)
+const lastDayOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
 
-export function fundColor(fundName: string): string {
+const counts = (month: number, from: number, to: number) =>
+  `${shortMonth(month)} counts ${from} to ${to} ${shortMonth(month)} in both years.`
+
+/** Says which months of the chart hold only some of their days, as `Nov counts 1 to 13 Nov in both years.` */
+export function partialMonthsNote(range: Range) {
+  const start = partsOf(range.start)
+  const end = partsOf(range.end)
+  const startsLate = start.day !== 1
+  const endsEarly = end.day !== lastDayOf(end.year, end.month)
+  if (range.start.slice(0, 7) === range.end.slice(0, 7)) {
+    return startsLate || endsEarly ? counts(end.month, start.day, end.day) : ''
+  }
+  return [
+    startsLate ? counts(start.month, start.day, lastDayOf(start.year, start.month)) : '',
+    endsEarly ? counts(end.month, 1, end.day) : '',
+  ]
+    .filter((note) => note !== '')
+    .join(' ')
+}
+
+const isFund = (key: string): key is Fund => (funds as readonly string[]).includes(key)
+
+/** The fund a name from the database belongs to, or `null` for one the brand doesn't know. */
+function fundOf(fundName: string): Fund | null {
   const key = fundName.toLowerCase()
-  const token = hasColor(key) ? FUND_CHART_COLOR_MAP[key] : 'text-chart-2'
-  return `var(--color-${token.slice('text-'.length)})`
+  return isFund(key) ? key : null
+}
+
+/** A fund's colour, for a dot, a bar or a mark drawn in SVG. */
+export function fundColor(fundName: string) {
+  const fund = fundOf(fundName)
+  return fund === null ? 'var(--color-fg-faint)' : `var(--color-fund-${fund})`
+}
+
+/** The order funds stack in, bottom first, as the boards draw them. */
+const FUND_ORDER: readonly Fund[] = ['tithe', 'offering', 'mission', 'future']
+
+function fundRank(name: string) {
+  const fund = fundOf(name)
+  return fund === null ? FUND_ORDER.length : FUND_ORDER.indexOf(fund)
+}
+
+export function byFundOrder(a: string, b: string) {
+  return fundRank(a) - fundRank(b) || a.localeCompare(b)
+}
+
+/** The gave-again rate of the window before the period's last 12 months. */
+export function gaveAgainText(value: Rate | null, prior: Rate | null) {
+  if (value === null || value.of === 0) {
+    return 'Gave again within 12 months: not enough history yet.'
+  }
+  const now = isSmall(value.of)
+    ? `${count.format(value.gaveAgain)} of ${count.format(value.of)} donors`
+    : `${percent(value.gaveAgain / value.of)} of ${count.format(value.of)} donors`
+  const before =
+    prior === null || isSmall(prior.of)
+      ? '.'
+      : `, against ${percent(prior.gaveAgain / prior.of)} a year earlier.`
+  return `Gave again within 12 months: ${now}${before}`
 }

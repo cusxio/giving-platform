@@ -5,7 +5,7 @@ import { noInput } from '#/server/input.server'
 import { defineRead } from '#/server/procedure.server'
 
 import { periodTotals, weeklyTotalsByYear, yearTotals } from './analytics.repository.server'
-import { sameDaysLastYear, toEveryYear } from './every-year'
+import { sameDaysLastYear, sameDaysThisWeekLastYear, toEveryYear } from './every-year'
 import { isoDateOf, spanOf } from './period'
 
 export async function loadEveryYear(deps: Pick<Deps, 'db'>, today: string) {
@@ -13,9 +13,15 @@ export async function loadEveryYear(deps: Pick<Deps, 'db'>, today: string) {
     yearTotals(),
     periodTotals(spanOf(sameDaysLastYear(today))),
     weeklyTotalsByYear(),
+    periodTotals(spanOf(sameDaysThisWeekLastYear(today))),
   ])
-  return read.map(([years, lastYear, weeks]) =>
-    toEveryYear(today, { sameDaysLastYear: lastYear, weeks, years }),
+  return read.map(([years, lastYear, weeks, thisWeekLastYear]) =>
+    toEveryYear(today, {
+      sameDaysLastYear: lastYear,
+      sameDaysThisWeekLastYear: thisWeekLastYear,
+      weeks,
+      years,
+    }),
   )
 }
 

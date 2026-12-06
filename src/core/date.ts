@@ -11,10 +11,7 @@ export {
   addSeconds,
   addYears,
   differenceInDays,
-  endOfMonth,
-  endOfYear,
   startOfDay,
-  startOfMonth,
   startOfYear,
 } from 'date-fns'
 

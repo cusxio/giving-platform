@@ -1,13 +1,21 @@
-import { useCallback } from 'react'
+import { useState } from 'react'
 
-import { Button, buttonVariants } from '#/components/ui/button'
-import { Meter } from '#/components/ui/chart'
+import { DownloadIcon } from '#/components/icons'
 import type { Analytics } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
-import { TONE_CLASS, changeText, count, currency, fundColor, percent } from './format'
+import { Card, CardNote, Dot, ShareBar, TH } from './card'
+import {
+  TONE_TEXT,
+  UNDER_TEN,
+  changeText,
+  count,
+  fundColor,
+  isSmall,
+  money,
+  percent,
+} from './format'
 import { fundsCsv, fundsCsvName } from './funds-csv'
-import { Note, Panel, Swatch } from './panel'
 
 function downloadCsv(name: string, csv: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -20,63 +28,66 @@ function downloadCsv(name: string, csv: string) {
 
 interface FundsPanelProps {
   funds: Analytics['funds']
-  gifts: number
+  hidden: boolean
   period: Analytics['period']
 }
 
 export function FundsPanel(props: FundsPanelProps) {
-  const { funds, gifts, period } = props
-  const total = funds.reduce(
-    (sum, fund) => ({
-      amount: sum.amount + fund.amount,
-      guest: sum.guest + fund.guest,
-      prior: sum.prior + fund.prior,
-      signedIn: sum.signedIn + fund.signedIn,
-    }),
-    { amount: 0, guest: 0, prior: 0, signedIn: 0 },
-  )
-  const largest = Math.max(0, ...funds.map((fund) => fund.amount))
-  const totalChange = changeText(total.amount, total.prior)
-
-  const exportCsv = useCallback(() => {
-    downloadCsv(fundsCsvName(period), fundsCsv(funds))
-  }, [funds, period])
+  const { funds, hidden, period } = props
+  const [saved, setSaved] = useState<string | null>(null)
+  const total = funds.reduce((sum, fund) => sum + fund.amount, 0)
 
   return (
-    <Panel
-      aside={
-        <Button className={buttonVariants.second} disabled={funds.length === 0} onClick={exportCsv}>
-          Export CSV
-        </Button>
-      }
-      title="Funds"
-    >
+    <Card aria-labelledby="funds-title" className="flex flex-col overflow-hidden" delay={320}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4.5 pr-5 pb-2.5 pl-6">
+        <h2 className="text-title" id="funds-title">
+          Funds
+        </h2>
+        <div className="flex items-center gap-3">
+          {saved !== null && (
+            <output className="text-small text-fg-label">{`Saved ${saved}`}</output>
+          )}
+          <button
+            className="flex h-11 press items-center gap-2 rounded-full border border-hairline-strong bg-well px-4.5 text-[14px] font-medium disabled:text-fg-label"
+            disabled={funds.length === 0}
+            onClick={() => {
+              const name = fundsCsvName(period)
+              downloadCsv(name, fundsCsv(funds))
+              setSaved(name)
+            }}
+            type="button"
+          >
+            <DownloadIcon size={16} />
+            Export CSV
+          </button>
+        </div>
+      </div>
       {funds.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-fg-muted">No gifts in this period.</p>
+        <p className="px-6 py-8 text-center text-fg-secondary">No gifts in this period.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-180 text-sm tabular-nums">
+        <div className="overflow-x-auto px-2 pb-1">
+          <table className="w-full min-w-190 border-collapse tabular-nums">
             <thead>
-              <tr className="text-right text-xs text-fg-subtle">
-                <th className="px-4 py-2.5 text-left font-normal" scope="col">
+              <tr className="text-right">
+                <th className={cx(TH, 'text-left')} scope="col">
                   Fund
                 </th>
-                <th className="px-4 py-2.5 font-normal" scope="col">
+                <th className={TH} scope="col">
                   Received
                 </th>
-                <th className="w-1/5 px-4 py-2.5 text-left font-normal" scope="col">
+                <th className={cx(TH, 'w-[22%] text-left')} scope="col">
                   Share
                 </th>
-                <th className="px-4 py-2.5 font-normal" scope="col">
+                <th className={TH} scope="col">
                   Same days last year
                 </th>
-                <th className="px-4 py-2.5 font-normal" scope="col">
+                <th className={TH} scope="col">
                   Gifts
                 </th>
-                <th className="px-4 py-2.5 font-normal" scope="col">
+                <th className={TH} scope="col">
                   Signed in
                 </th>
-                <th className="px-4 py-2.5 font-normal" scope="col">
+                <th className={TH} scope="col">
                   Guest
                 </th>
               </tr>
@@ -84,65 +95,55 @@ export function FundsPanel(props: FundsPanelProps) {
             <tbody>
               {funds.map((fund) => {
                 const change = changeText(fund.amount, fund.prior)
-                const share = total.amount > 0 ? fund.amount / total.amount : 0
+                const share = total > 0 ? fund.amount / total : 0
+                const few = isSmall(fund.gifts)
+                const dim = few ? 'text-fg-label' : 'text-fg-chip'
                 return (
-                  <tr className="border-t border-border/60 text-right" key={fund.fundName}>
-                    <th className="px-4 py-3 text-left font-normal text-fg-1" scope="row">
-                      <span className="flex items-center gap-x-2">
-                        <Swatch color={fundColor(fund.fundName)} />
+                  <tr className="border-t border-hairline text-right" key={fund.fundName}>
+                    <th className="px-4 py-3.5 text-left font-medium" scope="row">
+                      <span className="flex items-center gap-2.5">
+                        <Dot color={fundColor(fund.fundName)} />
                         {fund.fundName}
                       </span>
                     </th>
-                    <td className="px-4 py-3 text-fg-1">{currency.format(fund.amount)}</td>
-                    <td className="px-4 py-3">
-                      <span className="flex items-center gap-x-2.5">
-                        <Meter
-                          className="flex-1"
-                          color={fundColor(fund.fundName)}
-                          label={`${fund.fundName} share of money`}
-                          value={largest > 0 ? fund.amount / largest : 0}
-                        />
-                        <span className="w-10 text-fg-muted">{percent(share)}</span>
+                    <td className="px-4 py-3.5 font-medium whitespace-nowrap">
+                      {money(fund.amount, hidden)}
+                    </td>
+                    <td className="px-4 py-3.5 text-left">
+                      <span className="flex items-center gap-3">
+                        <ShareBar color={fundColor(fund.fundName)} share={share} />
+                        <span className="w-10 shrink-0 text-right text-fg-secondary">
+                          {percent(share)}
+                        </span>
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      {currency.format(fund.prior)}{' '}
-                      <span className={cx('block text-xs', TONE_CLASS[change.tone])}>
+                    <td className="px-4 py-3.5 whitespace-nowrap text-fg-chip">
+                      {money(fund.prior, hidden)}
+                      <span className={cx('block text-small', TONE_TEXT[change.tone])}>
                         {change.text}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{count.format(fund.gifts)}</td>
-                    <td className="px-4 py-3">{currency.format(fund.signedIn)}</td>
-                    <td className="px-4 py-3">{currency.format(fund.guest)}</td>
+                    <td className={cx('px-4 py-3.5', dim)}>
+                      {few ? UNDER_TEN : count.format(fund.gifts)}
+                    </td>
+                    <td className={cx('px-4 py-3.5 whitespace-nowrap', dim)}>
+                      {few ? UNDER_TEN : money(fund.signedIn, hidden)}
+                    </td>
+                    <td className={cx('px-4 py-3.5 whitespace-nowrap', dim)}>
+                      {few ? UNDER_TEN : money(fund.guest, hidden)}
+                    </td>
                   </tr>
                 )
               })}
             </tbody>
-            <tfoot>
-              <tr className="border-t border-border text-right text-fg-1">
-                <th className="px-4 py-3 text-left font-normal" scope="row">
-                  Total
-                </th>
-                <td className="px-4 py-3">{currency.format(total.amount)}</td>
-                <td className="px-4 py-3 text-left text-fg-muted">100%</td>
-                <td className="px-4 py-3">
-                  {currency.format(total.prior)}{' '}
-                  <span className={cx('block text-xs', TONE_CLASS[totalChange.tone])}>
-                    {totalChange.text}
-                  </span>
-                </td>
-                <td className="px-4 py-3">{count.format(gifts)}</td>
-                <td className="px-4 py-3">{currency.format(total.signedIn)}</td>
-                <td className="px-4 py-3">{currency.format(total.guest)}</td>
-              </tr>
-            </tfoot>
           </table>
         </div>
       )}
-      <Note className="px-4 pt-1 pb-3">
-        A gift split across funds counts once in each fund, so fund gift counts can add up to more
-        than the total of {count.format(gifts)}.
-      </Note>
-    </Panel>
+      <CardNote>
+        The bar and the percent both show the fund’s share of the money. A gift split across funds
+        counts once in each fund, so fund gift counts add up to more than the gifts above. A fund
+        with fewer than 10 gifts shows a dash for its gifts and its signed-in and guest split.
+      </CardNote>
+    </Card>
   )
 }

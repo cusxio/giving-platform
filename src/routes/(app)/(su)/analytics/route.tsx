@@ -8,27 +8,30 @@ export const Route = createFileRoute('/(app)/(su)/analytics')({
   head: () => ({ meta: [{ title: `Analytics · ${config.entity}` }] }),
 })
 
-const TAB = cx(
-  'flex h-8 items-center px-3 text-sm text-fg-muted transition-colors hover:text-fg-default',
-  'data-[status=active]:bg-elevated data-[status=active]:text-fg-default',
+const segment = cx(
+  'flex h-11 press items-center rounded-full px-4 text-[14px] font-medium text-fg-secondary transition-colors duration-160 hover:text-fg',
+  'data-[status=active]:bg-raised data-[status=active]:text-fg',
 )
 
 function RouteComponent() {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl text-fg-1">Analytics</h1>
-        <nav aria-label="Analytics views" className="flex border border-border bg-base-0/50 p-0.5">
+    <div className="flex flex-col pb-4">
+      <header className="flex animate-rise flex-wrap items-end justify-between gap-4 px-1 pt-7 pb-6">
+        <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">Analytics</h1>
+        <nav
+          aria-label="Analytics views"
+          className="flex gap-0.5 rounded-full border border-hairline bg-surface p-1"
+        >
           <Link
             activeOptions={{ exact: true, includeSearch: false }}
-            className={TAB}
+            className={segment}
             to="/analytics"
           >
             Every year
           </Link>
           <Link
             activeOptions={{ includeSearch: false }}
-            className={TAB}
+            className={segment}
             search={{ end: undefined, start: undefined }}
             to="/analytics/period"
           >

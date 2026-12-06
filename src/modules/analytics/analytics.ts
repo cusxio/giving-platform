@@ -25,7 +25,12 @@ interface Split {
  * and rates only, never a donor's id, email or name.
  */
 export interface Analytics {
-  readonly attention: { readonly held: number; readonly stalePending: number }
+  /** Payments someone must resolve at eGHL, of all time. `payments` holds the newest of them. */
+  readonly attention: {
+    readonly held: number
+    readonly payments: readonly NeedsLook[]
+    readonly stalePending: number
+  }
   readonly compare: Range
   readonly donors: {
     /** Donors who gave in both the period and the compare span. "Same" is within 10%. */
@@ -73,20 +78,41 @@ export interface Analytics {
   }[]
   /** The compare span's months, moved one year on so each lines up with its month in the period. */
   readonly monthlyLastYear: readonly { readonly amount: number; readonly month: string }[]
+  /** Attempts in the period by the way they were paid. Held, pending and refunded count in no total. */
   readonly payments: readonly {
     readonly cancelled: number
     readonly failed: number
+    readonly held: number
     readonly method: string | null
+    readonly pending: number
+    readonly refunded: number
     readonly succeeded: number
   }[]
   readonly period: Range
   readonly signedInGuest: { readonly guest: Split; readonly user: Split }
+  /** No period runs past it. */
+  readonly today: string
   /** All 56 cells: weekday 1 (Monday) to 7, block 0 (midnight to 3am) to 7. */
   readonly whenPeopleGive: readonly {
     readonly block: number
     readonly gifts: number
     readonly weekday: number
   }[]
+}
+
+/** A payment by its gift ID, which eGHL knows it by. */
+export interface NeedsLook {
+  readonly id: string
+  readonly startedAt: Date
+  readonly status: 'held' | 'pending'
+}
+
+/** How many payments the page lists by ID, newest first. */
+export const NEEDS_LOOK_LISTED = 25
+
+interface PaymentRow {
+  readonly createdAt: Date
+  readonly id: string
 }
 
 interface TotalsRow {
@@ -129,6 +155,7 @@ export interface AnalyticsReads {
   readonly donors: readonly DonorRow[]
   readonly funds: readonly FundRow[]
   readonly held: number
+  readonly heldPayments: readonly PaymentRow[]
   readonly heatmap: readonly {
     readonly block: number
     readonly gifts: number
@@ -137,6 +164,7 @@ export interface AnalyticsReads {
   readonly monthly: readonly MonthRow[]
   readonly payments: Analytics['payments']
   readonly stalePending: number
+  readonly stalePendingPayments: readonly PaymentRow[]
   readonly totals: TotalsRow | null
 }
 
@@ -173,17 +201,35 @@ function monthlyLastYear(rows: readonly MonthRow[]): Analytics['monthlyLastYear'
   return [...byMonth].map(([month, amount]) => ({ amount: centsToRinggit(amount), month }))
 }
 
+function needsLook(reads: AnalyticsReads): NeedsLook[] {
+  const listed = [
+    ...reads.heldPayments.map((row) => ({
+      id: row.id,
+      startedAt: row.createdAt,
+      status: 'held' as const,
+    })),
+    ...reads.stalePendingPayments.map((row) => ({
+      id: row.id,
+      startedAt: row.createdAt,
+      status: 'pending' as const,
+    })),
+  ]
+  // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+  listed.sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime())
+  return listed.slice(0, NEEDS_LOOK_LISTED)
+}
+
 const compared = <T>(value: T, prior: T): Compared<T> => ({ prior, value })
 
 export function toAnalytics(
-  { compare, period }: Period,
+  { compare, period, today }: Period,
   windows: Windows,
   reads: AnalyticsReads,
 ): Analytics {
   const donors = classifyDonors(reads.donors, windows)
   const { compareTotals: prior, totals } = reads
   return {
-    attention: { held: reads.held, stalePending: reads.stalePending },
+    attention: { held: reads.held, payments: needsLook(reads), stalePending: reads.stalePending },
     compare,
     donors: {
       change: donors.change,
@@ -224,5 +270,6 @@ export function toAnalytics(
         weekday,
       })),
     ),
+    today,
   }
 }

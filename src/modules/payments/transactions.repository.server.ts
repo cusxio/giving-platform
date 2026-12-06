@@ -275,17 +275,28 @@ export const claimTransactionsToReconcile = defineQuery(
   rows,
 )
 
+/** Pending past the window the cron checks, so only an operator at eGHL resolves it. */
+const isStalePending = () =>
+  and(
+    eq(transactions.status, 'pending'),
+    lte(transactions.createdAt, addDays(now(), -RECONCILE_WINDOW_DAYS)),
+  )
+
 export const countStalePending = defineQuery(
   'payments.countStalePending',
-  (db) =>
-    db
-      .select({ value: count() })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.status, 'pending'),
-          lte(transactions.createdAt, addDays(now(), -RECONCILE_WINDOW_DAYS)),
-        ),
-      ),
+  (db) => db.select({ value: count() }).from(transactions).where(isStalePending()),
   (found) => found[0]?.value ?? 0,
+)
+
+/** The newest stale pending payments by gift ID, with nothing about who gave. */
+export const stalePendingPayments = defineQuery(
+  'payments.stalePendingPayments',
+  (db, limit: number) =>
+    db
+      .select({ createdAt: transactions.createdAt, id: transactions.id })
+      .from(transactions)
+      .where(isStalePending())
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit),
+  rows,
 )

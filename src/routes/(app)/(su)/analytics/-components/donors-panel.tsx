@@ -1,151 +1,116 @@
-import { Meter, SegmentedBar } from '#/components/ui/chart'
-import type { Analytics, Rate } from '#/modules/analytics'
+import type { Analytics } from '#/modules/analytics'
+import { cx } from '#/styles/cx'
 
-import { count, percent, rangeText, rateText, shareText } from './format'
-import { Note, Panel, Swatch } from './panel'
+import { Card, CardNote, TH } from './card'
+import { count, gaveAgainText, groupCount, isSmall, percent, rangeText } from './format'
 
-const US_GAVE_AGAIN_AVERAGE = { firstTime: 0.19, repeat: 0.59 }
-
-interface Part {
-  color: string
-  label: string
-  value: number
+interface Row {
+  readonly name: string
+  /** A second line, shown only beside a group of 10 or more. */
+  readonly sub?: string
+  readonly value: number
 }
 
-function Parts(props: { parts: readonly Part[]; total: number }) {
-  return (
-    <ul className="flex flex-col gap-y-2 text-sm">
-      {props.parts.map((part) => {
-        const share = shareText(part.value, props.total)
-        return (
-          <li className="flex justify-between gap-x-2" key={part.label}>
-            <span className="flex items-center gap-x-2">
-              <Swatch color={part.color} />
-              {part.label}
-            </span>
-            <span className="text-fg-1 tabular-nums">
-              {count.format(part.value)}
-              {share !== null && <span className="ml-1.5 text-fg-subtle">{share}</span>}
-            </span>
-          </li>
-        )
-      })}
-    </ul>
-  )
+interface Group {
+  readonly name: string
+  readonly rows: readonly Row[]
 }
 
-function Column(props: { children: React.ReactNode; title: string }) {
-  return (
-    <div className="flex min-w-0 flex-1 basis-72 flex-col gap-y-4 border-border p-4 not-first:border-t md:not-first:border-t-0 md:not-first:border-l">
-      <h3 className="text-xs text-fg-subtle">{props.title}</h3>
-      {props.children}
-    </div>
-  )
+function groupsOf(donors: Analytics['donors']): Group[] {
+  const { change, regular, segments } = donors
+  const both = change.more + change.same + change.less
+  return [
+    {
+      name: 'Who gave this period',
+      rows: [
+        { name: 'Returning', value: segments.returning },
+        { name: 'New', value: segments.new },
+        { name: 'Came back after a gap', value: segments.cameBack },
+      ],
+    },
+    {
+      name: `Against the same days last year, of ${isSmall(both) ? 'fewer than 10' : count.format(both)} who gave in both`,
+      rows: [
+        { name: 'Gave more', value: change.more },
+        { name: 'Gave about the same', value: change.same },
+        { name: 'Gave less', value: change.less },
+      ],
+    },
+    {
+      name: 'Over the last 12 months',
+      rows: [
+        {
+          name: `Gave in ${regular.minMonths.toString()} or more of the 12 months`,
+          sub: `${percent(regular.shareOfMoney)} of the last 12 months’ money`,
+          value: regular.donors,
+        },
+      ],
+    },
+  ]
 }
 
-function GaveAgainRow(props: {
-  benchmark: number
-  label: string
-  note: string
-  rate: Rate | null
+/** Counts of donors only, and a dash for any group under 10. */
+export function DonorsPanel(props: {
+  donors: Analytics['donors']
+  gaveAgain: Analytics['kpis']['gaveAgain']
 }) {
-  const text = rateText(props.rate)
+  const { donors, gaveAgain } = props
   return (
-    <div className="flex flex-col gap-y-1.5">
-      <div className="flex items-baseline justify-between gap-x-2">
-        <span className="text-sm text-fg-1">{props.label}</span>
-        <span className="tabular-nums">
-          <span className="text-xl text-fg-1">{text.main}</span>
-          {text.detail !== '' && (
-            <span className="ml-1.5 text-xs text-fg-subtle">{text.detail}</span>
-          )}
+    <Card aria-labelledby="donors-title" className="flex flex-col overflow-hidden" delay={240}>
+      <h2 className="px-6 pt-5.5 pb-2.5 text-title" id="donors-title">
+        Donors
+      </h2>
+      <div className="px-2">
+        <table className="w-full border-collapse tabular-nums">
+          <thead>
+            <tr>
+              <th className={cx(TH, 'text-left')} scope="col">
+                Group
+              </th>
+              <th className={cx(TH, 'text-right')} scope="col">
+                This period
+              </th>
+            </tr>
+          </thead>
+          {groupsOf(donors).map((group) => (
+            <tbody key={group.name}>
+              <tr className="border-t border-hairline-strong">
+                <th
+                  className="px-4 pt-3.5 pb-1.5 text-left text-small font-medium text-fg-secondary"
+                  colSpan={2}
+                  scope="colgroup"
+                >
+                  {group.name}
+                </th>
+              </tr>
+              {group.rows.map((row) => (
+                <tr className="border-t border-hairline" key={row.name}>
+                  <th className="px-4 py-2.75 text-left font-normal text-fg-chip" scope="row">
+                    {row.name}
+                  </th>
+                  <td className="px-4 py-2.75 text-right whitespace-nowrap">
+                    <span className={isSmall(row.value) ? 'text-fg-label' : 'font-medium'}>
+                      {groupCount(row.value)}
+                    </span>
+                    {row.sub !== undefined && !isSmall(row.value) && (
+                      <span className="block text-small text-fg-label">{row.sub}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <div className="mx-4 mt-2 mb-4 flex flex-col gap-1.5 rounded-well bg-well px-4 py-3.5">
+        <span className="font-medium">{gaveAgainText(gaveAgain.value, gaveAgain.prior)}</span>
+        <span className="text-small text-pretty text-fg-secondary">
+          {`Of everyone who gave from ${rangeText(donors.gaveAgain.window)}, the share who gave again in the 12 months after. The window ends on the period’s last day, so it covers the same people whatever period is picked.`}
         </span>
       </div>
-      <Meter
-        label={props.label}
-        marker={{
-          label: `US nonprofit average: about ${Math.round(props.benchmark * 100)}%`,
-          value: props.benchmark,
-        }}
-        value={text.share}
-      />
-      <Note>{props.note}</Note>
-    </div>
-  )
-}
-
-export function DonorsPanel(props: { donors: Analytics['donors'] }) {
-  const { change, gaveAgain, notYet, regular, segments } = props.donors
-  const who: Part[] = [
-    { color: 'var(--color-fg-default)', label: 'Returning', value: segments.returning },
-    { color: 'var(--color-chart-2)', label: 'New', value: segments.new },
-    { color: 'var(--color-chart-3)', label: 'Came back after a gap', value: segments.cameBack },
-  ]
-  const moves: Part[] = [
-    { color: 'var(--color-fg-success)', label: 'Gave more', value: change.more },
-    { color: 'var(--color-fg-subtle)', label: 'About the same', value: change.same },
-    { color: 'var(--color-chart-5)', label: 'Gave less', value: change.less },
-  ]
-  const donorCount = segments.returning + segments.new + segments.cameBack
-  const bothSpans = change.more + change.same + change.less
-  const regularShare = regular.donors > 0 ? percent(regular.shareOfMoney) : null
-
-  return (
-    <Panel title="Donors">
-      <div className="flex flex-col md:flex-row md:flex-wrap">
-        <Column title="Who gave this period">
-          <p className="flex items-baseline gap-x-2">
-            <span className="text-2xl text-fg-1 tabular-nums">{count.format(donorCount)}</span>
-            <span className="text-fg-muted">donors</span>
-          </p>
-          <SegmentedBar label="Donors this period" segments={who} />
-          <Parts parts={who} total={donorCount} />
-          <div className="border-t border-border pt-3">
-            <p className="text-sm text-fg-1">
-              {count.format(notYet)} have not given yet this period
-            </p>
-            <Note>They gave in the year before it.</Note>
-          </div>
-        </Column>
-
-        <Column title="Gave again within 12 months">
-          <GaveAgainRow
-            benchmark={US_GAVE_AGAIN_AVERAGE.firstTime}
-            label="First-time givers"
-            note="Their first gift was in the window."
-            rate={gaveAgain.firstTime}
-          />
-          <GaveAgainRow
-            benchmark={US_GAVE_AGAIN_AVERAGE.repeat}
-            label="Repeat givers"
-            note="They had given before the window too."
-            rate={gaveAgain.repeat}
-          />
-          <Note className="border-t border-border pt-3">
-            Of the people who gave from {rangeText(gaveAgain.window)}, the share who gave again in
-            the 12 months after. The window moves with the period&apos;s last day, so the rate does
-            not drop every January. The tick marks the US nonprofit average.
-          </Note>
-        </Column>
-
-        <Column title="Returning donors against the same days last year">
-          <SegmentedBar label="Donors who gave in both periods, by change" segments={moves} />
-          <Parts parts={moves} total={bothSpans} />
-          <Note>
-            {count.format(bothSpans)} donors gave in both periods. About the same means within 10%.
-          </Note>
-          <div className="border-t border-border pt-3">
-            <p className="text-sm text-fg-1">
-              {count.format(regular.donors)} regular givers
-              {regularShare !== null && ` gave ${regularShare} of the money`}
-            </p>
-            <Note>
-              Gave in {regular.minMonths} or more of the last 12 months. The share is of the last 12
-              months&apos; money.
-            </Note>
-          </div>
-        </Column>
-      </div>
-    </Panel>
+      <CardNote>
+        A group with fewer than 10 donors shows a dash. About the same means within 10%.
+      </CardNote>
+    </Card>
   )
 }

@@ -1,5 +1,5 @@
 import type { SQL } from 'drizzle-orm'
-import { and, asc, count, countDistinct, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, count, countDistinct, desc, eq, gte, lt, sql } from 'drizzle-orm'
 
 import { clientTz } from '#/core/date'
 import { COUNTED_STATUS } from '#/core/transaction-status'
@@ -201,17 +201,15 @@ export const paymentMethodOutcomes = defineQuery(
       .select({
         cancelled: countWhere(eq(transactions.status, 'cancelled')),
         failed: countWhere(eq(transactions.status, 'failed')),
+        held: countWhere(eq(transactions.status, 'held')),
         method: latest.method,
+        pending: countWhere(eq(transactions.status, 'pending')),
+        refunded: countWhere(eq(transactions.status, 'refunded')),
         succeeded: countWhere(eq(transactions.status, COUNTED_STATUS)),
       })
       .from(transactions)
       .leftJoinLateral(latest, sql`true`)
-      .where(
-        and(
-          inArray(transactions.status, [COUNTED_STATUS, 'failed', 'cancelled']),
-          createdWithin(span),
-        ),
-      )
+      .where(createdWithin(span))
       .groupBy(latest.method)
   },
   rows,
@@ -221,4 +219,17 @@ export const countHeld = defineQuery(
   'analytics.countHeld',
   (db) => db.select({ value: count() }).from(transactions).where(eq(transactions.status, 'held')),
   (found) => found[0]?.value ?? 0,
+)
+
+/** The newest held payments by gift ID, with nothing about who gave. */
+export const heldPayments = defineQuery(
+  'analytics.heldPayments',
+  (db, limit: number) =>
+    db
+      .select({ createdAt: transactions.createdAt, id: transactions.id })
+      .from(transactions)
+      .where(eq(transactions.status, 'held'))
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit),
+  rows,
 )

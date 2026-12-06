@@ -1,66 +1,37 @@
 import type { Analytics } from '#/modules/analytics'
-import { cx } from '#/styles/cx'
 
-import type { Tone } from './format'
-import { TONE_CLASS, changeText, count, currency, rateChangeText, rateText } from './format'
+import { changeOver, changeText, count, exactMoney, money } from './format'
+import type { Kpi } from './kpi-tiles'
+import { KpiTiles } from './kpi-tiles'
 
-interface Kpi {
-  change: { text: string; tone: Tone }
-  label: string
-  prior: string
-  value: string
-}
-
-export function KpiRow(props: { kpis: Analytics['kpis'] }) {
-  const { donors, gaveAgain, gifts, medianGift, received } = props.kpis
+export function KpiRow(props: { hidden: boolean; kpis: Analytics['kpis'] }) {
+  const { hidden } = props
+  const { donors, gifts, medianGift, received } = props.kpis
   const kpis: Kpi[] = [
     {
-      change: changeText(received.value, received.prior),
+      change: changeOver(gifts, changeText(received.value, received.prior)),
       label: 'Received',
-      prior: currency.format(received.prior),
-      value: currency.format(received.value),
+      note: `· ${money(received.prior, hidden)} last year`,
+      value: money(received.value, hidden),
     },
     {
-      change: changeText(gifts.value, gifts.prior),
+      change: changeOver(gifts, changeText(gifts.value, gifts.prior)),
       label: 'Gifts',
-      prior: count.format(gifts.prior),
+      note: `· ${count.format(gifts.prior)} last year`,
       value: count.format(gifts.value),
     },
     {
-      change: changeText(donors.value, donors.prior),
+      change: changeOver(donors, changeText(donors.value, donors.prior)),
       label: 'Donors',
-      prior: count.format(donors.prior),
+      note: `· ${count.format(donors.prior)} last year`,
       value: count.format(donors.value),
     },
     {
-      change: changeText(medianGift.value, medianGift.prior),
+      change: changeOver(gifts, changeText(medianGift.value, medianGift.prior)),
       label: 'Usual gift (median)',
-      prior: currency.format(medianGift.prior),
-      value: currency.format(medianGift.value),
-    },
-    {
-      change: rateChangeText(gaveAgain.value, gaveAgain.prior),
-      label: 'Gave again within 12 months',
-      prior: rateText(gaveAgain.prior).main,
-      value: rateText(gaveAgain.value).main,
+      note: `· ${exactMoney(medianGift.prior, hidden)} last year`,
+      value: exactMoney(medianGift.value, hidden),
     },
   ]
-
-  return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {kpis.map((kpi) => (
-        <div
-          className="flex flex-col gap-y-2 border border-border bg-base-0/50 p-4 last:col-span-2 sm:last:col-span-1"
-          key={kpi.label}
-        >
-          <dt className="text-xs text-fg-subtle">{kpi.label}</dt>
-          <dd className="text-2xl text-fg-1 tabular-nums">{kpi.value}</dd>
-          <dd className="text-xs tabular-nums">
-            <span className={cx(TONE_CLASS[kpi.change.tone])}>{kpi.change.text}</span>{' '}
-            <span className="text-fg-subtle">· {kpi.prior} last year</span>
-          </dd>
-        </div>
-      ))}
-    </dl>
-  )
+  return <KpiTiles kpis={kpis} minWidth={220} />
 }

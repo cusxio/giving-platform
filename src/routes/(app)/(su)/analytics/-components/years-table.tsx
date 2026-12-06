@@ -1,86 +1,105 @@
-import { Meter } from '#/components/ui/chart'
 import type { EveryYear } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
-import { TONE_CLASS, count, currency, wholeCurrency, yearChangeText } from './format'
-import { Panel } from './panel'
+import { Card, CardNote, ShareBar, TH } from './card'
+import { TONE_TEXT, UNDER_TEN, groupCount, isSmall, money, yearChangeText } from './format'
+import { growthNote } from './pace'
 
-export function YearsTable(props: { everyYear: EveryYear }) {
-  const { year, years } = props.everyYear
+export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
+  const { everyYear, hidden } = props
+  const { year, years } = everyYear
   const largest = Math.max(0, ...years.map((row) => row.received))
   const comparesSameDays = years.some((row) => row.year === year && row.change.kind === 'against')
+  const growth = growthNote(everyYear, hidden)
 
   return (
-    <Panel
-      aside={
-        comparesSameDays && (
-          <span className="text-xs text-fg-subtle">
-            {`${year} compares with the same days of ${year - 1}`}
+    <Card aria-labelledby="years-title" className="flex flex-col overflow-hidden" delay={240}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 px-6 pt-5.5 pb-3.5">
+        <h2 className="text-title" id="years-title">
+          Year by year
+        </h2>
+        {comparesSameDays && (
+          <span className="text-small text-fg-label">
+            {`${year.toString()} compares with the same days of ${(year - 1).toString()}`}
           </span>
-        )
-      }
-      title="Year by year"
-    >
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-180 text-sm tabular-nums">
+        )}
+      </div>
+      <div className="overflow-x-auto px-2 pb-2">
+        <table className="w-full min-w-180 border-collapse tabular-nums">
           <thead>
-            <tr className="text-right text-xs text-fg-subtle">
-              <th className="px-4 py-2.5 text-left font-normal" scope="col">
+            <tr className="text-right">
+              <th className={cx(TH, 'text-left')} scope="col">
                 Year
               </th>
-              <th className="w-1/3 px-4 py-2.5 text-left font-normal" scope="col">
+              <th className={cx(TH, 'w-[26%] text-left')} scope="col">
                 Received
               </th>
-              <th className="px-4 py-2.5 font-normal" scope="col">
+              <th className={TH} scope="col">
                 Change
               </th>
-              <th className="px-4 py-2.5 font-normal" scope="col">
+              <th className={TH} scope="col">
                 Gifts
               </th>
-              <th className="px-4 py-2.5 font-normal" scope="col">
+              <th className={TH} scope="col">
                 Donors
               </th>
-              <th className="px-4 py-2.5 font-normal" scope="col">
-                Median gift
+              <th className={TH} scope="col">
+                Usual gift
               </th>
             </tr>
           </thead>
           <tbody>
             {years.map((row) => {
-              const change = yearChangeText(row.received, row.change)
               const current = row.year === year
+              const change = yearChangeText(
+                row.received,
+                row.change,
+                current ? `the same days of ${(year - 1).toString()}` : (row.year - 1).toString(),
+              )
+              const share = largest > 0 ? row.received / largest : 0
               return (
-                <tr className="border-t border-border/60 text-right" key={row.year}>
-                  <th
-                    className="px-4 py-3 text-left font-normal whitespace-nowrap text-fg-1"
-                    scope="row"
-                  >
+                <tr className="border-t border-hairline text-right" key={row.year}>
+                  <th className="p-4 text-left font-medium whitespace-nowrap" scope="row">
                     {row.year}
-                    {current && <span className="ml-1.5 text-xs text-fg-subtle">so far</span>}
+                    {current && (
+                      <span className="ml-2 text-small font-normal text-fg-label">so far</span>
+                    )}
                   </th>
-                  <td className="px-4 py-3">
-                    <span className="flex items-center gap-x-3">
-                      <Meter
-                        className="flex-1"
-                        color={current ? 'var(--color-chart-1)' : 'var(--color-fg-subtle)'}
-                        label={`${row.year} against the largest year`}
-                        value={largest > 0 ? row.received / largest : 0}
+                  <td className="p-4 text-left">
+                    <span className="flex items-center gap-3.5">
+                      <ShareBar
+                        color={current ? 'var(--color-fg)' : 'var(--color-fg-faint)'}
+                        share={share}
                       />
-                      <span className="w-28 text-fg-1">{wholeCurrency.format(row.received)}</span>
+                      <span className="w-26 shrink-0 text-right font-medium">
+                        {money(row.received, hidden)}
+                      </span>
                     </span>
                   </td>
-                  <td className={cx('px-4 py-3 whitespace-nowrap', TONE_CLASS[change.tone])}>
+                  <td className={cx('p-4 whitespace-nowrap', TONE_TEXT[change.tone])}>
                     {change.text}
                   </td>
-                  <td className="px-4 py-3">{count.format(row.gifts)}</td>
-                  <td className="px-4 py-3">{count.format(row.donors)}</td>
-                  <td className="px-4 py-3">{currency.format(row.median)}</td>
+                  <td className={cx('p-4', isSmall(row.gifts) ? 'text-fg-label' : 'text-fg-chip')}>
+                    {groupCount(row.gifts)}
+                  </td>
+                  <td className={cx('p-4', isSmall(row.donors) ? 'text-fg-label' : 'text-fg-chip')}>
+                    {groupCount(row.donors)}
+                  </td>
+                  <td
+                    className={cx(
+                      'p-4 whitespace-nowrap',
+                      isSmall(row.gifts) ? 'text-fg-label' : 'text-fg-chip',
+                    )}
+                  >
+                    {isSmall(row.gifts) ? UNDER_TEN : money(row.median, hidden)}
+                  </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
       </div>
-    </Panel>
+      {growth !== null && <CardNote className="text-fg-secondary">{growth}</CardNote>}
+    </Card>
   )
 }

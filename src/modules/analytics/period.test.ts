@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { isIsoDate, isoDateOf, resolvePeriod, shiftYears, spanOf, windowsOf } from './period'
+import {
+  daysOf,
+  isIsoDate,
+  isoDateOf,
+  resolvePeriod,
+  shiftYears,
+  spanOf,
+  windowsOf,
+} from './period'
 
 describe('the period a search asks for', () => {
   it('is this year so far by default, against the same days last year', () => {
@@ -9,6 +17,7 @@ describe('the period a search asks for', () => {
     expect(resolvePeriod({}, '2026-11-10')).toStrictEqual({
       compare: { end: '2025-11-10', start: '2025-01-01' },
       period: { end: '2026-11-10', start: '2026-01-01' },
+      today: '2026-11-10',
     })
   })
 
@@ -18,6 +27,7 @@ describe('the period a search asks for', () => {
     expect(resolvePeriod({ end: '2025-06-30', start: '2025-04-01' }, '2026-11-10')).toStrictEqual({
       compare: { end: '2024-06-30', start: '2024-04-01' },
       period: { end: '2025-06-30', start: '2025-04-01' },
+      today: '2026-11-10',
     })
   })
 
@@ -38,13 +48,21 @@ describe('the period a search asks for', () => {
     })
   })
 
-  it('never starts after it ends', () => {
+  it('runs at least 7 days, so one known gift is never read off the page', () => {
     expect.hasAssertions()
 
     expect(resolvePeriod({ start: '2027-01-01' }, '2026-11-10').period).toStrictEqual({
       end: '2026-11-10',
-      start: '2026-11-10',
+      start: '2026-11-04',
     })
+    expect(
+      resolvePeriod({ end: '2026-03-02', start: '2026-03-01' }, '2026-11-10').period,
+    ).toStrictEqual({ end: '2026-03-02', start: '2026-02-24' })
+    expect(resolvePeriod({ start: '2026-11-04' }, '2026-11-10').period).toStrictEqual({
+      end: '2026-11-10',
+      start: '2026-11-04',
+    })
+    expect(daysOf(resolvePeriod({ start: '2026-11-09' }, '2026-11-10').period)).toBe(7)
   })
 })
 

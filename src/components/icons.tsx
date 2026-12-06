@@ -162,6 +162,12 @@ export const MailIcon = icon(
 
 export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
 
+export const ArrowUpIcon = icon(<path d="M12 19V5M6 11l6-6 6 6" />)
+
+export const ArrowDownIcon = icon(<path d="M12 5v14M6 13l6 6 6-6" />)
+
+export const DownloadIcon = icon(<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />)
+
 export const PencilIcon = icon(<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />)
 
 export const ExternalIcon = icon(<path d="M14 5h5v5M19 5l-8 8M11 7H6v11h11v-5" />)
