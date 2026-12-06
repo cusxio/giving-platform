@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { toEarlierGifts } from './earlier-gifts'
+import { earlierTotal, toEarlierGifts } from './earlier-gifts'
 
 const AUG = new Date('2026-08-09T02:00:00Z')
 const JUL = new Date('2026-07-12T02:00:00Z')
@@ -44,5 +44,11 @@ describe('earlier gifts', () => {
     expect.hasAssertions()
 
     expect(toEarlierGifts([])).toStrictEqual([])
+  })
+
+  it('adds the gifts in cents, so ringgit never drifts', () => {
+    expect.hasAssertions()
+
+    expect(earlierTotal([{ amount: 0.1 }, { amount: 0.2 }, { amount: 420 }])).toBe(420.3)
   })
 })

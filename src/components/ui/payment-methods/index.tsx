@@ -48,26 +48,19 @@ export function PaymentMethods(props: PaymentMethodsProps) {
 
   return (
     <FormRadioGroup aria-label="Pay with" className="flex flex-col rounded-well bg-well p-1">
-      {savedPaymentMethods.map((card) => {
-        const type = isCardType(card.cardType) ? card.cardType : 'GENERIC'
-        return (
-          <label className={row} htmlFor={`${id}-${card.token}`} key={card.token}>
-            <span className="inline-flex shrink-0 overflow-hidden rounded-[5px]">
-              {createElement(CARD_COMPONENTS[type], { size: 34 })}
-            </span>
-            <span className="flex-1">
-              {cardNames[type]} ending {card.cardNoMask.slice(-4)}
-            </span>
-            <FormRadio
-              className="peer sr-only"
-              id={`${id}-${card.token}`}
-              name={store.names.token}
-              value={card.token}
-            />
-            <Dot />
-          </label>
-        )
-      })}
+      {savedPaymentMethods.map((card) => (
+        <label className={row} htmlFor={`${id}-${card.token}`} key={card.token}>
+          <CardMark card={card} />
+          <span className="flex-1">{cardLabel(card)}</span>
+          <FormRadio
+            className="peer sr-only"
+            id={`${id}-${card.token}`}
+            name={store.names.token}
+            value={card.token}
+          />
+          <Dot />
+        </label>
+      ))}
       <label className={row} htmlFor={`${id}-other`}>
         <span className="h-6 w-8.5 shrink-0 rounded-[5px] border border-dashed border-fg-label/60" />
         <span className="flex-1">Another way to pay</span>
@@ -89,8 +82,28 @@ export function usePaysAnotherWay(store: FormStore<{ token: string | undefined }
   return token === undefined || token === __NORMAL_CHECKOUT__
 }
 
+type Card = Pick<SavedPaymentMethod, 'cardNoMask' | 'cardType'>
+
 function isCardType(type: string): type is CardType {
   return type in CARD_COMPONENTS
+}
+
+function typeOf(card: Card): CardType {
+  return isCardType(card.cardType) ? card.cardType : 'GENERIC'
+}
+
+/** As "Visa ending 4242". */
+export function cardLabel(card: Card) {
+  return `${cardNames[typeOf(card)]} ending ${card.cardNoMask.slice(-4)}`
+}
+
+/** The card network's mark. */
+export function CardMark(props: { card: Card }) {
+  return (
+    <span className="inline-flex shrink-0 overflow-hidden rounded-[5px]">
+      {createElement(CARD_COMPONENTS[typeOf(props.card)], { size: 34 })}
+    </span>
+  )
 }
 
 // oxlint-disable-next-line no-underscore-dangle

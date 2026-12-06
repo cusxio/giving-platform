@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { cx } from '#/styles/cx'
 
-import { BarsIcon, HeartIcon, ListIcon, PersonIcon } from './icons'
+import { BarsIcon, HeartIcon, ListIcon, PersonIcon, TrendIcon } from './icons'
 
 const destinations = [
   { Icon: HeartIcon, label: 'Give', to: '/' },
@@ -41,8 +41,11 @@ export function AppDock(props: { className?: string }) {
   )
 }
 
-/** The same destinations as a pill in the header, for a wide screen. */
-export function AppPillNav(props: { className?: string }) {
+const pill =
+  'flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-fg-secondary transition-colors duration-160'
+
+/** The same destinations as a pill in the header, for a wide screen. Staff also get Analytics. */
+export function AppPillNav(props: { className?: string; staff?: boolean }) {
   return (
     <nav
       aria-label="Main"
@@ -55,7 +58,7 @@ export function AppPillNav(props: { className?: string }) {
         <Link
           activeOptions={active}
           activeProps={{ 'aria-current': 'page', className: 'bg-raised text-fg' }}
-          className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-medium text-fg-secondary transition-colors duration-160"
+          className={pill}
           inactiveProps={{ className: 'hover:text-fg' }}
           key={to}
           to={to}
@@ -64,6 +67,21 @@ export function AppPillNav(props: { className?: string }) {
           {label}
         </Link>
       ))}
+      {props.staff === true && (
+        <div className="flex items-center gap-0.5">
+          <span aria-hidden className="mx-2 h-5 w-px bg-hairline-strong" />
+          <span className="px-1 text-label text-fg-label uppercase">Staff</span>
+          <Link
+            activeProps={{ 'aria-current': 'page', className: 'bg-raised text-fg' }}
+            className={pill}
+            inactiveProps={{ className: 'hover:text-fg' }}
+            to="/analytics"
+          >
+            <TrendIcon size={16} />
+            Analytics
+          </Link>
+        </div>
+      )}
     </nav>
   )
 }

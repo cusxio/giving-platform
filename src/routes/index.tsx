@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 
 import { FundDot } from '#/components/fund-mark'
 import { BarrierIcon, RepeatIcon } from '#/components/icons'
+import { SiteHeader, headerDonor } from '#/components/site-header'
 import { buttonVariants } from '#/components/ui/button'
 import { Logo } from '#/core/brand/logo'
 import { now } from '#/core/date'
@@ -12,7 +13,6 @@ import type { LastGift } from '#/modules/history'
 import { fundOf, lastGiftQuery } from '#/modules/history'
 import { savedPaymentMethodsQuery } from '#/modules/payments'
 
-import { GiveHeader } from './-components/give-header'
 import { GivingForm } from './-components/giving-form/giving-form'
 import { linkedGift, opensOnDetails, parseFundSearch } from './-hooks/fund-search'
 import { backAfterGap, lastGiftDay } from './-hooks/last-gift'
@@ -67,13 +67,10 @@ function IndexContent() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4 lg:max-w-268 lg:pb-16">
-      <GiveHeader
-        donor={
-          user && {
-            initial: (user.firstName ?? user.email).charAt(0).toUpperCase(),
-            privacyMode: authUser?.userSettings.privacyMode ?? false,
-          }
-        }
+      <SiteHeader
+        donor={user && headerDonor(user, authUser?.userSettings.privacyMode ?? false)}
+        home="/"
+        privacy="wide"
       />
       <main className="pt-6 lg:pt-7">
         <GivingForm

@@ -161,3 +161,13 @@ export const MailIcon = icon(
 )
 
 export const ArrowRightIcon = icon(<path d="M5 12h14M13 6l6 6-6 6" />)
+
+export const PencilIcon = icon(<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />)
+
+export const ExternalIcon = icon(<path d="M14 5h5v5M19 5l-8 8M11 7H6v11h11v-5" />)
+
+export const SignOutIcon = icon(
+  <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" />,
+)
+
+export const TrendIcon = icon(<path d="M4 19h16M5 15l4-4 3 3 7-7" />)

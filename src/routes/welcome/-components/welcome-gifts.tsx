@@ -6,7 +6,7 @@ import { BusyRing } from '#/components/ui/spinner'
 import { funds } from '#/core/brand/funds'
 import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
 import type { EarlierGift } from '#/modules/account'
-import { useUpdateUserMutation } from '#/modules/account'
+import { earlierTotal, useUpdateUserMutation } from '#/modules/account'
 import { cx } from '#/styles/cx'
 
 import type { Choice } from './welcome-done'
@@ -16,7 +16,7 @@ const day = createDateFormatter({ day: 'numeric', month: 'short', year: 'numeric
 const fundOf = (name: string) => funds.find((fund) => fund === name.toLowerCase())
 
 export function totalOf(gifts: readonly EarlierGift[]) {
-  return ringgit.format(gifts.reduce((sum, gift) => sum + Math.round(gift.amount * 100), 0) / 100)
+  return ringgit.format(earlierTotal(gifts))
 }
 
 /** Shows the gifts the donor made as a guest, and asks whether their history counts them. */

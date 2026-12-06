@@ -1,3 +1,4 @@
+export { earlierTotal } from './earlier-gifts'
 export {
   currentUserQuery,
   useAuthUser,

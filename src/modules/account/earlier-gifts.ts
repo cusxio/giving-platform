@@ -1,4 +1,4 @@
-import { centsToRinggit } from '#/core/money'
+import { centsToRinggit, ringgitToCents } from '#/core/money'
 
 /** One fund of a guest gift, in cents, as the payments module reads it. */
 interface GuestGiftItemRow {
@@ -30,4 +30,9 @@ export function toEarlierGifts(rows: readonly GuestGiftItemRow[]): EarlierGift[]
     gifts.set(row.transactionId, held)
   }
   return Array.from(gifts.values(), ({ gift }) => gift)
+}
+
+/** What the gifts come to, in ringgit. Adds in cents. */
+export function earlierTotal(gifts: readonly Pick<EarlierGift, 'amount'>[]) {
+  return centsToRinggit(gifts.reduce((sum, gift) => sum + ringgitToCents(gift.amount), 0))
 }

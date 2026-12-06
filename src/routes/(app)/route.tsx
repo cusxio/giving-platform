@@ -1,9 +1,8 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect, useMatchRoute } from '@tanstack/react-router'
 
+import { AppDock } from '#/components/app-dock'
+import { SiteHeader, headerDonor } from '#/components/site-header'
 import { currentUserQuery, useAuthUser } from '#/modules/account'
-
-import { AsideNav } from './-components/aside-nav'
-import { Header } from './-components/header'
 
 export const Route = createFileRoute('/(app)')({
   async beforeLoad({ context }) {
@@ -27,12 +26,30 @@ export const Route = createFileRoute('/(app)')({
 
 function RouteComponent() {
   const { user, userSettings } = useAuthUser()
+  const matchRoute = useMatchRoute()
+  const onYou = matchRoute({ to: '/settings' }) !== false
+  const onOverview = matchRoute({ to: '/overview' }) !== false
 
   return (
-    <>
-      <Header user={user} userSettings={userSettings} />
-      <Outlet />
-      <AsideNav user={user} />
-    </>
+    <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4 pb-36 lg:max-w-268 lg:pb-16">
+      <SiteHeader
+        account={!onYou}
+        donor={headerDonor(user, userSettings.privacyMode)}
+        home="/overview"
+        privacy={privacyPlace(onYou, onOverview)}
+      />
+      <main className="flex flex-1 flex-col">
+        <Outlet />
+      </main>
+      <AppDock className="lg:hidden" />
+    </div>
   )
+}
+
+/** The boards show the switch on the overview at every width, beside the wide nav elsewhere, and never on You, which has its own. */
+function privacyPlace(onYou: boolean, onOverview: boolean) {
+  if (onYou) {
+    return 'none'
+  }
+  return onOverview ? 'everywhere' : 'wide'
 }
