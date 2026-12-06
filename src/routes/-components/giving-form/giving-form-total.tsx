@@ -6,18 +6,16 @@ import { Button, buttonVariants } from '#/components/ui/button'
 import { FormSubmitButton } from '#/components/ui/form-submit-button'
 import { funds } from '#/core/brand'
 import { createCurrencyFormatter } from '#/core/formatters'
-import { cx } from '#/styles/cx'
 
-import type { GivingFormStore, GivingFormView } from './use-giving-form'
+import type { GivingFormStore } from './use-giving-form'
 
 interface GivingFormTotalProps {
   onGoBack: () => void
   store: GivingFormStore
-  view: GivingFormView
 }
 
 export function GivingFormTotal(props: GivingFormTotalProps) {
-  const { store, view, onGoBack } = props
+  const { store, onGoBack } = props
   const values = useStoreState(store, 'values')
   const totalInCents = useMemo(
     () =>
@@ -30,36 +28,18 @@ export function GivingFormTotal(props: GivingFormTotalProps) {
 
   const formatter = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-  // We only care when the form is submitted to the backend
-  const submitting = useStoreState(store, 'submitting') && view === 'details'
+  const submitting = useStoreState(store, 'submitting')
 
-  const enter = totalInCents > 0
   return (
-    <div
-      className={cx(
-        'sticky bottom-0',
-        '-mx-4 px-4 py-3',
-        'border-t border-border bg-base-1',
-        // Transition
-        'transition duration-150 ease-out',
-        enter ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 duration-100 ease-in',
-      )}
-    >
+    <div className="sticky bottom-0 -mx-4 border-t border-hairline bg-page px-4 py-3">
       <div className="flex items-center justify-between gap-x-2">
-        {view === 'amounts' ? (
-          <div className="flex flex-col gap-y-0.5">
-            <span className="text-xs font-semibold text-fg-subtle uppercase">total amount</span>
-            <span className="font-mono">{formatter.format(totalInCents / 100)}</span>
-          </div>
-        ) : (
-          <Button className="gap-x-1 text-sm text-fg-subtle hover:underline" onClick={onGoBack}>
-            <CaretLeftIcon />
-            <span>Back</span>
-          </Button>
-        )}
+        <Button className="gap-x-1 text-sm text-fg-label hover:underline" onClick={onGoBack}>
+          <CaretLeftIcon />
+          <span>Back</span>
+        </Button>
 
         <FormSubmitButton className={buttonVariants.main} submitting={submitting}>
-          {view === 'amounts' ? 'Continue' : <>Give {formatter.format(totalInCents / 100)}</>}
+          Give {formatter.format(totalInCents / 100)}
         </FormSubmitButton>
       </div>
     </div>

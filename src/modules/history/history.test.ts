@@ -32,10 +32,12 @@ import type { OverviewInput, TransactionInput, TransactionsInput } from './histo
 import {
   findOwnTransaction,
   getAvailableYearsAction,
+  getLastGiftAction,
   getOverviewAction,
   getTransactionAction,
   getTransactionsAction,
   loadAvailableYears,
+  loadLastGift,
   loadOverview,
   loadTransactionsPage,
 } from './history.server'
@@ -520,6 +522,63 @@ describe('the available years', () => {
     ).rejects.toThrow(new Error('Internal Server Error'))
     expect(events).toMatchObject([
       { event: 'history.available_years.failed', op: successYears.queryName },
+    ])
+  })
+})
+
+describe('the last gift', () => {
+  const oct8 = new Date('2026-10-08T02:00:00Z')
+  const item = (fundName: string, amount: number) => ({
+    amount,
+    createdAt: oct8,
+    fundName,
+    giftAmount: 21_000,
+    status: 'success' as const,
+  })
+
+  it('is the newest gift that went through, ready to give again', async () => {
+    expect.hasAssertions()
+
+    const db = createFakeDb().on(newestGiftItems, () => [
+      item('Tithe', 20_000),
+      item('Offering', 1000),
+    ])
+
+    expect(okValue(await loadLastGift({ db }, donor))).toStrictEqual({
+      amount: 210,
+      date: oct8,
+      give: { offering: 10, tithe: 200 },
+      items: [
+        { amount: 200, fundName: 'Tithe' },
+        { amount: 10, fundName: 'Offering' },
+      ],
+    })
+    expect(db.calls).toStrictEqual([
+      { args: [donor, ['success']], name: newestGiftItems.queryName },
+    ])
+  })
+
+  it('is null for a donor who has not given', async () => {
+    expect.hasAssertions()
+
+    const db = createFakeDb().on(newestGiftItems, () => [])
+
+    expect(okValue(await loadLastGift({ db }, donor))).toBeNull()
+  })
+
+  it("reads the signed-in donor's own journey and redirects a signed-out caller", async () => {
+    expect.hasAssertions()
+
+    const db = createFakeDb().on(newestGiftItems, () => [])
+
+    await expect(getLastGiftAction({ context: testContext(migrating, { db }) })).resolves.toBeNull()
+    const guest = await getLastGiftAction({ context: testContext(null, { db }) }).catch(
+      (error: unknown) => error,
+    )
+
+    expect(isRedirect(guest)).toBe(true)
+    expect(db.calls).toStrictEqual([
+      { args: [{ id: 2, journey: 'migrate' }, ['success']], name: newestGiftItems.queryName },
     ])
   })
 })

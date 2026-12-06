@@ -4,6 +4,7 @@ import type { SessionUser } from '#/server/authorize.server'
 
 import {
   getAvailableYears,
+  getLastGift,
   getOverview,
   getTransaction,
   getTransactions,
@@ -19,6 +20,13 @@ export function availableYearsQuery(userId: number, journey: Journey) {
     queryFn: () => getAvailableYears(),
     // 5 minutes
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function lastGiftQuery(userId: number, journey: Journey) {
+  return queryOptions({
+    queryFn: () => getLastGift(),
+    queryKey: ['last-gift', { journey, userId }],
   })
 }
 

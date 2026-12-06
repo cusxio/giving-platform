@@ -24,7 +24,7 @@ import {
   transactionsPage,
 } from './history.repository.server'
 import type { OverviewYear } from './overview'
-import { giftScopeFor, scopeFor, summarizeOverview } from './overview'
+import { giftScopeFor, repeatable, scopeFor, summarizeOverview } from './overview'
 import { PAGE_SIZE, toTransactionsPage } from './transactions-page'
 
 export async function loadOverview(
@@ -42,6 +42,12 @@ export async function loadOverview(
   return read.map(([giftItems, recent, newestAny, newestSuccess, cards]) =>
     summarizeOverview(year, { cards, giftItems, newestAny, newestSuccess, recent }, input.now),
   )
+}
+
+/** The donor's newest gift that went through, to give the same again. */
+export async function loadLastGift(deps: Pick<Deps, 'db'>, donor: Donor) {
+  const read = await deps.db.run(newestGiftItems(donor, [COUNTED_STATUS]))
+  return read.map((rows) => repeatable(rows))
 }
 
 export function loadAvailableYears(deps: Pick<Deps, 'db'>, donor: Donor) {
@@ -86,6 +92,14 @@ export const getOverviewAction = defineRead({
   input: overviewInput,
   run: ({ deps, user }, { year }) =>
     loadOverview(deps, { donor: { id: user.id, journey: user.journey }, now: now(), year }),
+  wire: {},
+})
+
+export const getLastGiftAction = defineRead({
+  auth: requireUser,
+  event: 'history.last_gift',
+  input: noInput,
+  run: ({ deps, user }) => loadLastGift(deps, { id: user.id, journey: user.journey }),
   wire: {},
 })
 

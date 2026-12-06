@@ -1,13 +1,11 @@
 import { funds } from '#/core/brand'
 import type { Fund } from '#/core/brand/funds'
-import { MAX_FUND_AMOUNT } from '#/modules/payments'
+import { fundAmountProblem } from '#/modules/payments'
 
 export type FundSearch = Partial<Record<Fund, number>>
 
-export interface LinkedGift {
-  readonly amounts: Partial<Record<Fund, string>>
-  readonly overMax: readonly Fund[]
-}
+/** The amounts a giving link names, as the text each fund's field holds. */
+export type LinkedGift = Partial<Record<Fund, string>>
 
 function amountFrom(param: unknown): number | undefined {
   const amount =
@@ -26,21 +24,18 @@ export function parseFundSearch(search: Record<string, unknown>): FundSearch {
 }
 
 export function linkedGift(search: FundSearch): LinkedGift {
-  const amounts: Partial<Record<Fund, string>> = {}
-  const overMax: Fund[] = []
+  const amounts: LinkedGift = {}
   for (const fund of funds) {
     const amount = search[fund]
-    if (amount === undefined || amount === 0) {
-      continue
-    }
-    if (amount > MAX_FUND_AMOUNT) {
-      overMax.push(fund)
-    } else {
+    if (amount !== undefined && amount > 0) {
       amounts[fund] = String(amount)
     }
   }
-  return { amounts, overMax }
+  return amounts
 }
 
-export const opensOnDetails = (gift: LinkedGift) =>
-  Object.keys(gift.amounts).length > 0 && gift.overMax.length === 0
+/** A link whose every amount can go through opens on the review. */
+export const opensOnDetails = (gift: LinkedGift) => {
+  const amounts = Object.values(gift).map(Number)
+  return amounts.length > 0 && amounts.every((amount) => fundAmountProblem(amount) === null)
+}

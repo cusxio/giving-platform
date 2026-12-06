@@ -308,7 +308,8 @@ function allRhythm(gifts: readonly Gift[], now: TZDate) {
   }
 }
 
-function repeatable(rows: readonly NewestItemRow[]) {
+/** A gift's funds and amounts, ready to give again, or `null` when no fund still takes gifts. */
+export function repeatable(rows: readonly NewestItemRow[]) {
   const [first] = rows
   if (first === undefined) {
     return null

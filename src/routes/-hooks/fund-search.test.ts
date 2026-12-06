@@ -11,20 +11,22 @@ describe('a giving link', () => {
 
     const gift = giftFrom('?tithe=50&offering=12.5&mission=0100&future=%2220%22')
 
-    expect(gift).toStrictEqual({
-      amounts: { future: '20', mission: '100', offering: '12.5', tithe: '50' },
-      overMax: [],
-    })
+    expect(gift).toStrictEqual({ future: '20', mission: '100', offering: '12.5', tithe: '50' })
     expect(opensOnDetails(gift)).toBe(true)
   })
 
-  it('takes an amount up to the maximum and flags one past it', () => {
+  it('keeps an amount outside the range, so the page can say why, and opens on the amounts', () => {
     expect.hasAssertions()
 
-    const gift = giftFrom('?tithe=99999999&offering=5000000')
+    const gifts = ['?tithe=99999999&offering=5000000', '?tithe=0.5&offering=10'].map((link) =>
+      giftFrom(link),
+    )
 
-    expect(gift).toStrictEqual({ amounts: { offering: '5000000' }, overMax: ['tithe'] })
-    expect(opensOnDetails(gift)).toBe(false)
+    expect(gifts).toStrictEqual([
+      { offering: '5000000', tithe: '99999999' },
+      { offering: '10', tithe: '0.5' },
+    ])
+    expect(gifts.map((gift) => opensOnDetails(gift))).toStrictEqual([false, false])
   })
 
   it('leaves out a param that is not an amount', () => {
@@ -44,16 +46,13 @@ describe('a giving link', () => {
         '%2250.%22',
         '%22%2050%22',
       ].map((tithe) => giftFrom(`?tithe=${tithe}`)),
-    ).toStrictEqual(Array.from({ length: 11 }, () => ({ amounts: {}, overMax: [] })))
+    ).toStrictEqual(Array.from({ length: 11 }, () => ({})))
   })
 
   it('keeps the good amounts beside a bad one', () => {
     expect.hasAssertions()
 
-    expect(giftFrom('?tithe=50&offering=-5')).toStrictEqual({
-      amounts: { tithe: '50' },
-      overMax: [],
-    })
+    expect(giftFrom('?tithe=50&offering=-5')).toStrictEqual({ tithe: '50' })
   })
 
   it('opens on the amounts when the link names no amount', () => {

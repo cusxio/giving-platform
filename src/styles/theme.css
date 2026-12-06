@@ -26,11 +26,16 @@
   --color-hairline: rgb(255 255 255 / 0.06);
   --color-hairline-strong: rgb(255 255 255 / 0.1);
   --color-grabber: #3a3a3a;
+  --color-floating: rgb(28 28 28 / 0.92);
 
   --color-fund-tithe: #f5d06b;
   --color-fund-offering: #f2a7a5;
   --color-fund-mission: #c3ec6b;
   --color-fund-future: #cdb0f7;
+  --color-fund-tithe-tint: #2a2416;
+  --color-fund-offering-tint: #2a1b1b;
+  --color-fund-mission-tint: #1f2a14;
+  --color-fund-future-tint: #241b2e;
 
   --color-went: #6fdc9a;
   --color-went-tint: #13261b;
@@ -63,6 +68,8 @@
   --radius-sheet: 28px;
 
   --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
 
   --animate-swap: swap 220ms var(--ease-calm);
   --animate-sheet-up: sheet-up 380ms var(--ease-calm);
@@ -141,9 +148,9 @@
   --color-fg-info: var(--color-link);
   --color-base-info: rgb(124 184 255 / 0.16);
 
-  --color-purple-bg: #241b2e;
+  --color-purple-bg: var(--color-fund-future-tint);
   --color-purple-fg: var(--color-fund-future);
-  --color-lime-bg: #1f2a14;
+  --color-lime-bg: var(--color-fund-mission-tint);
   --color-lime-fg: var(--color-fund-mission);
   --color-red-bg: var(--color-missed-tint);
   --color-red-fg: var(--color-fund-offering);

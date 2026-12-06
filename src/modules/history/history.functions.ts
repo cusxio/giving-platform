@@ -5,6 +5,7 @@ import { wireInput } from '#/core/wire'
 import type { OverviewInput, TransactionInput, TransactionsInput } from './history.server'
 import {
   getAvailableYearsAction,
+  getLastGiftAction,
   getOverviewAction,
   getTransactionAction,
   getTransactionsAction,
@@ -25,3 +26,7 @@ export const getTransactions = createServerFn()
 export const getTransaction = createServerFn()
   .validator(wireInput<TransactionInput>())
   .handler((ctx) => getTransactionAction(ctx))
+
+export const getLastGift = createServerFn()
+  .validator(wireInput<undefined>())
+  .handler((ctx) => getLastGiftAction(ctx))

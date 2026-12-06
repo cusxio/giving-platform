@@ -1,81 +1,111 @@
-import { FormError, useFormValue } from '@ariakit/react'
-import { createElement, useCallback } from 'react'
+import { useId } from 'react'
 
-import { Alert } from '#/components/ui/alert'
-import type { InputCurrencyProps } from '#/components/ui/input-currency'
-import { InputCurrency, sameAmount } from '#/components/ui/input-currency'
-import type { funds } from '#/core/brand'
-import { FUND_COLOR_MAP, FUND_ICON_MAP } from '#/core/brand/funds'
+import { FundTile } from '#/components/fund-mark'
+import { ChevronDownIcon } from '#/components/icons'
+import type { Fund } from '#/core/brand/funds'
 import { createCurrencyFormatter } from '#/core/formatters'
-import { MAX_FUND_AMOUNT } from '#/modules/payments'
+import { fundAmountProblem, MAX_FUND_AMOUNT, MIN_FUND_AMOUNT } from '#/modules/payments'
+import { cleanAmount } from '#/routes/-hooks/last-gift'
 import { cx } from '#/styles/cx'
 
 import { GivingFormFundQuickFill } from './giving-form-fund-quick-fill'
-import type { GivingFormStore } from './use-giving-form'
 
-export const OVER_MAX_MESSAGE = `The most you can give to one fund is ${createCurrencyFormatter({ showSymbol: true }).format(MAX_FUND_AMOUNT)}.`
+const ringgit = createCurrencyFormatter({ showSymbol: true })
+const ringgitAndSen = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-const alert = <Alert className="text-balance empty:hidden" />
+const range = `${ringgit.format(MIN_FUND_AMOUNT)} to ${ringgit.format(MAX_FUND_AMOUNT)} for each fund.`
 
-interface GivingFormFundProps {
-  fund: (typeof funds)[number]
-  store: GivingFormStore
+const problemText = {
+  'above-largest': (name: string) =>
+    `The largest gift to ${name} is ${ringgit.format(MAX_FUND_AMOUNT)}.`,
+  'below-smallest': (name: string) =>
+    `The smallest gift to ${name} is ${ringgit.format(MIN_FUND_AMOUNT)}.`,
 }
 
+interface GivingFormFundProps {
+  fund: Fund
+  onChange: (value: string) => void
+  onToggle: () => void
+  open: boolean
+  value: string
+}
+
+/** One fund's row. Its amount and any range problem show on the row even while it is closed. */
 export function GivingFormFund(props: GivingFormFundProps) {
-  const { fund, store } = props
-
-  const handleCurrencyValueChange: InputCurrencyProps['onValueChange'] = useCallback(
-    (value = '') => {
-      // The field reports its amount again on blur, which must not clear the over-max message.
-      if (!sameAmount(value, store.getValue(fund))) {
-        store.setError(fund, undefined)
-      }
-      store.setValue(fund, value)
-    },
-    [fund, store],
-  )
-
-  const handleQuickFill = useCallback(
-    (value: string) => {
-      store.setValue(fund, value)
-      store.setError(fund, undefined)
-    },
-    [fund, store],
-  )
-
-  const handleOverMax = useCallback(() => {
-    store.setFieldTouched(fund, true)
-    store.setError(fund, OVER_MAX_MESSAGE)
-  }, [fund, store])
-
-  const currentValue = useFormValue<string>(store, store.names[fund])
+  const { fund, onChange, onToggle, open, value } = props
+  const id = useId()
+  const name = fund.charAt(0).toUpperCase() + fund.slice(1)
+  const amount = Number(value)
+  const problem = value === '' ? null : fundAmountProblem(amount)
+  const given = value !== '' && amount > 0
 
   return (
-    <div
-      className={cx(
-        'flex flex-col bg-base-0',
-        'gap-y-2 p-2 @[472px]/form:gap-y-4 @[472px]/form:p-4',
-        'border border-border',
+    <div className="border-hairline not-last:border-b">
+      <h2>
+        <button
+          aria-controls={`${id}-panel`}
+          aria-expanded={open}
+          className="flex h-16 w-full items-center gap-3 px-4 text-left"
+          onClick={onToggle}
+          type="button"
+        >
+          <FundTile fund={fund} />
+          <span className="flex-1 text-[16px] font-medium">{name}</span>
+          <span
+            className={cx(
+              'tabular-nums',
+              given ? 'text-[16px] font-medium' : 'text-[13px] text-fg-label',
+              problem && 'text-missed',
+            )}
+          >
+            {given ? (Number.isInteger(amount) ? ringgit : ringgitAndSen).format(amount) : 'Add'}
+          </span>
+          <ChevronDownIcon
+            className={cx(
+              'text-fg-label transition-transform duration-220 ease-calm',
+              open && 'rotate-180',
+            )}
+            size={16}
+          />
+        </button>
+      </h2>
+      {open && (
+        <div className="flex animate-fade-in flex-col gap-3 px-4 pb-4" id={`${id}-panel`}>
+          <GivingFormFundQuickFill fund={fund} onSelect={onChange} value={value} />
+          <label
+            className={cx(
+              'flex h-13 items-center gap-3 rounded-input border bg-well px-4',
+              problem ? 'border-missed' : 'border-hairline focus-within:border-hairline-strong',
+            )}
+          >
+            <span className="min-w-22 text-[13px] text-fg-label">Other amount</span>
+            <span className="text-fg-label">RM</span>
+            <input
+              aria-describedby={`${id}-hint`}
+              aria-invalid={problem !== null}
+              aria-label={`Other amount for ${name}`}
+              autoComplete="off"
+              className="w-full min-w-0 bg-transparent text-[17px] font-medium tabular-nums outline-none placeholder:text-fg-label"
+              inputMode="decimal"
+              onChange={(event) => {
+                onChange(cleanAmount(event.target.value))
+              }}
+              placeholder="0"
+              value={value}
+            />
+          </label>
+          <div className="flex flex-col gap-0.5 text-[13px]">
+            {problem && (
+              <p className="text-missed" role="alert">
+                {problemText[problem](name)}
+              </p>
+            )}
+            <p className="text-fg-label" id={`${id}-hint`}>
+              {range}
+            </p>
+          </div>
+        </div>
       )}
-    >
-      <div className="flex items-center gap-x-2">
-        <span className={cx('rounded-full p-1', FUND_COLOR_MAP[fund])}>
-          {createElement(FUND_ICON_MAP[fund])}
-        </span>
-        <span className="text-fg-1/80 capitalize">{fund}</span>
-      </div>
-
-      <GivingFormFundQuickFill currentValue={currentValue} fund={fund} onSelect={handleQuickFill} />
-
-      <InputCurrency
-        autoComplete="off"
-        max={MAX_FUND_AMOUNT}
-        name={store.names[fund]}
-        onOverMax={handleOverMax}
-        onValueChange={handleCurrencyValueChange}
-      />
-      <FormError name={store.names[fund]} render={alert} />
     </div>
   )
 }

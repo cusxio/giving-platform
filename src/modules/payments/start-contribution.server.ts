@@ -17,6 +17,7 @@ import { business, defineMutation } from '#/server/procedure.server'
 import type { ContributionItem } from './contribution'
 import {
   MAX_FUND_AMOUNT,
+  MIN_FUND_AMOUNT,
   contributionItems,
   decideDonor,
   fundName,
@@ -137,7 +138,10 @@ const startContributionInput = parseWith(
     Type.Object({
       contributions: Type.Record(
         Type.Union(fundsName.map((f) => Type.Literal(f))),
-        Type.Number({ maximum: MAX_FUND_AMOUNT }),
+        Type.Union([
+          Type.Literal(0),
+          Type.Number({ maximum: MAX_FUND_AMOUNT, minimum: MIN_FUND_AMOUNT }),
+        ]),
       ),
       email: Type.String({ format: 'email', maxLength: 254 }),
       firstName: Type.String({ maxLength: 32, minLength: 1 }),

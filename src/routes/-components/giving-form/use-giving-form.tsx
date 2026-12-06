@@ -23,7 +23,6 @@ interface UseGivingFormInput {
 }
 
 interface UseGivingFormOptions {
-  initialErrors: Partial<Record<Fund, string>>
   initialFunds: Partial<Record<Fund, string>>
   initialView: GivingFormView
 }
@@ -38,11 +37,9 @@ export function useGivingForm(
   savedPaymentToken: UseGivingFormInput['savedPaymentToken'],
   options: UseGivingFormOptions,
 ) {
-  const { initialErrors, initialFunds, initialView } = options
+  const { initialFunds, initialView } = options
 
   const store = useFormStore<ReturnType<typeof getInitialFormValues>>({
-    defaultErrors: initialErrors,
-    defaultTouched: Object.fromEntries(Object.keys(initialErrors).map((fund) => [fund, true])),
     defaultValues: getInitialFormValues(user, savedPaymentToken, initialFunds),
   })
   const [isRedirecting, setIsRedirecting] = useState(false)
@@ -70,6 +67,14 @@ export function useGivingForm(
       }
     })
   }, [user, store.setValues, savedPaymentToken])
+
+  // A link on this page, such as "Give the same again", names a new gift while the form stays mounted.
+  // Going back clears the link, and keeps what the donor entered.
+  useDeepCompareEffect(() => {
+    if (Object.keys(initialFunds).length > 0) {
+      store.setValues((current) => ({ ...current, ...fundValuesOf(initialFunds) }))
+    }
+  }, [initialFunds, store.setValues])
 
   const startContribution = useStartContributionMutation()
 
@@ -99,16 +104,15 @@ function getFormValues(
   }
 }
 
+const fundValuesOf = (amounts: Partial<Record<Fund, string>>) =>
+  Object.fromEntries(funds.map((f) => [f, amounts[f] ?? ''])) as Record<Fund, string>
+
 function getInitialFormValues(
   user: UseGivingFormInput['user'],
   savedPaymentToken: UseGivingFormInput['savedPaymentToken'],
-  initialFunds?: Partial<Record<Fund, string>>,
+  initialFunds: Partial<Record<Fund, string>>,
 ) {
-  const fundValues = Object.fromEntries(funds.map((f) => [f, initialFunds?.[f] ?? ''])) as Record<
-    Fund,
-    string
-  >
-  return { ...fundValues, ...getFormValues(user, savedPaymentToken) }
+  return { ...fundValuesOf(initialFunds), ...getFormValues(user, savedPaymentToken) }
 }
 
 // Signed-in donors see a read-only summary instead of these inputs, so no inline error can show.

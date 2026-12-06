@@ -441,7 +441,7 @@ describe('a contribution that is not recorded', () => {
     { case: 'a first name that is a number', data: input({ firstName: 123 }) },
     { case: 'a first name past 32 characters', data: input({ firstName: 'f'.repeat(33) }) },
     { case: 'a last name past 32 characters', data: input({ lastName: 'l'.repeat(33) }) },
-    ...[5_000_000.01, 9e15, '1e308'].map((offering) => ({
+    ...[0.01, 0.99, '0.5', 5_000_000.01, 9e15, '1e308'].map((offering) => ({
       case: `RM ${offering} to one fund`,
       data: input({ contributions: { future: 0, mission: 0, offering, tithe: 0 } }),
     })),
