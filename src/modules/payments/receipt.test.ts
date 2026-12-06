@@ -222,7 +222,7 @@ function asSent(header: string): Record<string, string> {
   return { [name]: decodeURIComponent(value) }
 }
 
-/** A receipt made just now, read through the action by a browser holding only `cookies`. */
+/** A receipt made a minute ago, read through the action by a browser holding only `cookies`. */
 function readNow(
   viewer: null | typeof MEMBER,
   cookies: Record<string, string> = {},
@@ -231,7 +231,7 @@ function readNow(
   io.cookies = new Map(Object.entries(cookies))
   const db = receiptDb().on(findReceipt, () => ({
     payment: null,
-    transaction: { ...transaction, createdAt: new Date() },
+    transaction: { ...transaction, createdAt: new Date(Date.now() - 60_000) },
     user: guest,
   }))
   return getReceiptAction({
