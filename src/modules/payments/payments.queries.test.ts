@@ -13,9 +13,7 @@ const pollEvery = (status: string) => {
     throw new TypeError('receiptQuery decides its refetch interval per answer')
   }
   type ReceiptQuery = Parameters<typeof refetchInterval>[0]
-  return refetchInterval({
-    state: { data: { transaction: { status } } },
-  } as unknown as ReceiptQuery)
+  return refetchInterval({ state: { data: { gift: { status } } } } as unknown as ReceiptQuery)
 }
 
 describe('the receipt query', () => {

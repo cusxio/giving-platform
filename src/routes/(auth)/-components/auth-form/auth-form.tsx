@@ -11,11 +11,13 @@ interface AuthFormProps {
   /** A gift the donor started before signing in, to open again once they have. */
   gift?: FundSearch
   mode: 'login' | 'signup'
+  /** The receipt a donor signed in from, to show again once they have. */
+  receipt?: string
 }
 
 export function AuthForm(props: AuthFormProps) {
-  const { mode, email, gift } = props
-  const { store, submitting, view } = useAuthForm(mode, email, gift)
+  const { mode, email, gift, receipt } = props
+  const { store, submitting, view } = useAuthForm(mode, email, { gift, receipt })
 
   return (
     <Form

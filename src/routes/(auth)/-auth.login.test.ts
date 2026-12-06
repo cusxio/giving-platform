@@ -15,6 +15,7 @@ describe('/auth/login', () => {
       future: undefined,
       mission: undefined,
       offering: 10,
+      receipt: undefined,
       tithe: 200,
     })
   })
@@ -27,7 +28,18 @@ describe('/auth/login', () => {
       future: undefined,
       mission: undefined,
       offering: undefined,
+      receipt: undefined,
       tithe: 50,
     })
+  })
+
+  it('returns to a receipt only by its gift ID', () => {
+    expect.hasAssertions()
+
+    expect(validate({ receipt: 'T1000000000000000031' })).toMatchObject({
+      receipt: 'T1000000000000000031',
+    })
+    expect(validate({ receipt: 'https://evil.test/' })).toMatchObject({ receipt: undefined })
+    expect(validate({ receipt: '../../settings' })).toMatchObject({ receipt: undefined })
   })
 })

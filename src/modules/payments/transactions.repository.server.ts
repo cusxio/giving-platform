@@ -1,10 +1,10 @@
 import { and, asc, count, desc, eq, gt, inArray, lt, lte, sql } from 'drizzle-orm'
 
 import { addDays, addMinutes, now } from '#/core/date'
-import { sourcesOf, TRANSACTION_STATUSES } from '#/core/transaction-status'
+import { COUNTED_STATUS, sourcesOf, TRANSACTION_STATUSES } from '#/core/transaction-status'
 import { defineQuery, firstOrNull, nothing, rawStatement, rows } from '#/server/db.server'
 import type { PaymentInsert, Transaction, TransactionItem, User } from '#/server/schema.server'
-import { funds, payments, transactions, users } from '#/server/schema.server'
+import { funds, payments, transactionItems, transactions, users } from '#/server/schema.server'
 import type { SameLength } from '#/server/sql.server'
 
 import type { TEXT_COLUMN_LENGTHS } from './eghl.outcome'
@@ -33,7 +33,13 @@ export const findReceipt = defineQuery(
     db
       .select({
         payment: { message: payments.message },
-        transaction: { id: transactions.id, status: transactions.status },
+        transaction: {
+          amount: transactions.amount,
+          createdAt: transactions.createdAt,
+          id: transactions.id,
+          status: transactions.status,
+          userId: transactions.userId,
+        },
         user: { email: users.email, firstName: users.firstName, status: users.status },
       })
       .from(transactions)
@@ -43,6 +49,36 @@ export const findReceipt = defineQuery(
       .orderBy(desc(payments.id))
       .limit(1),
   firstOrNull,
+)
+
+/** A gift's funds and amounts in cents, the largest first. */
+export const receiptItems = defineQuery(
+  'payments.receiptItems',
+  (db, transactionId: TransactionId) =>
+    db
+      .select({ amount: transactionItems.amount, fundName: funds.name })
+      .from(transactionItems)
+      .innerJoin(funds, eq(funds.id, transactionItems.fundId))
+      .where(eq(transactionItems.transactionId, transactionId))
+      .orderBy(desc(transactionItems.amount), asc(funds.name)),
+  rows,
+)
+
+/** How many of the user's gifts went through, created at or before `until`. */
+export const countCountedGiftsUntil = defineQuery(
+  'payments.countCountedGiftsUntil',
+  (db, userId: User['id'], until: Date) =>
+    db
+      .select({ value: count() })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.status, COUNTED_STATUS),
+          lte(transactions.createdAt, until),
+        ),
+      ),
+  (found) => found[0]?.value ?? 0,
 )
 
 /** Funds by their table name, such as `Offering`. Names with no fund are left out. */

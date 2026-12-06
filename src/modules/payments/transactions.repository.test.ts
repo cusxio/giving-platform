@@ -14,6 +14,7 @@ import {
   insertTransactionItems,
   lockTransaction,
   moveTransaction,
+  receiptItems,
 } from './transactions.repository.server'
 
 const TRANSACTION_ID = 'T2000000000000000001'
@@ -166,11 +167,29 @@ describe('the receipt read', () => {
       {
         params: [TRANSACTION_ID, 1],
         sql:
-          'select "payments"."message", "transactions"."id", "transactions"."status", ' +
+          'select "payments"."message", "transactions"."amount", "transactions"."created_at", ' +
+          '"transactions"."id", "transactions"."status", "transactions"."user_id", ' +
           '"users"."email", "users"."first_name", "users"."status" from "transactions" ' +
           'inner join "users" on "users"."id" = "transactions"."user_id" ' +
           'left join "payments" on "payments"."transaction_id" = "transactions"."id" ' +
           'where "transactions"."id" = $1 order by "payments"."id" desc limit $2',
+      },
+    ])
+  })
+
+  it('lists the funds largest first, then by name', async () => {
+    expect.hasAssertions()
+
+    const statements = await sent((db) => db.run(receiptItems(TRANSACTION_ID)))
+
+    expect(statements).toStrictEqual([
+      {
+        params: [TRANSACTION_ID],
+        sql:
+          'select "transaction_items"."amount", "funds"."name" from "transaction_items" ' +
+          'inner join "funds" on "funds"."id" = "transaction_items"."fund_id" ' +
+          'where "transaction_items"."transaction_id" = $1 ' +
+          'order by "transaction_items"."amount" desc, "funds"."name" asc',
       },
     ])
   })

@@ -123,3 +123,32 @@ export const EyeOffIcon = icon(
 export const RepeatIcon = icon(
   <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" />,
 )
+
+export const CheckIcon = icon(<path d="M5 12.5l4.5 4.5L19 7.5" />)
+
+export const AlertIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.5h.01" />
+  </>,
+)
+
+export const CrossCircleIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9 9l6 6M15 9l-6 6" />
+  </>,
+)
+
+export const HourglassIcon = icon(
+  <path d="M7 3h10M7 21h10M8 3c0 4.5 4 5.5 4 9s-4 4.5-4 9M16 3c0 4.5-4 5.5-4 9s4 4.5 4 9" />,
+)
+
+export const SearchIcon = icon(
+  <>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M20 20l-4.4-4.4" />
+  </>,
+)
+
+export const ReturnIcon = icon(<path d="M4 4v5h5M4.5 9A8 8 0 1 1 4 12" />)

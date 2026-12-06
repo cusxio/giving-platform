@@ -23,7 +23,7 @@ export function receiptQuery(transactionId: ReceiptInput['transactionId']) {
     queryFn: () => getReceipt({ data: { transactionId } }),
     queryKey: ['transaction/receipt', { transactionId }],
     refetchInterval(query) {
-      const status = query.state.data?.transaction.status
+      const status = query.state.data?.gift.status
 
       return status === 'pending' ? 2000 : false
     },

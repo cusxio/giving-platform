@@ -10,7 +10,11 @@ import type { FundSearch } from '#/routes/-hooks/fund-search'
 
 const fallback = 'Something unexpected has occurred. Please try again later.'
 
-export function useAuthForm(mode: 'login' | 'signup', defaultEmail?: string, gift?: FundSearch) {
+export function useAuthForm(
+  mode: 'login' | 'signup',
+  defaultEmail?: string,
+  after: { gift?: FundSearch; receipt?: string } = {},
+) {
   const [view, setView] = useState<'enter-email' | 'enter-otp'>('enter-email')
   const store = useFormStore({
     defaultValues: { email: defaultEmail ?? '', otp: '' },
@@ -83,9 +87,16 @@ export function useAuthForm(mode: 'login' | 'signup', defaultEmail?: string, gif
           break
         }
         case 'SUCCESS': {
-          await (mode === 'signup'
-            ? navigate({ to: '/welcome' })
-            : navigate({ search: gift ?? {}, to: '/' }))
+          if (mode === 'signup') {
+            await navigate({ to: '/welcome' })
+          } else if (after.receipt === undefined) {
+            await navigate({ search: after.gift ?? {}, to: '/' })
+          } else {
+            await navigate({
+              params: { transactionId: after.receipt },
+              to: '/transaction/receipt/$transactionId',
+            })
+          }
           break
         }
         default: {

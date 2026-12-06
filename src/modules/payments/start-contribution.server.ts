@@ -1,3 +1,4 @@
+import { appendResponseHeader } from '@tanstack/react-start/server'
 import { Result } from 'better-result'
 import { Type } from 'typebox'
 import { Compile } from 'typebox/compile'
@@ -24,6 +25,7 @@ import {
   itemsFor,
   totalInCents,
 } from './contribution'
+import { givingDeviceCookie } from './giving-device.server'
 import {
   EmailBelongsToAnotherUser,
   GuestEmailExists,
@@ -204,7 +206,7 @@ function beginContribution(
       { event: 'giving.start_contribution.redirected', transaction_id: pending.transactionId },
       'Success, redirecting to eGHL',
     )
-    return Result.ok({ redirectURL })
+    return Result.ok({ redirectURL, transactionId: pending.transactionId })
   })
 }
 
@@ -212,7 +214,14 @@ export const startContributionAction = defineMutation({
   auth: anyone,
   event: 'giving.start_contribution',
   input: startContributionInput,
-  run: ({ deps, user }, input) => beginContribution(deps, user, input),
+  run: async ({ deps, user }, input) => {
+    const started = await beginContribution(deps, user, input)
+    return started.map(({ redirectURL, transactionId }) => {
+      // The receipt shows this gift's amounts to the device that started it, for a day.
+      appendResponseHeader('Set-Cookie', givingDeviceCookie(deps.hashToken, transactionId))
+      return { redirectURL }
+    })
+  },
   wire: {
     EmailBelongsToAnotherUser: (_error, { email }) =>
       business('USER_MISMATCH', {
