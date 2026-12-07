@@ -31,4 +31,31 @@ describe('maintenance mode', () => {
       vi.unstubAllEnvs()
     }
   })
+
+  it.each(['/api/eghl/return', '/api/eghl/callback', '/uh-oh', '/transaction/receipt/T1'])(
+    'lets a payment come back through %s',
+    async (path) => {
+      expect.hasAssertions()
+
+      vi.stubEnv('MAINTENANCE_MODE', 'true')
+      try {
+        await expect(answer(path)).rejects.toThrow('passed through')
+      } finally {
+        vi.unstubAllEnvs()
+      }
+    },
+  )
+
+  it('still closes every other API route, the eGHL cron included', async () => {
+    expect.hasAssertions()
+
+    vi.stubEnv('MAINTENANCE_MODE', 'true')
+    try {
+      const response = (await answer('/api/eghl/cron')) as Response
+
+      expect(response.status).toBe(503)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
 })
