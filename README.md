@@ -65,19 +65,20 @@ You need [mise](https://mise.jdx.dev) and Docker.
 
 ## Commands
 
-| Command                      | What it does                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------- |
-| `pnpm dev`                   | Starts the dev server on port 3003.                                             |
-| `pnpm build`                 | Builds the app, then migrates the database when `MIGRATE_ON_BUILD` is `true`.   |
-| `pnpm db:generate`           | Writes a migration in `drizzle/` from changes to `src/server/schema.server.ts`. |
-| `pnpm db:migrate`            | Applies the migrations the database in `DATABASE_URL` has not run.              |
-| `pnpm dev:email`             | Previews the sign-in emails in the browser.                                     |
-| `moon run :test`             | Runs the tests. `pnpm test:watch` reruns them on each change.                   |
-| `moon run :lint`             | Runs oxlint, including the project's own rules.                                 |
-| `moon run :typecheck`        | Runs `tsc`.                                                                     |
-| `moon run :fix`              | Applies lint fixes and formats the code with oxfmt.                             |
-| `moon run :knip`             | Finds unused files, exports and dependencies.                                   |
-| `moon run :migrations-check` | Fails when the schema changed without a migration.                              |
+| Command                      | What it does                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev`                   | Starts the dev server on port 3003.                                              |
+| `pnpm build`                 | Builds the app, then migrates the database when `MIGRATE_ON_BUILD` is `true`.    |
+| `pnpm db:generate`           | Writes a migration in `drizzle/` from changes to `src/server/schema.server.ts`.  |
+| `pnpm db:migrate`            | Applies the migrations the database in `DATABASE_URL` has not run.               |
+| `pnpm db:seed`               | Fills a local database with made-up donors and gifts. `-- --clear` removes them. |
+| `pnpm dev:email`             | Previews the sign-in emails in the browser.                                      |
+| `moon run :test`             | Runs the tests. `pnpm test:watch` reruns them on each change.                    |
+| `moon run :lint`             | Runs oxlint, including the project's own rules.                                  |
+| `moon run :typecheck`        | Runs `tsc`.                                                                      |
+| `moon run :fix`              | Applies lint fixes and formats the code with oxfmt.                              |
+| `moon run :knip`             | Finds unused files, exports and dependencies.                                    |
+| `moon run :migrations-check` | Fails when the schema changed without a migration.                               |
 
 CI runs `moon ci :lint :format-check :typecheck :test :knip :migrations-check`. The pre-commit hook lints and format-checks the staged files, and commit messages follow [Conventional Commits](https://www.conventionalcommits.org).
 
