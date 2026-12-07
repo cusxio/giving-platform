@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { ArrowRightIcon, CheckIcon } from '#/components/icons'
 import { buttonVariants } from '#/components/ui/button'
+import type { FundSearch } from '#/routes/-hooks/fund-search'
 import { cx } from '#/styles/cx'
 
 /** What the donor chose for their guest gifts. `none` when they had none. */
@@ -11,8 +12,9 @@ export function WelcomeDone(props: {
   choice: Choice
   earlier: { count: number; total: string }
   firstName: string
+  gift: FundSearch
 }) {
-  const { choice, earlier, firstName } = props
+  const { choice, earlier, firstName, gift } = props
 
   return (
     <div className="flex flex-1 flex-col">
@@ -29,7 +31,7 @@ export function WelcomeDone(props: {
       </div>
 
       <div className="animate-rise pt-8 [animation-delay:220ms]">
-        <Link className={cx(buttonVariants.main, 'w-full')} to="/">
+        <Link className={cx(buttonVariants.main, 'w-full')} search={gift} to="/">
           Continue to Give
           <ArrowRightIcon />
         </Link>
