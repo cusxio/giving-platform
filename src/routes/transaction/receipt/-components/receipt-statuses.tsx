@@ -267,7 +267,7 @@ export function Held(props: ReceiptProps) {
           <span>Finance checks it with eGHL</span>
         </div>
         <div className="flex flex-col gap-0.5 border-t border-hairline py-2">
-          <span className="text-small font-medium text-fg-secondary">Next</span>
+          <span className="text-small font-medium text-fg-secondary">Within 3 working days</span>
           <span>We email {recipient(donor)} with the result</span>
         </div>
       </Steps>
