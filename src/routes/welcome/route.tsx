@@ -5,6 +5,7 @@ import { config } from '#/core/brand'
 import { Logo } from '#/core/brand/logo'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
 import { welcomeQuery } from '#/modules/account'
+import { parseFundSearch } from '#/routes/-hooks/fund-search'
 import { cx } from '#/styles/cx'
 
 import type { Choice } from './-components/welcome-done'
@@ -18,13 +19,18 @@ export const Route = createFileRoute('/welcome')({
 
   head: () => ({ meta: [{ title: `Welcome · ${config.entity}` }] }),
 
-  async loader({ context }) {
+  async loader({ context, deps }) {
     const { user } = await context.queryClient.query({ ...welcomeQuery(), staleTime: 'static' })
 
     if (user.journey !== null) {
-      throw redirect({ replace: true, to: '/' })
+      throw redirect({ replace: true, search: deps, to: '/' })
     }
   },
+
+  loaderDeps: ({ search }) => search,
+
+  // A gift the donor started before signing in waits here and opens again once they finish.
+  validateSearch: parseFundSearch,
 })
 
 type Step = 'done' | 'form' | 'gifts' | 'intro'
@@ -32,6 +38,7 @@ type Step = 'done' | 'form' | 'gifts' | 'intro'
 function RouteComponent() {
   const { data } = useSuspenseQueryDeferred(welcomeQuery())
   const { earlierGifts, user } = data
+  const gift = Route.useSearch()
   const hasEarlierGifts = earlierGifts.length > 0
   const steps: Step[] = hasEarlierGifts
     ? ['intro', 'form', 'gifts', 'done']
@@ -102,6 +109,7 @@ function RouteComponent() {
             choice={choice}
             earlier={{ count: earlierGifts.length, total: totalOf(earlierGifts) }}
             firstName={user.firstName ?? ''}
+            gift={gift}
           />
         )}
       </main>

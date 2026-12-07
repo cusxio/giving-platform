@@ -27,7 +27,7 @@ export const Route = createFileRoute('/')({
     const result = await context.queryClient.query({ ...currentUserQuery(), staleTime: 'static' })
 
     if (result.type === 'SUCCESS' && result.value.user.journey === null) {
-      throw redirect({ replace: true, to: '/welcome' })
+      throw redirect({ replace: true, search, to: '/welcome' })
     }
 
     const donor =
