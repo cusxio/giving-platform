@@ -1,6 +1,5 @@
 import type { FormStore } from '@ariakit/react'
 import { useFormStore } from '@ariakit/react'
-import { Link } from '@tanstack/react-router'
 import type { Dispatch, SetStateAction } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { useDeepCompareEffect } from 'use-deep-compare'
@@ -23,7 +22,6 @@ interface UseGivingFormInput {
 }
 
 interface UseGivingFormOptions {
-  initialErrors: Partial<Record<Fund, string>>
   initialFunds: Partial<Record<Fund, string>>
   initialView: GivingFormView
 }
@@ -38,11 +36,9 @@ export function useGivingForm(
   savedPaymentToken: UseGivingFormInput['savedPaymentToken'],
   options: UseGivingFormOptions,
 ) {
-  const { initialErrors, initialFunds, initialView } = options
+  const { initialFunds, initialView } = options
 
   const store = useFormStore<ReturnType<typeof getInitialFormValues>>({
-    defaultErrors: initialErrors,
-    defaultTouched: Object.fromEntries(Object.keys(initialErrors).map((fund) => [fund, true])),
     defaultValues: getInitialFormValues(user, savedPaymentToken, initialFunds),
   })
   const [isRedirecting, setIsRedirecting] = useState(false)
@@ -70,6 +66,14 @@ export function useGivingForm(
       }
     })
   }, [user, store.setValues, savedPaymentToken])
+
+  // A link on this page, such as "Give the same again", names a new gift while the form stays mounted.
+  // Going back clears the link, and keeps what the donor entered.
+  useDeepCompareEffect(() => {
+    if (Object.keys(initialFunds).length > 0) {
+      store.setValues((current) => ({ ...current, ...fundValuesOf(initialFunds) }))
+    }
+  }, [initialFunds, store.setValues])
 
   const startContribution = useStartContributionMutation()
 
@@ -99,16 +103,15 @@ function getFormValues(
   }
 }
 
+const fundValuesOf = (amounts: Partial<Record<Fund, string>>) =>
+  Object.fromEntries(funds.map((f) => [f, amounts[f] ?? ''])) as Record<Fund, string>
+
 function getInitialFormValues(
   user: UseGivingFormInput['user'],
   savedPaymentToken: UseGivingFormInput['savedPaymentToken'],
-  initialFunds?: Partial<Record<Fund, string>>,
+  initialFunds: Partial<Record<Fund, string>>,
 ) {
-  const fundValues = Object.fromEntries(funds.map((f) => [f, initialFunds?.[f] ?? ''])) as Record<
-    Fund,
-    string
-  >
-  return { ...fundValues, ...getFormValues(user, savedPaymentToken) }
+  return { ...fundValuesOf(initialFunds), ...getFormValues(user, savedPaymentToken) }
 }
 
 // Signed-in donors see a read-only summary instead of these inputs, so no inline error can show.
@@ -121,18 +124,8 @@ function handleBusinessError(
 ) {
   switch (error.code) {
     case 'EMAIL_EXISTS': {
-      store.setFieldTouched('email_info', true)
-      store.setError(
-        'email_info',
-        // @ts-expect-error https://github.com/ariakit/ariakit/issues/2815
-        <>
-          <span className="pr-2">👋🏻</span> We recognize this email! For security reasons, please{' '}
-          <Link className="font-bold underline" search={{ email }} to="/auth/login">
-            log in
-          </Link>{' '}
-          to give. We’ll send you a one-time code to verify.
-        </>,
-      )
+      // The review reads the address that has an account, so editing the email hides the note.
+      store.setError('email_info', email)
       break
     }
 

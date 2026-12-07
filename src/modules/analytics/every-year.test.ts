@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import type { EveryYearReads } from './every-year'
-import { sameDaysLastYear, toEveryYear } from './every-year'
+import {
+  daysOfThisWeek,
+  sameDaysLastYear,
+  sameDaysThisWeekLastYear,
+  toEveryYear,
+} from './every-year'
 
 const TODAY = '2026-11-10'
 
@@ -16,6 +21,7 @@ const year = (value: number, received: number, firstDay = `${value}-01-02`) => (
 
 const reads = (years: EveryYearReads['years'], sameDays = 0): EveryYearReads => ({
   sameDaysLastYear: { received: sameDays },
+  sameDaysThisWeekLastYear: { received: 12_300 },
   weeks: [],
   years,
 })
@@ -125,9 +131,15 @@ describe('every year of giving', () => {
   it('reads this year as the first, before any gift', () => {
     expect.hasAssertions()
 
-    const empty = toEveryYear(TODAY, { sameDaysLastYear: null, weeks: [], years: [] })
+    const empty = toEveryYear(TODAY, {
+      sameDaysLastYear: null,
+      sameDaysThisWeekLastYear: null,
+      weeks: [],
+      years: [],
+    })
 
     expect(empty).toStrictEqual({
+      firstDay: null,
       firstYear: 2026,
       kpis: {
         bestFullYear: null,
@@ -135,7 +147,8 @@ describe('every year of giving', () => {
         received: { gifts: 0, received: 0 },
         thisYear: { change: { kind: 'first-year' }, received: 0 },
       },
-      pace: { lastWeek: 45, points: [] },
+      pace: { lastWeek: 45, points: [], thisWeek: { days: 6, lastYear: 0 } },
+      today: TODAY,
       year: 2026,
       years: [],
     })
@@ -146,6 +159,7 @@ describe('every year of giving', () => {
 
     const everyYear = toEveryYear('2026-12-31', {
       sameDaysLastYear: null,
+      sameDaysThisWeekLastYear: null,
       weeks: [
         { week: 51, weeklyAmount: 90_000, year: 2025 },
         { week: 52, weeklyAmount: 10_000, year: 2025 },
@@ -168,6 +182,7 @@ describe('every year of giving', () => {
 
     const everyYear = toEveryYear('2026-01-20', {
       sameDaysLastYear: null,
+      sameDaysThisWeekLastYear: null,
       weeks: [
         { week: 2, weeklyAmount: 5000, year: 2025 },
         { week: 5, weeklyAmount: 3000, year: 2025 },
@@ -206,5 +221,36 @@ describe('the same days last year', () => {
     expect.hasAssertions()
 
     expect(sameDaysLastYear(today)).toStrictEqual(range)
+  })
+})
+
+describe("today's week", () => {
+  it.each([
+    ['2026-11-10', 6, { end: '2025-11-10', start: '2025-11-05' }],
+    ['2026-11-12', 1, { end: '2025-11-12', start: '2025-11-12' }],
+    ['2026-12-31', 8, { end: '2025-12-31', start: '2025-12-24' }],
+    ['2025-12-31', 8, { end: '2024-12-30', start: '2024-12-23' }],
+    ['2024-12-31', 9, { end: '2023-12-31', start: '2023-12-24' }],
+  ])(
+    'on %s has %i days so far, set against the same days of that week last year',
+    (today, days, range) => {
+      expect.hasAssertions()
+
+      expect(daysOfThisWeek(today)).toBe(days)
+      expect(sameDaysThisWeekLastYear(today)).toStrictEqual(range)
+    },
+  )
+
+  it('answers with today, the first gift day and this week against last year', () => {
+    expect.hasAssertions()
+
+    const everyYear = toEveryYear(
+      TODAY,
+      reads([year(2025, 100_000, '2025-03-04'), year(2026, 50_000)]),
+    )
+
+    expect(everyYear.today).toBe(TODAY)
+    expect(everyYear.firstDay).toBe('2025-03-04')
+    expect(everyYear.pace.thisWeek).toStrictEqual({ days: 6, lastYear: 123 })
   })
 })

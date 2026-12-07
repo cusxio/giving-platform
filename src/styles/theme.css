@@ -1,91 +1,187 @@
-:root {
-  --chart-1: var(--fg-1);
-  --chart-2: #22d3ee;
-  --chart-3: #a3e635;
-  --chart-4: #facc15;
-  --chart-5: #fb923c;
-}
-
-.dark {
-  --base-0: oklch(0 0 0);
-  --base-1: oklch(0.1543 0 0);
-  --surface: oklch(0.1822 0 0);
-  --elevated: oklch(0.243 0 0);
-
-  --fg-1: oklch(0.9851 0 0);
-  --fg-default: oklch(0.8248 0 0);
-  --fg-muted: oklch(0.7048 0 0);
-  --fg-subtle: oklch(0.5048 0 0);
-
-  --border: oklch(0.2705 0 0);
-
-  --fg-info: hsl(210, 100%, 62%);
-  --base-info: color-mix(in srgb, var(--fg-info) 15%, var(--base-0));
-
-  --fg-success: hsl(151, 65%, 54%);
-  --base-success: color-mix(in srgb, var(--fg-success) 15%, var(--base-0));
-
-  --fg-error: hsl(358, 75%, 59%);
-  --base-error: color-mix(in srgb, var(--fg-error) 15%, var(--base-0));
-
-  --fg-warning: hsl(53, 90%, 62%);
-  --base-warning: color-mix(in srgb, var(--fg-warning) 15%, var(--base-0));
-
-  --brown-bg: #1c1816;
-  --brown-fg: #dbb594;
-  --purple-bg: #1e1523;
-  --purple-fg: #d19dff;
-  --lime-bg: #151a10;
-  --lime-fg: #bde56c;
-  --red-bg: #201314;
-  --red-fg: #ff9592;
-  --yellow-bg: #1b180f;
-  --yellow-fg: #f5e147;
-}
-
+/*
+ * The design language: four greys for depth, three text greys, one blue for the main action,
+ * a colour per fund and a colour per status. Nothing else is a colour.
+ */
 @theme {
-  --font-sans: 'Geist Variable';
-  --font-serif: 'Lora Variable', ui-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
-  --color-base-0: var(--base-0);
-  --color-base-1: var(--base-1);
-  --color-surface: var(--surface);
-  --color-elevated: var(--elevated);
+  --color-page: #151515;
+  --color-surface: #1c1c1c;
+  --color-well: #232323;
+  --color-raised: #2e2e2e;
+  --color-disabled: #2a2a2a;
 
-  --color-fg-1: var(--fg-1);
-  --color-fg-default: var(--fg-default);
-  --color-fg-muted: var(--fg-muted);
-  --color-fg-subtle: var(--fg-subtle);
+  --color-fg: #f2f2f2;
+  --color-fg-chip: #d4d4d4;
+  --color-fg-secondary: #a3a3a3;
+  --color-fg-label: #969696;
+  /* Last year's line and an open month's ring. */
+  --color-fg-faint: #6b6b6b;
 
-  --color-border: var(--border);
+  --color-link: #7cb8ff;
+  --color-link-hover: #a8d0ff;
+  --color-action: #0a6cd4;
+  --color-on-action: #ffffff;
+  --color-love: #ff9592;
 
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-hairline: rgb(255 255 255 / 0.06);
+  --color-hairline-strong: rgb(255 255 255 / 0.1);
+  --color-grabber: #3a3a3a;
+  --color-floating: rgb(28 28 28 / 0.92);
 
-  --color-fg-success: var(--fg-success);
-  --color-base-success: var(--base-success);
-  --color-fg-error: var(--fg-error);
-  --color-base-error: var(--base-error);
-  --color-fg-warning: var(--fg-warning);
-  --color-base-warning: var(--base-warning);
-  --color-fg-info: var(--fg-info);
-  --color-base-info: var(--base-info);
+  --color-fund-tithe: #f5d06b;
+  --color-fund-offering: #f2a7a5;
+  --color-fund-mission: #c3ec6b;
+  --color-fund-future: #cdb0f7;
+  --color-fund-tithe-tint: #2a2416;
+  --color-fund-offering-tint: #2a1b1b;
+  --color-fund-mission-tint: #1f2a14;
+  --color-fund-future-tint: #241b2e;
 
-  --color-brown-bg: var(--brown-bg);
-  --color-brown-fg: var(--brown-fg);
-  --color-purple-bg: var(--purple-bg);
-  --color-purple-fg: var(--purple-fg);
-  --color-lime-bg: var(--lime-bg);
-  --color-lime-fg: var(--lime-fg);
-  --color-red-bg: var(--red-bg);
-  --color-red-fg: var(--red-fg);
-  --color-yellow-bg: var(--yellow-bg);
-  --color-yellow-fg: var(--yellow-fg);
+  --color-went: #6fdc9a;
+  --color-went-tint: #13261b;
+  --color-confirming: #f5d06b;
+  --color-confirming-tint: #2a2416;
+  --color-missed: #f2a7a5;
+  --color-missed-tint: #2a1b1b;
+
+  --text-display: 32px;
+  --text-display--line-height: 38px;
+  --text-display--font-weight: 500;
+  --text-amount: 40px;
+  --text-amount--line-height: 44px;
+  --text-amount--font-weight: 500;
+  --text-title: 17px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 500;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-label--letter-spacing: 0.06em;
+  --text-label--font-weight: 500;
+
+  --radius-input: 14px;
+  --radius-well: 16px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+
+  --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
+
+  --animate-swap: swap 220ms var(--ease-calm);
+  --animate-sheet-up: sheet-up 380ms var(--ease-calm);
+  --animate-fade-in: fade-in 220ms var(--ease-calm);
+  --animate-rise: rise 320ms var(--ease-calm) both;
+  --animate-pop: pop 420ms var(--ease-calm);
+  --animate-halo: halo 800ms var(--ease-calm) both;
+  --animate-roll: roll 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shake: shake 360ms var(--ease-calm);
+
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes sheet-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes halo {
+    from {
+      opacity: 0.4;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.1);
+    }
+  }
+
+  /* Each digit column starts on 0 and ends where its own transform puts it. */
+  @keyframes roll {
+    from {
+      transform: translateY(0);
+    }
+  }
+
+  /* A code that didn't work shakes once, side to side. */
+  @keyframes shake {
+    20% {
+      transform: translateX(-6px);
+    }
+    40% {
+      transform: translateX(5px);
+    }
+    60% {
+      transform: translateX(-3px);
+    }
+    80% {
+      transform: translateX(2px);
+    }
+  }
 
   --breakpoint-bp-overview-2col: 52rem;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role='button'] {
+    &:focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 2px;
+    }
+  }
+}
+
+/* Every button answers the finger. */
+@utility press {
+  transition: transform 120ms var(--ease-calm);
+
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(0.97);
+  }
 }
 
 @utility no-scrollbar {
@@ -122,4 +218,16 @@
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+/* The change still happens. Nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

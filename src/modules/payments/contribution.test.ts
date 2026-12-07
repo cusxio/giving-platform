@@ -8,6 +8,7 @@ import {
   MAX_FUND_AMOUNT,
   contributionItems,
   decideDonor,
+  fundAmountProblem,
   fundName,
   itemsFor,
   totalInCents,
@@ -97,5 +98,20 @@ describe('contribution items', () => {
         ),
       ),
     ).toBe('Future')
+  })
+})
+
+describe('the range one fund takes', () => {
+  it.each([
+    [0, null],
+    [1, null],
+    [MAX_FUND_AMOUNT, null],
+    [0.01, 'below-smallest'],
+    [0.99, 'below-smallest'],
+    [MAX_FUND_AMOUNT + 0.01, 'above-largest'],
+  ])('answers RM %d with %s', (amount, problem) => {
+    expect.hasAssertions()
+
+    expect(fundAmountProblem(amount)).toBe(problem)
   })
 })

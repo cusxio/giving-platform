@@ -2,13 +2,15 @@ import { useMemo } from 'react'
 
 import { clientTz, now } from '#/core/date'
 import type { User } from '#/modules/account'
+import { cx } from '#/styles/cx'
 
 interface GreetUserProps {
-  user: Pick<User, 'firstName' | 'lastName'>
+  className?: string
+  user: Pick<User, 'firstName'>
 }
 
 export function GreetUser(props: GreetUserProps) {
-  const { user } = props
+  const { className, user } = props
 
   const greeting = useMemo(() => {
     const date = now(clientTz)
@@ -31,12 +33,11 @@ export function GreetUser(props: GreetUserProps) {
   }, [])
 
   return (
-    <h1 className="px-4">
-      <span className="text-sm text-fg-muted">{greeting},</span>
-      <br />
-      <span>
-        {user.firstName} {user.lastName}
-      </span>
-    </h1>
+    <div className={cx('flex flex-col gap-1 lg:gap-1.5', className)}>
+      <h1 className="text-display tracking-[-0.025em]">
+        {(user.firstName ?? '') === '' ? greeting : `${greeting}, ${user.firstName}`}
+      </h1>
+      <p className="text-fg-secondary">Here is your giving at a glance.</p>
+    </div>
   )
 }

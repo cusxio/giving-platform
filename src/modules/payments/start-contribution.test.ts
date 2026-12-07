@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import type {
   BusinessErrorResponse,
@@ -14,6 +14,7 @@ import { recordingLogger } from '#/server/testing/recording-logger'
 import { errValue, okValue } from '#/server/testing/result'
 import { MEMBER, testContext } from '#/server/testing/test-context'
 
+import { gaveOnThisDevice } from './giving-device.server'
 import type { startContribution } from './payments.functions'
 import { findSavedCard } from './saved-cards.repository.server'
 import { createPendingContribution, startContributionAction } from './start-contribution.server'
@@ -23,6 +24,27 @@ import {
   insertPendingTransaction,
   insertTransactionItems,
 } from './transactions.repository.server'
+
+const io = vi.hoisted(() => ({ setCookies: [] as string[] }))
+
+vi.mock(import('@tanstack/react-start/server'), () => ({
+  appendResponseHeader: (name, value) => {
+    if (name === 'Set-Cookie') {
+      io.setCookies.push(...[value].flat())
+    }
+  },
+}))
+
+/** The cookies the response set, read the way the browser sends them back. */
+function sentCookies() {
+  const jar = new Map<string, string>()
+  for (const header of io.setCookies) {
+    const [pair = ''] = header.split(';')
+    const [name = '', value = ''] = pair.split('=')
+    jar.set(name, decodeURIComponent(value))
+  }
+  return jar
+}
 
 const WARN = 40
 const ERROR = 50
@@ -109,6 +131,7 @@ const input = (overrides: Record<string, unknown> = {}) => ({
 })
 
 async function start(fake: FakeDb, user: typeof MEMBER | null, data: unknown) {
+  io.setCookies.length = 0
   const { events, logger } = recordingLogger()
   const response = await startContributionAction({
     context: testContext(user, { db: fake, logger }),
@@ -311,6 +334,35 @@ describe('starting a contribution as a guest', () => {
   })
 })
 
+describe('the device that starts a gift', () => {
+  it('gets a cookie for a day that lets the receipt show it the amounts', async () => {
+    expect.hasAssertions()
+
+    const fake = contributionDb(null)
+    await start(fake, null, input())
+    const id = insertedId(fake)
+
+    expect(
+      gaveOnThisDevice(
+        (raw) => `hashed:${raw}`,
+        id,
+        (name) => sentCookies().get(name),
+      ),
+    ).toBe(true)
+    expect(io.setCookies).toStrictEqual([
+      expect.stringMatching(/; Max-Age=86400; Path=\/; HttpOnly; Secure; SameSite=Lax$/u),
+    ])
+  })
+
+  it('gets no cookie when the gift is refused', async () => {
+    expect.hasAssertions()
+
+    await start(contributionDb(userRow(5, 'donor@give.test', 'active')), null, input())
+
+    expect(io.setCookies).toStrictEqual([])
+  })
+})
+
 describe('starting a contribution signed in', () => {
   it('gives as the session user with their own email, without touching the account', async () => {
     expect.hasAssertions()
@@ -441,7 +493,7 @@ describe('a contribution that is not recorded', () => {
     { case: 'a first name that is a number', data: input({ firstName: 123 }) },
     { case: 'a first name past 32 characters', data: input({ firstName: 'f'.repeat(33) }) },
     { case: 'a last name past 32 characters', data: input({ lastName: 'l'.repeat(33) }) },
-    ...[5_000_000.01, 9e15, '1e308'].map((offering) => ({
+    ...[0.01, 0.99, '0.5', 5_000_000.01, 9e15, '1e308'].map((offering) => ({
       case: `RM ${offering} to one fund`,
       data: input({ contributions: { future: 0, mission: 0, offering, tithe: 0 } }),
     })),

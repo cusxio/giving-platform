@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { monthLabel } from './formatters'
+import { monthLabel, shortGiftId } from './formatters'
 
 const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
 const LONG = [
@@ -37,4 +37,18 @@ describe('month label', () => {
       }
     },
   )
+})
+
+describe('short gift ID', () => {
+  it('keeps the first six and last four characters of a gift ID', () => {
+    expect.hasAssertions()
+
+    expect(shortGiftId('T1000000000000000031')).toBe('T10000…0031')
+  })
+
+  it('leaves an ID short enough to read whole', () => {
+    expect.hasAssertions()
+
+    expect(shortGiftId('abc123')).toBe('abc123')
+  })
 })

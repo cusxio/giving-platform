@@ -100,6 +100,13 @@ async function callback(deps: SettlementDeps, request: Request) {
   return new Response('OK', { headers: { 'Content-Type': 'text/plain' }, status: 200 })
 }
 
+/**
+ * A signed reply names its gift, so a donor whose return could not be recorded is told which gift
+ * to look up and not to pay again. An unsigned reply names nothing the page may trust.
+ */
+const receiptNotLoaded = (transactionId: string) =>
+  redirect({ replace: true, search: { gift: transactionId }, to: '/uh-oh' })
+
 // The GET and POST returns differ in their processing log and in how a failed write redirects,
 // so they stay two functions.
 async function returnGet(deps: SettlementDeps, request: Request) {
@@ -130,7 +137,7 @@ async function returnGet(deps: SettlementDeps, request: Request) {
     logInfraFailure(logger, 'eghl.return', finalizationResult.error, {
       transaction_id: record.transactionId,
     })
-    throw errorRedirect
+    throw receiptNotLoaded(record.transactionId)
   }
 
   logProcessed(logger, 'return', record.transactionId, finalizationResult.value)
@@ -175,7 +182,7 @@ async function returnPost(deps: SettlementDeps, request: Request) {
     logInfraFailure(logger, 'eghl.return', finalizationResult.error, {
       transaction_id: record.transactionId,
     })
-    return errorRedirect
+    return receiptNotLoaded(record.transactionId)
   }
 
   logProcessed(logger, 'return', record.transactionId, finalizationResult.value)

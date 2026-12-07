@@ -1,6 +1,6 @@
 import { and, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
 
-import { addMinutes, now } from '#/core/date'
+import { now } from '#/core/date'
 import { defineQuery, nothing, rows } from '#/server/db.server'
 import type { Token, TokenInsert } from '#/server/schema.server'
 import { tokens } from '#/server/schema.server'
@@ -26,9 +26,6 @@ export const claimTokenIfUnused = defineQuery(
   (claimed) => claimed.length === 1,
 )
 
-/** How long a code can be used after it is issued. */
-export const CODE_LIFETIME_MINUTES = 5
-
 /**
  * The hash is unique per user, so a repeated six digits conflict with the row that holds them.
  * After `deleteDeadTokensOf` in the same batch, that row is live, and so it is this very code: it
@@ -41,10 +38,11 @@ export const createToken = defineQuery(
     userId: TokenInsert['userId'],
     tokenHash: TokenInsert['tokenHash'],
     mode: TokenInsert['mode'],
+    expiresAt: TokenInsert['expiresAt'],
   ) =>
     db
       .insert(tokens)
-      .values({ expiresAt: addMinutes(now(), CODE_LIFETIME_MINUTES), mode, tokenHash, userId })
+      .values({ expiresAt, mode, tokenHash, userId })
       .onConflictDoUpdate({
         set: { expiresAt: sql`excluded.expires_at`, mode: sql`excluded.mode` },
         target: [tokens.tokenHash, tokens.userId],
@@ -65,7 +63,8 @@ export const issueCode = (
   userId: TokenInsert['userId'],
   tokenHash: TokenInsert['tokenHash'],
   mode: TokenInsert['mode'],
-) => [deleteDeadTokensOf(userId), createToken(userId, tokenHash, mode)] as const
+  expiresAt: TokenInsert['expiresAt'],
+) => [deleteDeadTokensOf(userId), createToken(userId, tokenHash, mode, expiresAt)] as const
 
 export const deleteDeadTokens = defineQuery(
   'auth.deleteDeadTokens',

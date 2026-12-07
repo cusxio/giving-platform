@@ -14,7 +14,12 @@ export interface Span {
 export interface Period {
   readonly compare: Range
   readonly period: Range
+  /** The day the period was resolved on, which no period runs past. */
+  readonly today: string
 }
+
+/** A shorter period could let one known gift be read off the page. */
+export const MIN_PERIOD_DAYS = 7
 
 const ISO_DATE = /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/u
 
@@ -36,7 +41,7 @@ export function isIsoDate(value: string): boolean {
   return isoOfUtc(new Date(Date.UTC(year, month - 1, day))) === value
 }
 
-function shiftDays(iso: string, days: number): string {
+export function shiftDays(iso: string, days: number): string {
   const { day, month, year } = partsOf(iso)
   return isoOfUtc(new Date(Date.UTC(year, month - 1, day + days)))
 }
@@ -65,12 +70,18 @@ export function resolvePeriod(
 ): Period {
   const end = search.end === undefined || search.end > today ? today : search.end
   const asked = search.start ?? `${yearOf(end)}-01-01`
-  const start = asked > end ? end : asked
+  const latestStart = shiftDays(end, 1 - MIN_PERIOD_DAYS)
+  const start = asked > latestStart ? latestStart : asked
   return {
     compare: { end: shiftYears(end, -1), start: shiftYears(start, -1) },
     period: { end, start },
+    today,
   }
 }
+
+/** Days in a range, both ends included. */
+export const daysOf = (range: Range) =>
+  (Date.parse(range.end) - Date.parse(range.start)) / 86_400_000 + 1
 
 export function weekOfYear(iso: string): number {
   const { day, month, year } = partsOf(iso)

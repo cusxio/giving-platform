@@ -1,8 +1,8 @@
-import { Link, Outlet, createFileRoute, redirect, useMatch } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 
-import { HeaderLogo } from '#/components/header-logo'
+import { CloseIcon } from '#/components/icons'
+import { Logo } from '#/core/brand/logo'
 import { hasSession } from '#/modules/auth'
-import { cx } from '#/styles/cx'
 
 export const Route = createFileRoute('/(auth)')({
   async beforeLoad() {
@@ -15,37 +15,23 @@ export const Route = createFileRoute('/(auth)')({
 })
 
 function RouteComponent() {
-  const match = useMatch({ from: '/(auth)/auth/login', shouldThrow: false })
-
   return (
-    <>
-      <HeaderLogo />
-
-      <div className="flex flex-1 items-center justify-center px-4">
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-10">
+      <header className="flex h-14 items-center justify-between">
+        <Link aria-label="Collective, home" className="-ml-2 flex h-11 items-center px-2" to="/">
+          <Logo className="w-24 fill-current" />
+        </Link>
+        <Link
+          aria-label="Close and go back to giving"
+          className="-mr-2.5 flex size-11 press items-center justify-center rounded-full text-fg-secondary hover:text-fg"
+          to="/"
+        >
+          <CloseIcon />
+        </Link>
+      </header>
+      <main>
         <Outlet />
-      </div>
-
-      <footer className="flex h-14 items-center justify-center px-4">
-        <p className={cx('text-center text-sm text-balance')}>
-          {match === undefined ? (
-            <>
-              <span className="text-fg-subtle">Already have an account? </span>
-              <Link className="hover:underline" to="/auth/login">
-                Log in
-              </Link>
-              .
-            </>
-          ) : (
-            <>
-              <span className="text-fg-subtle">Don‘t have an account yet? </span>
-              <Link className="hover:underline" to="/welcome/signup">
-                Sign up
-              </Link>
-              .
-            </>
-          )}
-        </p>
-      </footer>
-    </>
+      </main>
+    </div>
   )
 }

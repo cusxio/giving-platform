@@ -111,8 +111,7 @@ function setup(existing?: Status) {
         }
       }
     })
-    .on(createToken, (userId, tokenHash, mode) => {
-      const expiresAt = new Date(Date.now() + 5 * 60_000)
+    .on(createToken, (userId, tokenHash, mode, expiresAt) => {
       const held = tokens.find((t) => t.userId === userId && t.tokenHash === tokenHash)
       if (held) {
         Object.assign(held, { expiresAt, mode })
@@ -284,6 +283,10 @@ describe('validating a signup code', () => {
   )
 })
 
+/** Whole minutes from `sentAt` to the expiry a query was given. */
+const lifetimeMinutes = (expiresAt: unknown, sentAt: number) =>
+  expiresAt instanceof Date ? Math.round((expiresAt.getTime() - sentAt) / 60_000) : null
+
 const logged = (events: readonly LogLine[]) =>
   events.map((e) => (e.reason === undefined ? e.event : `${e.event}:${e.reason}`))
 
@@ -344,11 +347,13 @@ describe('requesting a code', () => {
     const { db, deps, otp } = await issued('active', 'login')
     await verify(deps, { email: EMAIL, mode: 'login', otp })
 
+    const sentAt = Date.now()
     await expect(request(deps, { email: EMAIL, mode: 'login' })).resolves.toStrictEqual(success)
     expect(db.calls.slice(-2)).toStrictEqual([
       { args: [1], name: 'auth.deleteDeadTokensOf' },
-      { args: [1, expect.any(String), 'login'], name: 'auth.createToken' },
+      { args: [1, expect.any(String), 'login', expect.any(Date)], name: 'auth.createToken' },
     ])
+    expect(lifetimeMinutes(db.calls.at(-1)?.args[3], sentAt)).toBe(5)
     expect(db.roundTrips.at(-1)).toStrictEqual(['auth.deleteDeadTokensOf', 'auth.createToken'])
   })
 

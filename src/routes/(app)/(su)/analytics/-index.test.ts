@@ -3,14 +3,12 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
+import { currentUserQuery } from '#/modules/account'
 import type * as AnalyticsModule from '#/modules/analytics'
 import type { EveryYear } from '#/modules/analytics'
 
-import type * as Charts from './-components/charts'
-
-const chartCode = vi.hoisted(() => ({ loaded: false }))
-
 const everyYear: EveryYear = {
+  firstDay: '2024-01-03',
   firstYear: 2024,
   kpis: {
     bestFullYear: { received: 1200, year: 2025 },
@@ -27,7 +25,9 @@ const everyYear: EveryYear = {
       { cumulative: 1200, week: 52, weekly: 40, year: 2025 },
       { cumulative: 990, week: 45, weekly: 35, year: 2026 },
     ],
+    thisWeek: { days: 6, lastYear: 25 },
   },
+  today: '2026-11-10',
   year: 2026,
   years: [
     {
@@ -40,7 +40,7 @@ const everyYear: EveryYear = {
     },
     {
       change: { kind: 'against', prior: 1000 },
-      donors: 7,
+      donors: 12,
       gifts: 12,
       median: 60,
       received: 1200,
@@ -58,69 +58,62 @@ vi.mock<typeof AnalyticsModule>(import('#/modules/analytics'), async (actual) =>
       queryOptions({ ...module.everyYearQuery(), queryFn: () => Promise.resolve(everyYear) }),
   }
 })
-vi.mock<typeof Charts>(import('./-components/charts'), async (actual) => {
-  chartCode.loaded = true
-  return actual()
-})
 
 const { Route } = await import('./index')
 
 const loader = Route.options.loader as (options: { context: unknown }) => Promise<unknown>
 const Page = Route.options.component as () => React.ReactNode
 
-describe('the every year loader', () => {
-  it('loads the chart code with the data, not with the route', async () => {
-    expect.hasAssertions()
-    expect(chartCode.loaded).toBe(false)
-
-    await loader({ context: { queryClient: new QueryClient() } })
-
-    expect(chartCode.loaded).toBe(true)
-  })
-})
-
-async function firstRender() {
+async function firstRender(privacyMode: boolean) {
   const queryClient = new QueryClient()
+  queryClient.setQueryData(currentUserQuery().queryKey, {
+    type: 'SUCCESS',
+    value: { userSettings: { privacyMode } },
+  } as never)
   await loader({ context: { queryClient } })
   return renderToString(
     createElement(QueryClientProvider, { client: queryClient }, createElement(Page)),
   )
 }
 
+const text = (html: string) => html.replaceAll(/<[^>]*>/gu, ' ').replaceAll('&nbsp;', ' ')
+
 describe('the every year tab', () => {
-  it('draws the totals since the first year in the first render', async () => {
+  it('draws the totals and this year against the same days of last year', async () => {
     expect.hasAssertions()
 
-    const html = await firstRender()
+    const page = text(await firstRender(false))
 
-    expect(html).toContain('All donors, every year since 2024.')
-    expect(html).toContain('Received since 2024')
-    expect(html).toContain('▲ 10.0% vs same days of 2025')
-    expect(html).toContain('+20%')
+    expect(page).toContain('All donors, every year since 2024.')
+    expect(page).toContain('Received since 2024')
+    expect(page).toContain('2026 is 10% ahead of the same days of 2025')
   })
 
-  it('draws every year running from 1 January, this year picked', async () => {
+  it('draws every year running from 1 January, with this year as a line', async () => {
     expect.hasAssertions()
 
-    const html = await firstRender()
+    const html = await firstRender(false)
 
-    expect(html).toContain(
-      '2026 is 10% ahead of 2025 at this point, and ahead of every earlier year.',
+    expect(html).toMatch(
+      /<svg aria-label="Running total of gifts by week, one line per year from 2024 to 2026/u,
     )
-    expect(html.match(/<svg[^>]*class="ts-chart/gu)?.length).toBe(1)
-    expect(html).toContain(
-      'aria-label="Running total of gifts by week, one line per year from 2024 to 2026"',
-    )
-    expect(html.match(/aria-pressed="true"/gu)?.length).toBe(2)
   })
 
-  it('lists the years, this year so far against the same days last year', async () => {
+  it('dashes the gifts and donors of a year under 10 donors', async () => {
     expect.hasAssertions()
 
-    const html = await firstRender()
+    const page = text(await firstRender(false))
 
-    expect(html).toContain('First year')
-    expect(html).toContain('so far')
-    expect(html).toContain('2026 compares with the same days of 2025')
+    expect(page).toContain('First year')
+    expect(page).toContain('— under 10')
+  })
+
+  it('shows no amount while amounts are hidden', async () => {
+    expect.hasAssertions()
+
+    const page = text(await firstRender(true))
+
+    expect(page).toContain('RM —')
+    expect(page).not.toMatch(/RM\s?\d/u)
   })
 })

@@ -1,10 +1,10 @@
 import { and, asc, count, desc, eq, gt, inArray, lt, lte, sql } from 'drizzle-orm'
 
 import { addDays, addMinutes, now } from '#/core/date'
-import { sourcesOf, TRANSACTION_STATUSES } from '#/core/transaction-status'
+import { COUNTED_STATUS, sourcesOf, TRANSACTION_STATUSES } from '#/core/transaction-status'
 import { defineQuery, firstOrNull, nothing, rawStatement, rows } from '#/server/db.server'
 import type { PaymentInsert, Transaction, TransactionItem, User } from '#/server/schema.server'
-import { funds, payments, transactions, users } from '#/server/schema.server'
+import { funds, payments, transactionItems, transactions, users } from '#/server/schema.server'
 import type { SameLength } from '#/server/sql.server'
 
 import type { TEXT_COLUMN_LENGTHS } from './eghl.outcome'
@@ -15,16 +15,37 @@ export type TransactionId = Transaction['id']
 
 export { newTransactionId } from '#/server/schema.server'
 
-/** Whether the user gave as a guest before signing up. */
-export const hasGuestTransaction = defineQuery(
-  'payments.hasGuestTransaction',
+/**
+ * One row per fund of each gift the user made as a guest that went through, in cents.
+ * Newest gift first, then its largest fund.
+ */
+export const guestGiftItems = defineQuery(
+  'payments.guestGiftItems',
   (db, userId: User['id']) =>
     db
-      .select({ exists: transactions.id })
+      .select({
+        amount: transactionItems.amount,
+        createdAt: transactions.createdAt,
+        fundName: funds.name,
+        transactionId: transactions.id,
+      })
       .from(transactions)
-      .where(and(eq(transactions.userId, userId), eq(transactions.createdAs, 'guest')))
-      .limit(1),
-  (found) => found.length > 0,
+      .innerJoin(transactionItems, eq(transactionItems.transactionId, transactions.id))
+      .innerJoin(funds, eq(funds.id, transactionItems.fundId))
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.createdAs, 'guest'),
+          eq(transactions.status, COUNTED_STATUS),
+        ),
+      )
+      .orderBy(
+        desc(transactions.createdAt),
+        desc(transactions.id),
+        desc(transactionItems.amount),
+        asc(funds.name),
+      ),
+  rows,
 )
 
 export const findReceipt = defineQuery(
@@ -33,7 +54,13 @@ export const findReceipt = defineQuery(
     db
       .select({
         payment: { message: payments.message },
-        transaction: { id: transactions.id, status: transactions.status },
+        transaction: {
+          amount: transactions.amount,
+          createdAt: transactions.createdAt,
+          id: transactions.id,
+          status: transactions.status,
+          userId: transactions.userId,
+        },
         user: { email: users.email, firstName: users.firstName, status: users.status },
       })
       .from(transactions)
@@ -43,6 +70,36 @@ export const findReceipt = defineQuery(
       .orderBy(desc(payments.id))
       .limit(1),
   firstOrNull,
+)
+
+/** A gift's funds and amounts in cents, the largest first. */
+export const receiptItems = defineQuery(
+  'payments.receiptItems',
+  (db, transactionId: TransactionId) =>
+    db
+      .select({ amount: transactionItems.amount, fundName: funds.name })
+      .from(transactionItems)
+      .innerJoin(funds, eq(funds.id, transactionItems.fundId))
+      .where(eq(transactionItems.transactionId, transactionId))
+      .orderBy(desc(transactionItems.amount), asc(funds.name)),
+  rows,
+)
+
+/** How many of the user's gifts went through, created at or before `until`. */
+export const countCountedGiftsUntil = defineQuery(
+  'payments.countCountedGiftsUntil',
+  (db, userId: User['id'], until: Date) =>
+    db
+      .select({ value: count() })
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.userId, userId),
+          eq(transactions.status, COUNTED_STATUS),
+          lte(transactions.createdAt, until),
+        ),
+      ),
+  (found) => found[0]?.value ?? 0,
 )
 
 /** Funds by their table name, such as `Offering`. Names with no fund are left out. */
@@ -218,17 +275,28 @@ export const claimTransactionsToReconcile = defineQuery(
   rows,
 )
 
+/** Pending past the window the cron checks, so only an operator at eGHL resolves it. */
+const isStalePending = () =>
+  and(
+    eq(transactions.status, 'pending'),
+    lte(transactions.createdAt, addDays(now(), -RECONCILE_WINDOW_DAYS)),
+  )
+
 export const countStalePending = defineQuery(
   'payments.countStalePending',
-  (db) =>
-    db
-      .select({ value: count() })
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.status, 'pending'),
-          lte(transactions.createdAt, addDays(now(), -RECONCILE_WINDOW_DAYS)),
-        ),
-      ),
+  (db) => db.select({ value: count() }).from(transactions).where(isStalePending()),
   (found) => found[0]?.value ?? 0,
+)
+
+/** The newest stale pending payments by gift ID, with nothing about who gave. */
+export const stalePendingPayments = defineQuery(
+  'payments.stalePendingPayments',
+  (db, limit: number) =>
+    db
+      .select({ createdAt: transactions.createdAt, id: transactions.id })
+      .from(transactions)
+      .where(isStalePending())
+      .orderBy(desc(transactions.createdAt))
+      .limit(limit),
+  rows,
 )

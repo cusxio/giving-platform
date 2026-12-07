@@ -83,7 +83,7 @@ Both crons are schedules in `vercel.json`. Each checks `CRON_SECRET` through `is
 `src/core/transaction-status.ts` owns the statuses, the `TRANSITIONS` table, `sourcesOf` (its inverse), and the history and analytics facets. To add a status, add it there. tsc then lists every place that needs an entry.
 
 - `cancelled` is a payment page the donor left unpaid. A cancel and a page timeout send the same reply, so the receipt must not say the donor chose to leave.
-- `held` is a gateway success for other money than the row's, or under a `TxnID` the transaction already recorded. A refund whose total is not the whole sale is held too. An operator resolves it at eGHL. History doesn't list it and totals don't count it.
+- `held` is a gateway success for other money than the row's, or under a `TxnID` the transaction already recorded. A refund whose total is not the whole sale is held too. An operator resolves it at eGHL. History lists it as "Being confirmed", and totals don't count it.
 - `refunded` is a payment eGHL took and returned before the platform recorded it. It is reached only from `pending` and runs no card step. A refund made at eGHL to a `success` row is not synced, so the row stays `success` and keeps counting.
 
 Only a signed success reply, from the callback or a return, moves a `failed` or `cancelled` row. It moves to `success`, or to `held` when the money differs or its `TxnID` is already recorded. The cron and the confirming query touch only `pending` rows. A late success logs `payment.finalize.late_success`, through `logAlert` when it contradicts a failure eGHL reported under another `TxnID`.

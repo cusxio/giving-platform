@@ -1,78 +1,62 @@
 import { useFormStore, useFormSubmit, useFormValidate, useStoreState } from '@ariakit/react'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 
-import { assertExhaustive } from '#/core/assert-exhaustive'
 import type { User } from '#/modules/account'
 import { useUpdateUserMutation } from '#/modules/account'
 
+/**
+ * The name step. Without earlier gifts there is nothing left to choose, so saving the name also
+ * starts the donor's history fresh.
+ */
 export function useWelcomeForm(params: {
-  guestTransactionExists: boolean
-  user: Pick<User, 'email' | 'firstName' | 'lastName'>
+  hasEarlierGifts: boolean
+  onSaved: () => void
+  user: Pick<User, 'firstName' | 'lastName'>
 }) {
-  const { user, guestTransactionExists } = params
+  const { hasEarlierGifts, onSaved, user } = params
+  const [failed, setFailed] = useState(false)
   const store = useFormStore({
-    defaultValues: {
-      __error: '',
-      email: user.email,
-      firstName: user.firstName ?? '',
-      lastName: user.lastName ?? '',
+    defaultValues: { firstName: user.firstName ?? '', lastName: user.lastName ?? '' },
+    setValues() {
+      setFailed(false)
     },
   })
 
-  const [status, setStatus] = useState<'done' | 'idle' | 'migrate'>('idle')
-  useFormValidate(store, () => {
-    store.setError(store.names.__error, undefined)
-  })
-
-  const setServerError = useCallback(() => {
-    store.setError(store.names.__error, 'Something went wrong on our end. Please try again later.')
-  }, [store])
-
-  const updateUser = useUpdateUserMutation()
-  useFormSubmit(store, async (state) => {
-    try {
-      const res = await updateUser.mutateAsync({
-        firstName: state.values.firstName,
-        lastName: state.values.lastName,
-        // Undefined because it will be handled in the following flow
-        journey: guestTransactionExists ? undefined : 'start_fresh',
-      })
-
-      if (!res) {
-        return
-      }
-
-      switch (res.type) {
-        case 'SERVER_ERROR': {
-          setServerError()
-          break
-        }
-        case 'SUCCESS': {
-          if (guestTransactionExists) {
-            setStatus('migrate')
-          } else {
-            setStatus('done')
-          }
-          break
-        }
-        case 'VALIDATION_ERROR': {
-          for (const error of res.errors) {
-            const key = error.path.slice(1)
-            const value = error.message
-            store.setError(key, value)
-          }
-          break
-        }
-        default: {
-          assertExhaustive(res)
-        }
-      }
-    } catch {
-      setServerError()
+  useFormValidate(store, ({ values }) => {
+    if (values.firstName.trim() === '') {
+      store.setError(store.names.firstName, 'Enter your first name.')
+    }
+    if (values.lastName.trim() === '') {
+      store.setError(store.names.lastName, 'Enter your last name.')
     }
   })
 
-  const submitting = useStoreState(store, 'submitting')
+  const updateUser = useUpdateUserMutation()
+  useFormSubmit(store, async ({ values }) => {
+    setFailed(false)
+    const res = await updateUser
+      .mutateAsync({
+        firstName: values.firstName,
+        journey: hasEarlierGifts ? undefined : 'start_fresh',
+        lastName: values.lastName,
+      })
+      .catch(() => null)
+    // A signed-out caller is already on its way to login.
+    if (res === undefined) {
+      return
+    }
+    if (res?.type === 'SUCCESS') {
+      onSaved()
+    } else if (res?.type === 'VALIDATION_ERROR') {
+      for (const error of res.errors) {
+        store.setError(error.path.slice(1), error.message)
+      }
+    } else {
+      setFailed(true)
+    }
+  })
 
-  return { status, store, submitting }
+  const saving = useStoreState(store, 'submitting')
+
+  return { failed, saving, store }
 }

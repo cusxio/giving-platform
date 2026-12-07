@@ -4,6 +4,7 @@ import { Type } from 'typebox'
 import { Compile } from 'typebox/compile'
 
 import { config } from '#/core/brand'
+import { addMinutes, now } from '#/core/date'
 import type { User } from '#/modules/account/server'
 import { findUserByEmail, upsertGuestUser } from '#/modules/account/server'
 import { anonymousOnly } from '#/server/authorize.server'
@@ -14,6 +15,7 @@ import { parseWith } from '#/server/input.server'
 import { business, defineMutation } from '#/server/procedure.server'
 
 import { AlreadyExistsError, NotExistsError } from './auth.errors'
+import { CODE_LIFETIME_MINUTES } from './login-code'
 import { generateOtp } from './otp-code.server'
 import { checkOtpRequest, limitedAddress } from './rate-limit.server'
 import { issueCode } from './tokens.repository.server'
@@ -50,7 +52,9 @@ function signupAccount(deps: OtpDeps, email: User['email']) {
 /** Stores the hash of a new code and emails the code. */
 async function sendOtp(deps: OtpDeps, user: User, mode: RequestOtpInput['mode']) {
   const otp = generateOtp()
-  const stored = await deps.db.batch(issueCode(user.id, deps.hashToken(otp), mode))
+  const stored = await deps.db.batch(
+    issueCode(user.id, deps.hashToken(otp), mode, addMinutes(now(), CODE_LIFETIME_MINUTES)),
+  )
   if (stored.isErr()) {
     return stored
   }

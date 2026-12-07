@@ -1,8 +1,9 @@
 export {
   availableYearsQuery,
+  giftsQuery,
+  lastGiftQuery,
   overviewQuery,
   transactionQuery,
-  transactionsQuery,
 } from './history.queries'
-export type { Overview, TransactionRow } from './history.types'
+export type { GiftDetail, GiftRow, LastGift, Overview } from './history.types'
 export { fundOf } from './overview'

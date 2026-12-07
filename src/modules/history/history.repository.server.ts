@@ -1,11 +1,11 @@
-import { and, asc, count, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
 
 import { clientTz } from '#/core/date'
 import type { TransactionStatus } from '#/core/transaction-status'
 import { COUNTED_STATUS, LISTED_STATUSES } from '#/core/transaction-status'
 import { defineQuery, firstOrNull, rows } from '#/server/db.server'
 import type { Transaction, User } from '#/server/schema.server'
-import { funds, transactionItems, transactions } from '#/server/schema.server'
+import { funds, payments, transactionItems, transactions } from '#/server/schema.server'
 
 /** The signed-in user whose giving history a query reads. */
 export type Donor = Pick<User, 'id' | 'journey'>
@@ -52,7 +52,7 @@ export const recentTransactions = defineQuery(
       .where(and(...inScope(scope), inArray(transactions.status, LISTED_STATUSES)))
       .groupBy(transactions.id)
       .orderBy(desc(transactions.createdAt))
-      .limit(15),
+      .limit(5),
   rows,
 )
 
@@ -130,42 +130,47 @@ export const successYears = defineQuery(
   (found) => found.map(({ year }) => year),
 )
 
-function listedFor(donor: Donor) {
-  return and(
-    eq(transactions.userId, donor.id),
-    inArray(transactions.status, LISTED_STATUSES),
-    startFreshOnly(donor.journey),
-  )
-}
-
-export const countTransactions = defineQuery(
-  'history.countTransactions',
-  (db, donor: Donor) => db.select({ value: count() }).from(transactions).where(listedFor(donor)),
-  rows,
-)
-
-export const transactionsPage = defineQuery(
-  'history.transactionsPage',
-  (db, donor: Donor, page: { readonly limit: number; readonly offset: number }) =>
+/** Every fund row of the donor's listed gifts in scope, newest gift first. */
+export const listedGiftItems = defineQuery(
+  'history.listedGiftItems',
+  (db, scope: DonorScope) =>
     db
       .select({
-        amount: transactions.amount,
+        amount: transactionItems.amount,
         createdAt: transactions.createdAt,
-        id: transactions.id,
+        fundName: funds.name,
+        giftAmount: transactions.amount,
         status: transactions.status,
+        transactionId: transactions.id,
       })
-      .from(transactions)
-      .where(listedFor(donor))
-      .orderBy(desc(transactions.createdAt))
-      .limit(page.limit)
-      .offset(page.offset),
+      .from(transactionItems)
+      .innerJoin(transactions, eq(transactionItems.transactionId, transactions.id))
+      .innerJoin(funds, eq(transactionItems.fundId, funds.id))
+      .where(and(...inScope(scope), inArray(transactions.status, LISTED_STATUSES)))
+      .orderBy(desc(transactions.createdAt), desc(transactions.id), asc(transactionItems.id)),
   rows,
 )
 
+/** A transaction with its latest payment reply, if eGHL sent one. */
 export const transactionById = defineQuery(
   'history.transactionById',
   (db, transactionId: TransactionId) =>
-    db.select().from(transactions).where(eq(transactions.id, transactionId)),
+    db
+      .select({
+        payment: { message: payments.message, paidAt: payments.paidAt },
+        transaction: {
+          amount: transactions.amount,
+          createdAt: transactions.createdAt,
+          id: transactions.id,
+          status: transactions.status,
+          userId: transactions.userId,
+        },
+      })
+      .from(transactions)
+      .leftJoin(payments, eq(payments.transactionId, transactions.id))
+      .where(eq(transactions.id, transactionId))
+      .orderBy(desc(payments.id))
+      .limit(1),
   firstOrNull,
 )
 

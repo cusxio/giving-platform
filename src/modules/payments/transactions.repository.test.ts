@@ -10,10 +10,12 @@ import { planTransition } from './payment-outcome'
 import {
   findProviderTxnIds,
   findReceipt,
+  guestGiftItems,
   insertPendingGuestTransaction,
   insertTransactionItems,
   lockTransaction,
   moveTransaction,
+  receiptItems,
 } from './transactions.repository.server'
 
 const TRANSACTION_ID = 'T2000000000000000001'
@@ -166,11 +168,52 @@ describe('the receipt read', () => {
       {
         params: [TRANSACTION_ID, 1],
         sql:
-          'select "payments"."message", "transactions"."id", "transactions"."status", ' +
+          'select "payments"."message", "transactions"."amount", "transactions"."created_at", ' +
+          '"transactions"."id", "transactions"."status", "transactions"."user_id", ' +
           '"users"."email", "users"."first_name", "users"."status" from "transactions" ' +
           'inner join "users" on "users"."id" = "transactions"."user_id" ' +
           'left join "payments" on "payments"."transaction_id" = "transactions"."id" ' +
           'where "transactions"."id" = $1 order by "payments"."id" desc limit $2',
+      },
+    ])
+  })
+
+  it('lists the funds largest first, then by name', async () => {
+    expect.hasAssertions()
+
+    const statements = await sent((db) => db.run(receiptItems(TRANSACTION_ID)))
+
+    expect(statements).toStrictEqual([
+      {
+        params: [TRANSACTION_ID],
+        sql:
+          'select "transaction_items"."amount", "funds"."name" from "transaction_items" ' +
+          'inner join "funds" on "funds"."id" = "transaction_items"."fund_id" ' +
+          'where "transaction_items"."transaction_id" = $1 ' +
+          'order by "transaction_items"."amount" desc, "funds"."name" asc',
+      },
+    ])
+  })
+})
+
+describe('the earlier guest gifts', () => {
+  it('reads only the guest gifts that went through, newest first', async () => {
+    expect.hasAssertions()
+
+    const statements = await sent((db) => db.run(guestGiftItems(7)))
+
+    expect(statements).toStrictEqual([
+      {
+        params: [7, 'guest', 'success'],
+        sql:
+          'select "transaction_items"."amount", "transactions"."created_at", "funds"."name", ' +
+          '"transactions"."id" from "transactions" ' +
+          'inner join "transaction_items" on "transaction_items"."transaction_id" = "transactions"."id" ' +
+          'inner join "funds" on "funds"."id" = "transaction_items"."fund_id" ' +
+          'where ("transactions"."user_id" = $1 and "transactions"."created_as" = $2 ' +
+          'and "transactions"."status" = $3) ' +
+          'order by "transactions"."created_at" desc, "transactions"."id" desc, ' +
+          '"transaction_items"."amount" desc, "funds"."name" asc',
       },
     ])
   })

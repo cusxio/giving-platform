@@ -1,7 +1,7 @@
 import { centsToRinggit } from '#/core/money'
 
 import type { Range } from './period'
-import { shiftYears, weekOfYear, yearOf } from './period'
+import { shiftDays, shiftYears, weekOfYear, yearOf } from './period'
 
 /** Days 365 and 366 fold into week 52, so no year ends on a stub week of one or two days. */
 const LAST_WEEK = 52
@@ -24,6 +24,7 @@ interface WeekRow {
 
 export interface EveryYearReads {
   readonly sameDaysLastYear: { readonly received: number } | null
+  readonly sameDaysThisWeekLastYear: { readonly received: number } | null
   readonly weeks: readonly WeekRow[]
   /** Oldest first. */
   readonly years: readonly YearRow[]
@@ -40,6 +41,8 @@ export type Change =
 
 /** Every year of giving at once, in ringgit. Anonymous: counts, sums and medians only. */
 export interface EveryYear {
+  /** The first gift's day, a Kuala Lumpur `YYYY-MM-DD`, or `null` before any gift. */
+  readonly firstDay: string | null
   readonly firstYear: number
   readonly kpis: {
     readonly bestFullYear: { readonly received: number; readonly year: number } | null
@@ -51,6 +54,8 @@ export interface EveryYear {
   readonly pace: {
     /** Today's week. */
     readonly lastWeek: number
+    /** Today's week so far: its days, and the money of the same days of that week last year. */
+    readonly thisWeek: { readonly days: number; readonly lastYear: number }
     readonly points: readonly {
       readonly cumulative: number
       readonly week: number
@@ -58,6 +63,8 @@ export interface EveryYear {
       readonly year: number
     }[]
   }
+  /** Kuala Lumpur `YYYY-MM-DD`. */
+  readonly today: string
   /** Today's year. */
   readonly year: number
   /** Newest first. This year compares with the same days last year, the others with the year before. */
@@ -75,6 +82,22 @@ export const sameDaysLastYear = (today: string): Range => ({
   end: shiftYears(today, -1),
   start: `${yearOf(today) - 1}-01-01`,
 })
+
+const dayOfYear = (iso: string) =>
+  (Date.parse(iso) - Date.parse(`${iso.slice(0, 4)}-01-01`)) / 86_400_000
+
+/** Days of today's week so far, today included. Week 52 runs to the year's end. */
+export const daysOfThisWeek = (today: string) =>
+  dayOfYear(today) - (Math.min(weekOfYear(today), LAST_WEEK) - 1) * 7 + 1
+
+/** The same days of today's week, in last year's week of that number. */
+export function sameDaysThisWeekLastYear(today: string): Range {
+  const lastYear = yearOf(today) - 1
+  const start = shiftDays(`${lastYear}-01-01`, (Math.min(weekOfYear(today), LAST_WEEK) - 1) * 7)
+  const end = shiftDays(start, daysOfThisWeek(today) - 1)
+  const yearEnd = `${lastYear}-12-31`
+  return { end: end > yearEnd ? yearEnd : end, start }
+}
 
 /**
  * One point for every week of each year that has gifts, through today's week for this year. A week
@@ -149,6 +172,7 @@ export function toEveryYear(today: string, reads: EveryYearReads): EveryYear {
   )
 
   return {
+    firstDay: first?.firstDay ?? null,
     firstYear,
     kpis: {
       bestFullYear: best && { received: centsToRinggit(best.received), year: best.year },
@@ -159,7 +183,15 @@ export function toEveryYear(today: string, reads: EveryYearReads): EveryYear {
       },
       thisYear: { change: changeOf(year), received: centsToRinggit(receivedIn(year)) },
     },
-    pace: { lastWeek, points: paceOf(reads.weeks, year, lastWeek) },
+    pace: {
+      lastWeek,
+      points: paceOf(reads.weeks, year, lastWeek),
+      thisWeek: {
+        days: daysOfThisWeek(today),
+        lastYear: centsToRinggit(reads.sameDaysThisWeekLastYear?.received ?? 0),
+      },
+    },
+    today,
     year,
     years: reads.years
       .map((row) => ({

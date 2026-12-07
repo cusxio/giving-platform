@@ -1,5 +1,5 @@
+import geistMonoFont from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
 import geistFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
-import loraFont from '@fontsource-variable/lora/files/lora-latin-wght-normal.woff2?url'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
@@ -22,7 +22,6 @@ export const Route = createRootRouteWithContext<{
   head: () => ({
     links: [
       { rel: 'preload', as: 'font', type: 'font/woff2', href: geistFont, crossOrigin: 'anonymous' },
-      { rel: 'preload', as: 'font', type: 'font/woff2', href: loraFont, crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: css },
     ],
     meta: [
@@ -37,7 +36,7 @@ export const Route = createRootRouteWithContext<{
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html className="dark h-full" lang="en">
+    <html className="h-full" lang="en">
       <head>
         <HeadContent />
         <style
@@ -53,17 +52,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 }
 
 @font-face {
-  font-family: 'Lora Variable';
+  font-family: 'Geist Mono Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 400 700;
-  src: url('${loraFont}') format('woff2-variations');
+  font-weight: 100 900;
+  src: url('${geistMonoFont}') format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }`,
           }}
         />
       </head>
-      <body className="relative flex min-h-full flex-col bg-base-1 text-fg-1">
+      <body className="relative flex min-h-full flex-col bg-page font-sans text-body text-fg antialiased">
         {children}
         {import.meta.env.MODE === 'development' && (
           <TanStackDevtools

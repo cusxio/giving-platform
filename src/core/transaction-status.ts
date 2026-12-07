@@ -40,7 +40,7 @@ export const COUNTED_STATUS = 'success' as const satisfies TransactionStatus
 const LISTED_IN_HISTORY = {
   cancelled: true,
   failed: true,
-  held: false,
+  held: true,
   pending: true,
   refunded: true,
   success: true,

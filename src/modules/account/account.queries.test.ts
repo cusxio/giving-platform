@@ -129,7 +129,7 @@ describe('a saved profile in the cache', () => {
     expect.hasAssertions()
     const client = freshCache()
     client.setQueryData(welcomeQuery().queryKey, {
-      guestTransactionExists: true,
+      earlierGifts: [],
       user: signedIn.value.user,
     } as never)
     server.updateUser.mockResolvedValueOnce({ type: 'SUCCESS', value: { user: saved } })
@@ -141,7 +141,7 @@ describe('a saved profile in the cache', () => {
       value: { user: saved, userSettings: signedIn.value.userSettings },
     })
     expect(client.getQueryData(welcomeQuery().queryKey)).toStrictEqual({
-      guestTransactionExists: true,
+      earlierGifts: [],
       user: saved,
     })
   })

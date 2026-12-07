@@ -1,7 +1,7 @@
 import { isNotFound, isRedirect } from '@tanstack/react-router'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
-import { countStalePending } from '#/modules/payments/server'
+import { countStalePending, stalePendingPayments } from '#/modules/payments/server'
 import { createDriverDb } from '#/server/testing/driver-db'
 import { createFakeDb } from '#/server/testing/fake-db'
 import { recordingLogger } from '#/server/testing/recording-logger'
@@ -15,6 +15,7 @@ import {
   fundTotals,
   giftSizeBands,
   givingHeatmap,
+  heldPayments,
   monthlyByFund,
   paymentMethodOutcomes,
   periodTotals,
@@ -75,9 +76,18 @@ function pageDb() {
     )
     .on(giftSizeBands, (span) => (isPeriod(span) ? [{ amount: 30_000, bucket: 2, gifts: 3 }] : []))
     .on(givingHeatmap, () => [{ block: 3, gifts: 4, weekday: 7 }])
-    .on(paymentMethodOutcomes, () => [{ cancelled: 1, failed: 2, method: 'CC', succeeded: 3 }])
+    .on(paymentMethodOutcomes, () => [
+      { cancelled: 1, failed: 2, held: 1, method: 'CC', pending: 1, refunded: 1, succeeded: 3 },
+    ])
     .on(countHeld, () => 2)
     .on(countStalePending, () => 1)
+    .on(heldPayments, () => [
+      { createdAt: new Date('2026-11-01T02:00:00Z'), id: 'T1000000000000000412' },
+      { createdAt: new Date('2026-10-01T02:00:00Z'), id: 'T1000000000000000377' },
+    ])
+    .on(stalePendingPayments, () => [
+      { createdAt: new Date('2026-11-05T02:00:00Z'), id: 'T1000000000000000409' },
+    ])
 }
 
 const PAGE_QUERIES = [
@@ -94,6 +104,8 @@ const PAGE_QUERIES = [
   paymentMethodOutcomes.queryName,
   countHeld.queryName,
   countStalePending.queryName,
+  heldPayments.queryName,
+  stalePendingPayments.queryName,
 ]
 
 describe('the analytics workflow', () => {
@@ -139,7 +151,43 @@ describe('the analytics workflow', () => {
       guest: { amount: 10, gifts: 1 },
       user: { amount: 290, gifts: 2 },
     })
-    expect(analytics.attention).toStrictEqual({ held: 2, stalePending: 1 })
+    expect(analytics.today).toBe(TODAY)
+  })
+
+  it('lists the payments that need a look by gift ID, newest first, of all time', async () => {
+    expect.hasAssertions()
+
+    const db = pageDb()
+
+    const analytics = okValue(await loadAnalytics({ db }, {}, TODAY))
+
+    expect(analytics.attention).toStrictEqual({
+      held: 2,
+      payments: [
+        {
+          id: 'T1000000000000000409',
+          startedAt: new Date('2026-11-05T02:00:00Z'),
+          status: 'pending',
+        },
+        { id: 'T1000000000000000412', startedAt: new Date('2026-11-01T02:00:00Z'), status: 'held' },
+        { id: 'T1000000000000000377', startedAt: new Date('2026-10-01T02:00:00Z'), status: 'held' },
+      ],
+      stalePending: 1,
+    })
+    expect(db.calls.slice(-2).map((call) => call.args)).toStrictEqual([[25], [25]])
+  })
+
+  it('counts every attempt by way to pay, held, pending and refunded ones too', async () => {
+    expect.hasAssertions()
+
+    const analytics = okValue(await loadAnalytics({ db: pageDb() }, {}, TODAY))
+
+    expect(analytics.payments).toStrictEqual([
+      { cancelled: 1, failed: 2, held: 1, method: 'CC', pending: 1, refunded: 1, succeeded: 3 },
+    ])
+    await expect(sqlOf(paymentMethodOutcomes(windows.period))).resolves.not.toContain(
+      '"transactions"."status" in',
+    )
   })
 
   it("lines last year's months up with this year's", async () => {
@@ -199,9 +247,15 @@ describe('the every year workflow', () => {
     okValue(await loadEveryYear({ db }, TODAY))
 
     expect(db.roundTrips).toStrictEqual([
-      [yearTotals.queryName, periodTotals.queryName, weeklyTotalsByYear.queryName],
+      [
+        yearTotals.queryName,
+        periodTotals.queryName,
+        weeklyTotalsByYear.queryName,
+        periodTotals.queryName,
+      ],
     ])
     expect(db.calls[1]?.args).toStrictEqual([spanOf({ end: '2025-11-10', start: '2025-01-01' })])
+    expect(db.calls[3]?.args).toStrictEqual([spanOf({ end: '2025-11-10', start: '2025-11-05' })])
   })
 
   it('answers in ringgit, this year against the same days last year', async () => {
@@ -364,7 +418,9 @@ describe('the every year action', () => {
     expect(events).toMatchObject([
       {
         event: 'analytics.every_year.failed',
-        op: [yearTotals, periodTotals, weeklyTotalsByYear].map((q) => q.queryName).join(' + '),
+        op: [yearTotals, periodTotals, weeklyTotalsByYear, periodTotals]
+          .map((q) => q.queryName)
+          .join(' + '),
       },
     ])
   })

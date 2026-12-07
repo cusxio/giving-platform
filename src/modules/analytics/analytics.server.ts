@@ -2,20 +2,21 @@ import { Type } from 'typebox'
 import { Compile } from 'typebox/compile'
 
 import { now } from '#/core/date'
-import { countStalePending } from '#/modules/payments/server'
+import { countStalePending, stalePendingPayments } from '#/modules/payments/server'
 import { requireSu } from '#/server/authorize.server'
 import type { Deps } from '#/server/deps.server'
 import type { Parsed } from '#/server/input.server'
 import { parseWith } from '#/server/input.server'
 import { defineRead } from '#/server/procedure.server'
 
-import { toAnalytics } from './analytics'
+import { NEEDS_LOOK_LISTED, toAnalytics } from './analytics'
 import {
   countHeld,
   donorWindows,
   fundTotals,
   giftSizeBands,
   givingHeatmap,
+  heldPayments,
   monthlyByFund,
   paymentMethodOutcomes,
   periodTotals,
@@ -46,6 +47,8 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
     paymentMethodOutcomes(windows.period),
     countHeld(),
     countStalePending(),
+    heldPayments(NEEDS_LOOK_LISTED),
+    stalePendingPayments(NEEDS_LOOK_LISTED),
   ])
   return read.map(
     ([
@@ -62,6 +65,8 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
       payments,
       held,
       stalePending,
+      heldRows,
+      staleRows,
     ]) =>
       toAnalytics(period, windows, {
         bands,
@@ -72,10 +77,12 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
         donors,
         funds,
         held,
+        heldPayments: heldRows,
         heatmap,
         monthly,
         payments,
         stalePending,
+        stalePendingPayments: staleRows,
         totals,
       }),
   )

@@ -294,18 +294,8 @@ describe('the rhythm', () => {
 
     const rhythm = yearRhythmOf(summarizeOverview(2025, empty, NOW))
 
-    expect(rhythm).toMatchObject({ gifts: 0, largest: null, monthsGiven: 0, monthsSoFar: 12 })
+    expect(rhythm).toMatchObject({ gifts: 0, monthsGiven: 0, monthsSoFar: 12 })
     expect(rhythm.months.every((month) => month.state === 'noGift')).toBe(true)
-  })
-
-  it('names the first of the largest gifts with its funds', () => {
-    expect.hasAssertions()
-
-    expect(summarizeOverview(2026, rows({ giftItems }), NOW).rhythm.largest).toStrictEqual({
-      amount: 300,
-      date: kl('2026-01-04T10:00:00'),
-      funds: ['Tithe'],
-    })
   })
 
   it('takes the usual gift as the median, so one large gift does not move it', () => {
@@ -334,7 +324,6 @@ describe('the all-years rhythm', () => {
       firstGift: kl('2024-11-20T10:00:00'),
       gifts: 5,
       kind: 'all',
-      largest: { amount: 300, date: kl('2026-01-04T10:00:00'), funds: ['Tithe'] },
       monthsGiven: 5,
       monthsSoFar: 17,
       usualGift: 50,

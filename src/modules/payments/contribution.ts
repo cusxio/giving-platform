@@ -11,6 +11,17 @@ import type { User } from '#/modules/account/server'
  */
 export const MAX_FUND_AMOUNT = 5_000_000
 
+/** The smallest gift to one fund, in ringgit: FPX's floor for a personal account. */
+export const MIN_FUND_AMOUNT = 1
+
+/** Why an amount given to one fund cannot go through, or `null` when it can. Zero gives nothing. */
+export function fundAmountProblem(amount: number): 'above-largest' | 'below-smallest' | null {
+  if (amount > MAX_FUND_AMOUNT) {
+    return 'above-largest'
+  }
+  return amount > 0 && amount < MIN_FUND_AMOUNT ? 'below-smallest' : null
+}
+
 export interface ContributionItem {
   readonly amountInCents: number
   readonly fund: Fund

@@ -1,5 +1,5 @@
 import type { FormStore } from '@ariakit/react'
-import { FormRadio, FormRadioGroup } from '@ariakit/react'
+import { FormRadio, FormRadioGroup, useStoreState } from '@ariakit/react'
 import { createElement, useId } from 'react'
 
 import type { SavedPaymentMethod } from '#/modules/payments'
@@ -9,77 +9,101 @@ import { CARD_COMPONENTS } from './payment-methods-cards'
 
 type CardType = keyof typeof CARD_COMPONENTS
 
+const cardNames: Record<CardType, string> = {
+  AMEX: 'Amex',
+  DINERS: 'Diners',
+  GENERIC: 'Card',
+  JCB: 'JCB',
+  MASTERCARD: 'Mastercard',
+  VISA: 'Visa',
+}
+
 interface PaymentMethodsProps {
   savedPaymentMethods: SavedPaymentMethod[]
   store: FormStore<{ token: string | undefined }>
 }
 
-const pseudoRadio = cx(
-  'h-3.5 w-3.5 rounded-full border border-border bg-[oklch(0.2022_0_0)]',
-  'peer-checked:border-3 peer-checked:border-fg-1/90 peer-checked:bg-base-0',
+const row = cx(
+  'flex h-13 cursor-pointer items-center gap-3 rounded-[12px] px-3 select-none',
+  'transition-colors duration-220 has-checked:bg-raised',
 )
 
+function Dot() {
+  return (
+    <span
+      aria-hidden
+      className={cx(
+        'size-5 shrink-0 rounded-full border-[1.5px] border-fg-label',
+        'peer-checked:border-[6px] peer-checked:border-action peer-checked:bg-fg',
+        'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-link',
+      )}
+    />
+  )
+}
+
+/** The donor's saved cards and another way to pay, which leaves the choice to eGHL's page. */
 export function PaymentMethods(props: PaymentMethodsProps) {
   const { savedPaymentMethods, store } = props
-  const radioIdBase = useId()
+  const id = useId()
 
   return (
-    <FormRadioGroup className="flex flex-col">
-      {savedPaymentMethods.map((x, index) => {
-        const year = x.cardExp.slice(0, 4)
-        const month = x.cardExp.slice(4, 6)
-        const radioId = `${radioIdBase}-saved-${index}`
-
-        return (
-          <label
-            className="flex items-center gap-x-4 py-2 select-none"
-            htmlFor={radioId}
-            key={x.cardNoMask}
-          >
-            <FormRadio
-              className="peer sr-only"
-              id={radioId}
-              name={store.names.token}
-              value={x.token}
-            />
-            <span className={pseudoRadio} />
-            <span className="inline-flex overflow-hidden rounded-sm">
-              {createElement(
-                isCardType(x.cardType) ? CARD_COMPONENTS[x.cardType] : CARD_COMPONENTS.GENERIC,
-              )}
-            </span>
-            <span className="inline-flex flex-col">
-              <span className="text-sm font-light tracking-wider text-fg-1/80">
-                {`•••• •••• •••• `}
-                <span className="font-medium">{x.cardNoMask.slice(-4)}</span>
-              </span>
-              <span className="text-xs text-fg-muted">
-                Expires {month}/{year}
-              </span>
-            </span>
-          </label>
-        )
-      })}
-
-      <label
-        className="flex items-center gap-x-4 py-4 select-none"
-        htmlFor={`${radioIdBase}-normal`}
-      >
+    <FormRadioGroup aria-label="Pay with" className="flex flex-col rounded-well bg-well p-1">
+      {savedPaymentMethods.map((card) => (
+        <label className={row} htmlFor={`${id}-${card.token}`} key={card.token}>
+          <CardMark card={card} />
+          <span className="flex-1">{cardLabel(card)}</span>
+          <FormRadio
+            className="peer sr-only"
+            id={`${id}-${card.token}`}
+            name={store.names.token}
+            value={card.token}
+          />
+          <Dot />
+        </label>
+      ))}
+      <label className={row} htmlFor={`${id}-other`}>
+        <span className="h-6 w-8.5 shrink-0 rounded-[5px] border border-dashed border-fg-label/60" />
+        <span className="flex-1">Another way to pay</span>
         <FormRadio
           className="peer sr-only"
-          id={`${radioIdBase}-normal`}
+          id={`${id}-other`}
           name={store.names.token}
           value={__NORMAL_CHECKOUT__}
         />
-        <span className={pseudoRadio} />
-        <span className="text-sm text-fg-1/80">Online Banking / E-wallet / New Card</span>
+        <Dot />
       </label>
     </FormRadioGroup>
   )
 }
 
+/** Whether the donor pays with a way that is not a saved card. */
+export function usePaysAnotherWay(store: FormStore<{ token: string | undefined }>) {
+  const token = useStoreState(store, (state) => state.values.token)
+  return token === undefined || token === __NORMAL_CHECKOUT__
+}
+
+type Card = Pick<SavedPaymentMethod, 'cardNoMask' | 'cardType'>
+
 function isCardType(type: string): type is CardType {
   return type in CARD_COMPONENTS
+}
+
+function typeOf(card: Card): CardType {
+  return isCardType(card.cardType) ? card.cardType : 'GENERIC'
+}
+
+/** As "Visa ending 4242". */
+export function cardLabel(card: Card) {
+  return `${cardNames[typeOf(card)]} ending ${card.cardNoMask.slice(-4)}`
+}
+
+/** The card network's mark. */
+export function CardMark(props: { card: Card }) {
+  return (
+    <span className="inline-flex shrink-0 overflow-hidden rounded-[5px]">
+      {createElement(CARD_COMPONENTS[typeOf(props.card)], { size: 34 })}
+    </span>
+  )
 }
 
 // oxlint-disable-next-line no-underscore-dangle

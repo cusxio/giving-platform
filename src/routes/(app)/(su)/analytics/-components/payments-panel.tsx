@@ -1,117 +1,109 @@
-import { Meter, SegmentedBar } from '#/components/ui/chart'
 import type { Analytics } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
-import { count, percent, shareText } from './format'
-import { Note, Panel, Swatch } from './panel'
+import { Card, Dot, TH } from './card'
+import { count, isSmall, percent } from './format'
+import { LOW_PAID_SHARE, attemptsOf, methodName } from './period-readouts'
 
-/** Payment method codes as eGHL records them. */
-const METHOD_NAMES: Record<string, string> = {
-  CC: 'Card',
-  DD: 'Online banking (FPX)',
-  WA: 'E-wallet',
-}
-
-const methodName = (method: string | null) =>
-  method === null ? 'Not recorded' : (METHOD_NAMES[method] ?? method)
-
-const LOW_PAID_SHARE = 0.9
+const OUTCOMES = [
+  { color: 'var(--color-went)', key: 'succeeded', name: 'Paid' },
+  { color: 'var(--color-missed)', key: 'failed', name: 'Didn’t go through' },
+  { color: 'var(--color-fg-faint)', key: 'cancelled', name: 'Not completed' },
+  { color: 'var(--color-fg-secondary)', key: 'refunded', name: 'Refunded' },
+  { color: 'var(--color-confirming)', key: 'held', name: 'Held' },
+  { color: 'var(--color-confirming)', key: 'pending', name: 'Processing' },
+] as const
 
 export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
   const methods = props.payments
-    .map((row) => ({ ...row, attempts: row.succeeded + row.failed + row.cancelled }))
+    .map((row) => ({ ...row, attempts: attemptsOf(row) }))
     // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
     .sort((a, b) => b.attempts - a.attempts)
   const attempts = methods.reduce((sum, row) => sum + row.attempts, 0)
-  const outcomes = [
-    {
-      color: 'var(--color-fg-success)',
-      label: 'Paid',
-      value: methods.reduce((sum, row) => sum + row.succeeded, 0),
-    },
-    {
-      color: 'var(--color-fg-error)',
-      label: 'Failed',
-      value: methods.reduce((sum, row) => sum + row.failed, 0),
-    },
-    {
-      color: 'var(--color-fg-subtle)',
-      label: 'Not completed',
-      value: methods.reduce((sum, row) => sum + row.cancelled, 0),
-    },
-  ]
 
   return (
-    <Panel title="Payments">
+    <Card aria-labelledby="payments-title" className="flex flex-col overflow-hidden" delay={360}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 pt-5.5 pb-2.5">
+        <h2 className="text-title" id="payments-title">
+          Payments
+        </h2>
+        <span className="text-small text-fg-label">
+          {`What happened to ${count.format(attempts)} payment ${attempts === 1 ? 'attempt' : 'attempts'}`}
+        </span>
+      </div>
       {attempts === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-fg-muted">
+        <p className="px-6 py-8 text-center text-fg-secondary">
           No payment attempts in this period.
         </p>
       ) : (
-        <div className="flex flex-col md:flex-row md:flex-wrap">
-          <div className="flex min-w-0 flex-1 basis-96 flex-col gap-y-3 p-4">
-            <h3 className="text-xs text-fg-subtle">
-              Each method&apos;s share of attempts, and how often one was paid
-            </h3>
-            <ul className="flex flex-col gap-y-3 text-sm">
-              {methods.map((row) => {
-                const paid = shareText(row.succeeded, row.attempts)
-                return (
-                  <li
-                    className="grid grid-cols-[9rem_minmax(0,1fr)_3rem_6rem] items-center gap-x-3"
-                    key={row.method ?? ''}
-                  >
-                    <span className="truncate text-fg-1">{methodName(row.method)}</span>
-                    <Meter
-                      color="var(--color-fg-default)"
-                      label={`${methodName(row.method)} share of attempts`}
-                      value={row.attempts / attempts}
-                    />
-                    <span className="text-right tabular-nums">
-                      {percent(row.attempts / attempts)}
-                    </span>
-                    <span
-                      className={cx(
-                        'text-right tabular-nums',
-                        paid !== null && row.succeeded / row.attempts < LOW_PAID_SHARE
-                          ? 'text-red-fg'
-                          : 'text-fg-muted',
-                      )}
-                    >
-                      {paid ?? `${count.format(row.succeeded)} of ${count.format(row.attempts)}`}{' '}
-                      paid
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
+        <>
+          <div className="overflow-x-auto px-2">
+            <table className="w-full min-w-140 border-collapse tabular-nums">
+              <thead>
+                <tr className="text-right">
+                  <th className={cx(TH, 'text-left')} scope="col">
+                    Way to pay
+                  </th>
+                  <th className={TH} scope="col">
+                    Attempts
+                  </th>
+                  <th className={TH} scope="col">
+                    Paid
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {methods.map((row) => {
+                  const few = isSmall(row.attempts)
+                  const low = !few && row.succeeded / row.attempts < LOW_PAID_SHARE
+                  return (
+                    <tr className="border-t border-hairline text-right" key={row.method ?? ''}>
+                      <th className="px-4 py-3 text-left font-normal text-fg-chip" scope="row">
+                        {methodName(row.method)}
+                      </th>
+                      <td className="px-4 py-3 text-fg-chip">{count.format(row.attempts)}</td>
+                      <td
+                        className={cx(
+                          'px-4 py-3 font-medium whitespace-nowrap',
+                          low ? 'text-missed' : 'text-fg',
+                        )}
+                      >
+                        {few
+                          ? `${count.format(row.succeeded)} of ${count.format(row.attempts)}`
+                          : percent(row.succeeded / row.attempts)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
-          <div className="flex min-w-0 flex-1 basis-96 flex-col gap-y-3 border-t border-border p-4 md:border-t-0 md:border-l">
-            <h3 className="text-xs text-fg-subtle">
-              What happened to {count.format(attempts)} payment attempts
-            </h3>
-            <SegmentedBar label="Payment attempts by outcome" segments={outcomes} />
-            <ul className="flex flex-col gap-y-2 text-sm">
-              {outcomes.map((outcome) => {
-                const share = shareText(outcome.value, attempts)
-                return (
-                  <li className="flex justify-between gap-x-3" key={outcome.label}>
-                    <span className="flex items-center gap-x-2">
-                      <Swatch color={outcome.color} />
-                      {outcome.label}
-                    </span>
-                    <span className="text-fg-1 tabular-nums">
-                      {count.format(outcome.value)}
-                      {share !== null && <span className="ml-1.5 text-fg-subtle">{share}</span>}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-            <Note>Not completed means the payment page closed or timed out unpaid.</Note>
-          </div>
-        </div>
+          <ul
+            aria-label="What happened to each attempt"
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2 border-t border-hairline px-6 pt-3.5 pb-3"
+          >
+            {OUTCOMES.map((outcome) => (
+              <li
+                className="flex flex-col gap-1 rounded-[14px] bg-well px-3 py-2.5"
+                key={outcome.key}
+              >
+                <span className="flex items-center gap-2 text-label font-medium whitespace-nowrap text-fg-label uppercase">
+                  <Dot color={outcome.color} />
+                  {outcome.name}
+                </span>
+                <span className="text-title tabular-nums">
+                  {count.format(methods.reduce((sum, row) => sum + row[outcome.key], 0))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-    </Panel>
+      <p className="px-6 pt-1 pb-4.5 text-small text-pretty text-fg-label">
+        Not completed means the payment page closed or timed out unpaid. Refunded means eGHL took
+        the payment and returned it before it was recorded. Held and processing payments count in no
+        total until they are resolved.
+      </p>
+    </Card>
   )
 }
