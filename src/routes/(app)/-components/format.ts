@@ -3,7 +3,9 @@ import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
 const currency = createCurrencyFormatter({ showSymbol: true })
 const exactCurrency = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-export const money = (amount: number, privacyMode: boolean) => currency.format(amount, privacyMode)
+/** As `RM 1,934`, or `RM 1,934.50` when there are sen: never one decimal. */
+export const money = (amount: number, privacyMode: boolean) =>
+  (Math.round(amount * 100) % 100 === 0 ? currency : exactCurrency).format(amount, privacyMode)
 
 /** A total to the sen, as the hero shows it. */
 export const exactMoney = (amount: number, privacyMode: boolean) =>

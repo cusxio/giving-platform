@@ -4,6 +4,8 @@ import { TZDate, clientTz } from '#/core/date'
 import { createCurrencyFormatter, createDateFormatter, monthLabel } from '#/core/formatters'
 import type { Analytics, Change, Range, Rate } from '#/modules/analytics'
 
+export { money } from '../../../-components/format'
+
 /** A group, band or fund under this shows a dash, and a percent needs this many behind it. */
 const MIN_GROUP = 10
 
@@ -13,9 +15,6 @@ export const NO_VALUE = '—'
 
 const whole = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
 const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
-
-/** As `RM 371,800`, or `RM •••` with amounts hidden. */
-export const money = (amount: number, hidden: boolean) => whole.format(amount, hidden)
 
 /** As `RM 150.00`. */
 export const exactMoney = (amount: number, hidden: boolean) => exact.format(amount, hidden)
