@@ -60,6 +60,7 @@
     "@moonrepo/cli": "^2.6.5",
     "@react-email/ui": "^6.11.6",
     "@tailwindcss/vite": "^4.3.3",
+    "@tanstack/intent": "0.5.7",
     "@tanstack/react-devtools": "^0.10.14",
     "@tanstack/react-query-devtools": "^5.105.0",
     "@tanstack/react-router-devtools": "^1.167.2",
