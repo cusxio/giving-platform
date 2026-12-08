@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as v from 'valibot'
 
 import { Page } from '#/components/page'
@@ -109,6 +109,21 @@ function RouteComponent() {
     queryClient.query(giftsQuery(user.id, user.journey, summaryYear)).catch(() => null)
   }
   const today = now(clientTz)
+  const { everGave } = data
+  // A year opens at once: All years, the likeliest switch, is read as soon as the page shows, and
+  // the other years when the donor reaches for the picker.
+  const readYear = (year: Year | undefined) => {
+    queryClient
+      .query({ ...overviewQuery(user.id, user.journey, year), staleTime: 'static' })
+      .catch(() => null)
+  }
+  useEffect(() => {
+    if (everGave) {
+      queryClient
+        .query({ ...overviewQuery(user.id, user.journey, 'all'), staleTime: 'static' })
+        .catch(() => null)
+    }
+  }, [everGave, queryClient, user.id, user.journey])
 
   const notices = (
     <>
@@ -126,12 +141,15 @@ function RouteComponent() {
     )
   }
 
+  const searchYear = (year: Year) => (year === data.defaultYear ? undefined : year)
   const pick = (next: Year) => {
     setPicked(null)
-    void navigate({
-      resetScroll: false,
-      search: { year: next === data.defaultYear ? undefined : next },
-    })
+    void navigate({ resetScroll: false, search: { year: searchYear(next) } })
+  }
+  const readYears = () => {
+    for (const year of pickerYears(data)) {
+      readYear(searchYear(year))
+    }
   }
 
   const { hero } = data
@@ -155,7 +173,7 @@ function RouteComponent() {
           {greeting(today.getHours())}
           {(user.firstName ?? '') === '' ? '' : `, ${user.firstName}`}
         </h1>
-        <div className="ov-tools" ref={picker}>
+        <div className="ov-tools" onFocus={readYears} onPointerDown={readYears} ref={picker}>
           <YearPicker
             id="ov-year"
             label="Year"

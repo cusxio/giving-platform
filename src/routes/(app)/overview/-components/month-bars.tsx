@@ -60,7 +60,7 @@ export function MonthBars(props: MonthBarsProps) {
     <>
       <fieldset
         aria-label={barsLabel(year, hasLastYear)}
-        className={cx('bars ov-bars', scrubbing && 'scrubbing')}
+        className="ov-scrub"
         onPointerCancel={end}
         onPointerDown={(event) => {
           scrub.current = { id: event.pointerId, on: false, x0: event.clientX }
@@ -90,40 +90,42 @@ export function MonthBars(props: MonthBarsProps) {
         onPointerUp={end}
         ref={group}
       >
-        {months.map((bar) => (
-          <button
-            aria-label={`${MONTHS[bar.month] ?? ''} ${year}`}
-            aria-pressed={bar === picked}
-            data-act="ov-month"
-            data-v={bar.month}
-            disabled={bar.total === 0}
-            key={bar.month}
-            onClick={() => {
-              if (performance.now() - scrubEnded.current < SCRUB_CLICK_MS) {
-                return
-              }
-              onMonth(bar === picked ? null : bar.month)
-            }}
-            type="button"
-          >
-            <span className="stack-col">
-              {bar.prior !== null && (
-                <i
-                  className="tick"
-                  style={{ bottom: `${((bar.prior / peak) * 100).toFixed(1)}%` }}
-                />
-              )}
-              {bar.funds.map((fund) => (
-                <i
-                  className={inkOf(fund.fundName)}
-                  key={fund.fundName}
-                  style={{ height: `${((fund.amount / peak) * 100).toFixed(2)}%` }}
-                />
-              ))}
-            </span>
-            <small>{MONTHS[bar.month]?.[0]}</small>
-          </button>
-        ))}
+        <div className={cx('bars ov-bars', scrubbing && 'scrubbing')}>
+          {months.map((bar) => (
+            <button
+              aria-label={`${MONTHS[bar.month] ?? ''} ${year}`}
+              aria-pressed={bar === picked}
+              data-act="ov-month"
+              data-v={bar.month}
+              disabled={bar.total === 0}
+              key={bar.month}
+              onClick={() => {
+                if (performance.now() - scrubEnded.current < SCRUB_CLICK_MS) {
+                  return
+                }
+                onMonth(bar === picked ? null : bar.month)
+              }}
+              type="button"
+            >
+              <span className="stack-col">
+                {bar.prior !== null && (
+                  <i
+                    className="tick"
+                    style={{ bottom: `${((bar.prior / peak) * 100).toFixed(1)}%` }}
+                  />
+                )}
+                {bar.funds.map((fund) => (
+                  <i
+                    className={inkOf(fund.fundName)}
+                    key={fund.fundName}
+                    style={{ height: `${((fund.amount / peak) * 100).toFixed(2)}%` }}
+                  />
+                ))}
+              </span>
+              <small>{MONTHS[bar.month]?.[0]}</small>
+            </button>
+          ))}
+        </div>
       </fieldset>
       <div aria-live="polite" className="legend">
         {picked ? (
