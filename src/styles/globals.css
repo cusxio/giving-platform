@@ -51,16 +51,16 @@
   /* Taps fire at once and a quick second tap never zooms (MN-09). */
   button,
   a,
-  select,
   label,
-  [role='button'] {
+  [role='button'],
+  [role='option'] {
     touch-action: manipulation;
   }
 
   /* A long press on a control, link or not, selects nothing and opens no link preview (MN-07). */
   button,
-  select,
   [role='button'],
+  [role='option'],
   [role='switch'],
   .lr,
   .srow,

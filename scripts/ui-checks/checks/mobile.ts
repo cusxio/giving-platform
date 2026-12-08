@@ -22,7 +22,11 @@ export const checks: Check[] = [
         sizes.push(
           ...(await t.page.evaluate(
             (r) =>
-              [...document.querySelectorAll('input:not([type=radio]), select, textarea')].map(
+              [
+                ...document.querySelectorAll(
+                  'input:not([type=radio], [aria-hidden=true]), select, textarea, .pick',
+                ),
+              ].map(
                 (el) =>
                   `${r}:${el.id === '' ? (el.getAttribute('name') ?? el.getAttribute('type')) : el.id}=${getComputedStyle(el).fontSize}`,
               ),
@@ -91,7 +95,7 @@ export const checks: Check[] = [
         ['give', '.lr'],
         ['gifts', '.g-row'],
         ['gifts', '.filter button:not([aria-pressed="true"])'],
-        ['gifts', '.pick select'],
+        ['gifts', '.pick'],
         ['overview', '.eye'],
         ['overview', '.seg button:not([aria-pressed="true"])'],
         ['you', 'a.srow, button.srow'],

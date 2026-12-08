@@ -157,7 +157,8 @@ export const checks: Check[] = [
     keys: [K('B08')],
     async run(report) {
       const t = await openAs('worst', 'overview', PHONE)
-      await t.page.selectOption('#ov-year', 'all')
+      await t.page.click('#ov-year')
+      await t.page.getByRole('option', { name: 'All years' }).click()
       await t.page.waitForTimeout(200)
       const r = await t.page.evaluate(() => {
         const totals = [...document.querySelectorAll('.yrs .row b')]

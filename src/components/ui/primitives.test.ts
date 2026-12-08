@@ -123,21 +123,24 @@ describe('the filter chips', () => {
 })
 
 describe('the year picker', () => {
-  it('is a labelled native select on the chosen year', () => {
+  it('is a combobox named by its label that shows the chosen option', () => {
     expect.hasAssertions()
     const markup = html(
       createElement(YearPicker, {
         label: 'Year',
         onChange: noop,
         options: [
-          { label: '2026', value: '2026' },
+          { label: 'All years', value: 'all' },
           { label: '2025', value: '2025' },
         ],
-        value: '2025',
+        value: 'all',
       }),
     )
-    expect(markup).toContain('<span class="sr-only">Year</span><select>')
-    expect(markup).toContain('<option value="2025" selected="">2025</option>')
+    const trigger = markup.slice(0, markup.indexOf('>') + 1)
+    expect(trigger).toMatch(/^<button /u)
+    expect(trigger).toContain('role="combobox"')
+    expect(trigger).toContain('aria-label="Year"')
+    expect(markup).toContain('<span>All years</span>')
   })
 })
 

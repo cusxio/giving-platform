@@ -1,9 +1,10 @@
+import { Select } from '@base-ui/react/select'
 import { useState } from 'react'
 
-import { ChevronDownIcon } from '#/components/icons'
+import { CheckIcon, ChevronDownIcon } from '#/components/icons'
 
 interface YearPickerProps<T extends string> {
-  /** The select's id, for a label elsewhere or the browser checks. */
+  /** The trigger's id, for the browser checks. */
   id?: string
   label: string
   onChange: (value: T) => void
@@ -12,8 +13,9 @@ interface YearPickerProps<T extends string> {
 }
 
 /**
- * A native select dressed as a pill, so a phone shows its own wheel. It shows the picked year at
- * once, while the page behind it still loads, and follows `value` whenever that changes.
+ * A pill that opens a menu of years, the picked one ticked. Opened by a mouse, the menu lays the
+ * picked year over the pill; opened by a touch, it drops below. It shows the picked year at once,
+ * while the page behind it still loads, and follows `value` whenever that changes.
  */
 export function YearPicker<T extends string>(props: YearPickerProps<T>) {
   const { id, label, onChange, options, value } = props
@@ -24,26 +26,36 @@ export function YearPicker<T extends string>(props: YearPickerProps<T>) {
     setShown(value)
   }
   return (
-    <label className="pick">
-      <span className="sr-only">{label}</span>
-      <select
-        id={id}
-        onChange={(event) => {
-          const picked = options.find((option) => option.value === event.target.value)
-          if (picked) {
-            setShown(picked.value)
-            onChange(picked.value)
-          }
-        }}
-        value={shown}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDownIcon size={14} />
-    </label>
+    <Select.Root
+      items={options}
+      onValueChange={(picked) => {
+        if (picked !== null) {
+          setShown(picked)
+          onChange(picked)
+        }
+      }}
+      value={shown}
+    >
+      <Select.Trigger aria-label={label} className="pick" id={id}>
+        <Select.Value />
+        <ChevronDownIcon size={14} />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner align="start" className="pick-at" sideOffset={6}>
+          <Select.Popup className="pick-menu">
+            <Select.List className="pick-list">
+              {options.map((option) => (
+                <Select.Item className="pick-row" key={option.value} value={option.value}>
+                  <Select.ItemIndicator className="pick-tick">
+                    <CheckIcon size={16} />
+                  </Select.ItemIndicator>
+                  <Select.ItemText>{option.label}</Select.ItemText>
+                </Select.Item>
+              ))}
+            </Select.List>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   )
 }

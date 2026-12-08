@@ -161,7 +161,7 @@ export const checks: Check[] = [
       const link = await hoverChanges(t.page, 'a.linkish')
       const pick = await hoverChanges(t.page, '.pick')
       const cursor = await t.page.evaluate(() => {
-        const s = document.querySelector('.pick select')
+        const s = document.querySelector('.pick')
         return s ? getComputedStyle(s).cursor : 'missing'
       })
       await open('gifts')

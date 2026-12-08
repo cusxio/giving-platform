@@ -435,45 +435,142 @@
     }
   }
 
-  /* A native select dressed as a pill. */
+  /* The year picker: a pill that opens a menu of years. */
   .pick {
-    position: relative;
     display: inline-flex;
     align-items: center;
+    gap: 14px;
+    height: 44px;
+    padding: 0 12px 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-edge);
+    color: var(--color-fg);
+    font: inherit;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out);
 
-    & select {
-      appearance: none;
-      height: 44px;
-      padding: 0 40px 0 16px;
-      border: 0;
-      border-radius: 999px;
-      background-color: var(--color-surface);
-      box-shadow: var(--shadow-edge);
-      color: var(--color-fg);
-      font: inherit;
-      font-weight: 500;
-      cursor: pointer;
-      transition:
-        transform 120ms var(--ease-out),
-        color 160ms,
-        background-color 160ms;
-
-      &:active {
-        transform: scale(0.97);
-      }
+    /* A mouse opens the menu on press, over the pill, so only a touch sees the pill press in. */
+    &:active:not([data-popup-open]) {
+      transform: scale(0.97);
     }
 
     & svg {
-      position: absolute;
-      right: 12px;
+      flex: none;
       color: var(--color-fg-secondary);
-      pointer-events: none;
+      transition: color 160ms;
+    }
+
+    &[data-popup-open] svg {
+      color: var(--color-fg);
     }
 
     @media (hover: hover) and (pointer: fine) {
       &:hover svg {
         color: var(--color-fg);
       }
+    }
+  }
+
+  .pick-at {
+    z-index: 50;
+    outline: none;
+  }
+
+  /* The menu grows from the pill: in 180ms, out 120ms. */
+  .pick-menu {
+    min-width: var(--anchor-width);
+    max-height: var(--available-height);
+    border-radius: var(--radius-card);
+    background-color: var(--color-sheet);
+    box-shadow: var(--shadow-edge), var(--shadow-float);
+    outline: none;
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    &[data-ending-style] {
+      transition-duration: 120ms;
+    }
+
+    /* Laid over the pill, its text sits 24px further in than the pill's, so it starts 24px to the
+       left and is 24px wider to cover the pill. */
+    &[data-side='none'] {
+      min-width: calc(var(--anchor-width) + 24px);
+    }
+  }
+
+  .pick-list {
+    max-height: inherit;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: inherit;
+    scroll-padding-block: 6px;
+  }
+
+  .pick-row {
+    display: grid;
+    grid-template-columns: 16px auto;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px 0 10px;
+    border-radius: calc(var(--radius-card) - 6px);
+    color: var(--color-fg);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+
+    & > :last-child {
+      grid-column: 2;
+    }
+
+    /* Keys light a row on any screen, a mouse only where it can hover, a finger while it presses. */
+    &[data-highlighted]:focus-visible {
+      background-color: var(--color-well);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &[data-highlighted] {
+        background-color: var(--color-well);
+      }
+    }
+
+    /* On a touch screen a row is a full finger tall and reads at 17px. */
+    @media (pointer: coarse) {
+      height: 44px;
+      font-size: var(--text-title);
+
+      &:active {
+        background-color: var(--color-well);
+      }
+    }
+  }
+
+  .pick-tick {
+    display: grid;
+    color: var(--color-fg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pick-menu {
+      transition: opacity 160ms ease !important;
+    }
+    .pick-menu[data-starting-style],
+    .pick-menu[data-ending-style] {
+      transform: none;
     }
   }
 
@@ -650,7 +747,7 @@
   /* A typed field reads at 17px on a touch screen, so iOS never zooms on focus (MN-01). */
   @media (pointer: coarse) {
     .field input,
-    .pick select {
+    .pick {
       font-size: var(--text-title);
     }
   }
