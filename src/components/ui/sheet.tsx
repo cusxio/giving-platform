@@ -86,23 +86,26 @@ export function Sheet(props: SheetProps) {
         onOpenChangeComplete={onOpenChangeComplete}
         open={shown}
       >
-        <Drawer.Portal container={layer()}>
-          <Drawer.Backdrop className="scrim" ref={scrim} />
-          <Drawer.Viewport className="sheet-frame">
-            <Drawer.Popup
-              aria-label={label}
-              className="sheet"
-              data-base-ui-swipe-ignore={draggable ? undefined : ''}
-              finalFocus={finalFocus}
-              initialFocus={initialFocus}
-              onKeyDown={wrapTab}
-              ref={popup}
-            >
-              <span aria-hidden className="grab" />
-              {children}
-            </Drawer.Popup>
-          </Drawer.Viewport>
-        </Drawer.Portal>
+        {/* A field near the foot stays above a phone's keyboard. */}
+        <Drawer.VirtualKeyboardProvider>
+          <Drawer.Portal container={layer()}>
+            <Drawer.Backdrop className="scrim" ref={scrim} />
+            <Drawer.Viewport className="sheet-frame">
+              <Drawer.Popup
+                aria-label={label}
+                className="sheet"
+                data-base-ui-swipe-ignore={draggable ? undefined : ''}
+                finalFocus={finalFocus}
+                initialFocus={initialFocus}
+                onKeyDown={wrapTab}
+                ref={popup}
+              >
+                <span aria-hidden className="grab" />
+                {children}
+              </Drawer.Popup>
+            </Drawer.Viewport>
+          </Drawer.Portal>
+        </Drawer.VirtualKeyboardProvider>
       </Drawer.Root>
     </LockedContext>
   )
