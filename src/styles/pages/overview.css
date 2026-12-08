@@ -518,6 +518,13 @@
       left: 0;
       right: 0;
     }
+
+    /* Two legend rows are always kept, so the view switch and most month picks move nothing below. */
+    .hero .legend {
+      /* 16px above, two 22px rows of marks, and the 16px gap between them. */
+      min-height: 76px;
+      align-content: flex-start;
+    }
   }
 
   @media (width >= 40rem) {
