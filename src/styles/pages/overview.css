@@ -1,0 +1,689 @@
+/*
+ * Overview, under the prototype's class names, which the browser checks select by. The recent
+ * gift rows are scoped to `.g-list.compact` so they stay apart from the Gifts page's rows.
+ */
+@layer components {
+  .ov-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 4px 20px;
+  }
+
+  .ov-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 20px;
+    padding: 16px;
+
+    & p {
+      flex: 1 1 240px;
+      min-width: 0;
+      text-wrap: pretty;
+    }
+
+    & .live {
+      color: var(--color-fg-secondary);
+    }
+
+    &.quiet {
+      color: var(--color-fg-secondary);
+    }
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 4px;
+  }
+
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+
+    & > div:first-child {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  }
+
+  .amount {
+    font-size: var(--text-amount);
+    line-height: var(--text-amount--line-height);
+    font-weight: var(--text-amount--font-weight);
+    letter-spacing: var(--text-amount--letter-spacing);
+
+    & small {
+      margin-right: 6px;
+      color: var(--color-fg-secondary);
+      font-size: var(--text-figure);
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 16px 4px 0;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-small);
+
+    & span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & i {
+      width: 16px;
+      border-top: 2px solid var(--color-fg);
+    }
+
+    & i.d {
+      border-top: 2px dashed var(--color-fg-faint);
+    }
+
+    & b {
+      color: var(--color-fg);
+      font-weight: 500;
+    }
+  }
+
+  /* The months' group: a fieldset, which would otherwise keep its content's minimum width. */
+  .ov-scrub {
+    min-inline-size: 0;
+  }
+
+  /* Twelve months, each a button that fills its column, so no tap lands in a gap (MN-11). */
+  .bars {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0;
+    height: 200px;
+    padding-top: 20px;
+    /* A finger dragged sideways reads the months; it never scrolls the page sideways. */
+    touch-action: pan-y;
+
+    & button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      padding: 8px 2px 4px;
+      border: 0;
+      border-radius: var(--radius-item);
+      background: none;
+      color: var(--color-fg-label);
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
+      transition: background-color 160ms;
+
+      &[aria-pressed='true'] {
+        background-color: var(--color-surface);
+        color: var(--color-fg);
+      }
+
+      &:active:not(:disabled) {
+        background-color: var(--color-well);
+      }
+
+      &:disabled {
+        cursor: default;
+        background: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover:not(:disabled, [aria-pressed='true']) {
+          background-color: var(--color-hover);
+        }
+      }
+    }
+
+    /* A scrub lights each month at once, as a tap does (E2, V2). */
+    &.scrubbing button {
+      transition: none;
+    }
+  }
+
+  .stack-col {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column-reverse;
+    gap: 2px;
+    width: 100%;
+    max-width: 40px;
+
+    & i {
+      display: block;
+      flex: none;
+    }
+
+    & .tick {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background-color: var(--color-fg);
+      box-shadow: 0 0 0 1px var(--color-page);
+    }
+  }
+
+  /* The running total takes the bars' room, so the page below does not move when the view changes. */
+  .chart {
+    position: relative;
+    height: 154px;
+    margin: 8px -16px 0;
+    touch-action: pan-y;
+
+    & .y {
+      position: absolute;
+      left: 20px;
+      color: var(--color-fg-label);
+      font-size: var(--text-label);
+      transform: translateY(-120%);
+      pointer-events: none;
+    }
+
+    & .ts-chart:focus:not(:focus-visible) {
+      outline: none;
+    }
+
+    & svg {
+      overflow: visible;
+    }
+  }
+
+  .ov-tip {
+    display: grid;
+    gap: 4px;
+    padding: 8px 12px;
+    border-radius: var(--radius-well);
+    background-color: var(--color-raised);
+    box-shadow: var(--shadow-edge);
+    color: var(--color-fg-secondary);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    white-space: nowrap;
+    pointer-events: none;
+
+    & b {
+      color: var(--color-fg);
+      font-weight: 500;
+    }
+
+    & span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & em {
+      margin-left: auto;
+      padding-left: 12px;
+      color: var(--color-fg);
+      font-style: normal;
+    }
+
+    & i {
+      width: 12px;
+      border-top: 2px solid var(--color-fg);
+    }
+
+    & i.d {
+      border-top: 2px dashed var(--color-fg-faint);
+    }
+  }
+
+  .months {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 4px 0;
+    color: var(--color-fg-label);
+    font-size: var(--text-label);
+  }
+
+  .ov-gave {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding: 16px 4px 0;
+    color: var(--color-fg-secondary);
+  }
+
+  .marks {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(12, 1fr);
+
+    & span {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      color: var(--color-fg-label);
+      font-size: var(--text-label);
+    }
+
+    & i {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1.5px var(--color-fg-faint);
+    }
+
+    & i.on {
+      background-color: var(--color-fg);
+      box-shadow: none;
+    }
+  }
+
+  .yrs {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    padding: 16px 4px 0;
+
+    & .row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-item);
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      transition: background-color 160ms var(--ease-out);
+
+      &:active {
+        background-color: var(--color-well);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: var(--color-hover);
+        }
+      }
+    }
+
+    & .row b {
+      font-weight: 500;
+      text-align: right;
+      white-space: nowrap;
+    }
+  }
+
+  .track.split {
+    display: flex;
+    gap: 2px;
+
+    & i {
+      flex: none;
+      min-width: 2px;
+      border-radius: 0;
+    }
+  }
+
+  .ov-again {
+    padding-top: 24px;
+  }
+
+  /* The again row: what the last gift was made of, and a way back to Give with it filled in. */
+  .lr {
+    & > .grow {
+      display: flex;
+      flex: 1 1 200px;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    & .lbl {
+      color: var(--color-fg-label);
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
+      font-weight: var(--text-label--font-weight);
+      letter-spacing: var(--text-label--letter-spacing);
+      text-transform: uppercase;
+    }
+  }
+
+  .lr-amt {
+    margin-left: auto;
+    font-size: var(--text-title);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .lr-ic {
+    display: grid;
+    flex: none;
+    color: var(--color-fg-secondary);
+  }
+
+  .bd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+
+    & span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+  }
+
+  .ov-grid {
+    display: grid;
+    gap: 0 48px;
+    margin-top: 16px;
+  }
+
+  .rank {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 4px 4px 0;
+
+    & .row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    & small {
+      display: inline-block;
+      width: 40px;
+      color: var(--color-fg-label);
+      font-size: var(--text-small);
+      text-align: right;
+    }
+  }
+
+  .ov-print {
+    padding: 20px 4px 0;
+  }
+
+  .verse {
+    margin: 0;
+    padding: 48px 16px 8px;
+    color: var(--color-fg-secondary);
+    text-align: center;
+    text-wrap: balance;
+
+    & blockquote {
+      margin: 0;
+    }
+
+    & figcaption {
+      padding-top: 8px;
+      color: var(--color-fg-label);
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+    }
+  }
+
+  /* The summary sheet's lines: each fund, the total, and each gift. */
+  .ov-lines {
+    padding: 4px 16px;
+
+    & .line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    & .line .grow {
+      flex: 1;
+      min-width: 0;
+      color: var(--color-fg-secondary);
+    }
+
+    & .line.total {
+      border-top: 0.5px solid var(--color-hairline-strong);
+
+      & .grow {
+        color: var(--color-fg);
+        font-weight: 500;
+      }
+
+      & b {
+        font-size: var(--text-title);
+        font-weight: 500;
+      }
+    }
+
+    &.sum-list .line + .line {
+      border-top: 0.5px solid var(--color-hairline);
+    }
+
+    & .sum-date {
+      flex: none;
+      width: 56px;
+      color: var(--color-fg-label);
+    }
+  }
+
+  .sheet .lbl {
+    color: var(--color-fg-label);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: var(--text-label--font-weight);
+    letter-spacing: var(--text-label--letter-spacing);
+    text-transform: uppercase;
+  }
+
+  /* A gift in the recent list: dots, names, and the amount with its status under it. */
+  .g-list.compact {
+    & > :first-child {
+      border-radius: var(--radius-card) var(--radius-card) 0 0;
+    }
+
+    & > :last-child {
+      border-radius: 0 0 var(--radius-card) var(--radius-card);
+    }
+
+    & > :only-child {
+      border-radius: var(--radius-card);
+    }
+
+    & .g-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'what amt' 'what st';
+      align-items: center;
+      column-gap: 12px;
+      width: 100%;
+      min-height: 60px;
+      padding: 8px 16px;
+      color: inherit;
+      text-decoration: none;
+      transition: background-color 160ms var(--ease-out);
+
+      &:active {
+        background-color: var(--color-well);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: var(--color-hover);
+        }
+      }
+    }
+
+    & .g-what {
+      display: flex;
+      grid-area: what;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+
+      & .dots {
+        width: 20px;
+        flex: none;
+      }
+
+      & b {
+        display: -webkit-box;
+        overflow: hidden;
+        font-weight: 500;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+
+      & small {
+        display: block;
+        color: var(--color-fg-label);
+        font-size: var(--text-small);
+        line-height: var(--text-small--line-height);
+      }
+    }
+
+    & .g-amt {
+      grid-area: amt;
+      font-weight: 500;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    & .g-st {
+      grid-area: st;
+      text-align: right;
+
+      &:empty {
+        display: none;
+      }
+    }
+
+    & .g-date {
+      display: none;
+    }
+
+    & .confirming .g-amt {
+      color: var(--color-fg-secondary);
+    }
+
+    & :is(.missed, .refunded) .g-amt {
+      color: var(--color-fg-label);
+      text-decoration: line-through;
+    }
+  }
+
+  @media (width < 40rem) {
+    /* Twelve bars on a phone touch, so a tick that overhung its bar would join the next one. */
+    .stack-col .tick {
+      left: 0;
+      right: 0;
+    }
+  }
+
+  @media (width >= 40rem) {
+    .bars {
+      gap: 4px;
+
+      & button {
+        max-width: 72px;
+        padding-inline: 0;
+        justify-self: center;
+      }
+    }
+
+    .stack-col .tick {
+      left: -4px;
+      right: -4px;
+    }
+  }
+
+  @media (width >= 56.25rem) {
+    .bars {
+      height: 240px;
+    }
+
+    .chart {
+      height: 194px;
+      margin: 8px 0 0;
+
+      & .y {
+        left: 4px;
+      }
+    }
+
+    .ov-gave .marks {
+      flex: 0 1 400px;
+    }
+
+    .ov-grid {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .g-list.compact {
+      & .g-row {
+        grid-template-columns: 64px minmax(0, 1fr) auto;
+        grid-template-areas: 'date what amt' 'date what st';
+        min-height: 52px;
+      }
+
+      & .g-date {
+        display: block;
+        grid-area: date;
+        color: var(--color-fg-secondary);
+      }
+
+      & .g-what small {
+        display: none;
+      }
+    }
+  }
+}
+
+/* The summary sheet prints alone. */
+@media print {
+  #shell,
+  #main,
+  .scrim,
+  .grab,
+  .sheet .xbtn,
+  .sheet [data-act='print'] {
+    display: none !important;
+  }
+
+  .sheet {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

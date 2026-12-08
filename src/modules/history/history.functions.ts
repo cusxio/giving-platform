@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 
 import { wireInput } from '#/core/wire'
 
-import type { TransactionInput, YearInput } from './history.server'
+import type { OverviewInput, TransactionInput, YearInput } from './history.server'
 import {
   getAvailableYearsAction,
   getGiftsAction,
@@ -12,7 +12,7 @@ import {
 } from './history.server'
 
 export const getOverview = createServerFn()
-  .validator(wireInput<YearInput>())
+  .validator(wireInput<OverviewInput>())
   .handler((ctx) => getOverviewAction(ctx))
 
 export const getAvailableYears = createServerFn()

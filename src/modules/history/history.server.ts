@@ -24,22 +24,67 @@ import {
   transactionItemsOf,
 } from './history.repository.server'
 import type { OverviewYear } from './overview'
-import { giftScopeFor, repeatable, scopeFor, summarizeOverview } from './overview'
+import {
+  defaultYear,
+  giftScopeFor,
+  klYear,
+  repeatable,
+  scopeFor,
+  summarizeOverview,
+} from './overview'
 
+/**
+ * The overview of `year`, or, with no year, of the year the page opens on. Without a year it reads
+ * this year and last year's recent gifts at once, so the January rule costs no second round trip.
+ */
 export async function loadOverview(
   deps: Pick<Deps, 'db'>,
-  input: { readonly donor: Donor; readonly now: Date; readonly year: OverviewYear },
+  input: { readonly donor: Donor; readonly now: Date; readonly year: OverviewYear | undefined },
 ) {
-  const { donor, year } = input
-  const read = await deps.db.batch([
-    successGiftItems(giftScopeFor(donor, year)),
-    recentTransactions(scopeFor(donor, year)),
+  const { donor, now: at } = input
+  const shared = [
     newestGiftItems(donor, TRANSACTION_STATUSES),
     newestGiftItems(donor, [COUNTED_STATUS]),
     unexpiredSavedCards(donor.id),
+    successYears(donor),
+  ] as const
+
+  if (input.year !== undefined) {
+    const { year } = input
+    const read = await deps.db.batch([
+      successGiftItems(giftScopeFor(donor, year)),
+      recentTransactions(scopeFor(donor, year)),
+      ...shared,
+    ])
+    return read.map(([giftItems, recent, newestAny, newestSuccess, cards, years]) =>
+      summarizeOverview(
+        year,
+        { cards, giftItems, newestAny, newestSuccess, recent, successYears: years },
+        at,
+      ),
+    )
+  }
+
+  const thisYear = klYear(at)
+  const read = await deps.db.batch([
+    successGiftItems({
+      ...scopeFor(donor, thisYear),
+      start: giftScopeFor(donor, thisYear - 1).start,
+    }),
+    recentTransactions(scopeFor(donor, thisYear)),
+    recentTransactions(scopeFor(donor, thisYear - 1)),
+    ...shared,
   ])
-  return read.map(([giftItems, recent, newestAny, newestSuccess, cards]) =>
-    summarizeOverview(year, { cards, giftItems, newestAny, newestSuccess, recent }, input.now),
+  return read.map(
+    ([giftItems, recentNow, recentBefore, newestAny, newestSuccess, cards, years]) => {
+      const year = defaultYear(years, thisYear)
+      const recent = year === thisYear ? recentNow : recentBefore
+      return summarizeOverview(
+        year,
+        { cards, giftItems, newestAny, newestSuccess, recent, successYears: years },
+        at,
+      )
+    },
   )
 }
 
@@ -84,10 +129,16 @@ const yearInput = parseWith(
 /** A Kuala Lumpur calendar year, or `all`. */
 export type YearInput = Parsed<typeof yearInput>
 
+const overviewInput = parseWith(
+  Compile(Type.Object({ year: Type.Optional(Type.Union([Type.Literal('all'), Type.Integer()])) })),
+)
+/** A Kuala Lumpur calendar year, `all`, or none for the year the overview opens on. */
+export type OverviewInput = Parsed<typeof overviewInput>
+
 export const getOverviewAction = defineRead({
   auth: requireUser,
   event: 'history.overview',
-  input: yearInput,
+  input: overviewInput,
   run: ({ deps, user }, { year }) =>
     loadOverview(deps, { donor: { id: user.id, journey: user.journey }, now: now(), year }),
   wire: {},
