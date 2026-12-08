@@ -27,7 +27,9 @@ export const Route = createRootRouteWithContext<{
     meta: [
       // oxlint-disable-next-line unicorn/text-encoding-identifier-case
       { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { name: 'theme-color', content: '#000000' },
+      { name: 'color-scheme', content: 'dark' },
       { title: config.entity },
     ],
   }),
@@ -62,8 +64,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body className="relative flex min-h-full flex-col bg-page font-sans text-body text-fg antialiased">
+      <body className="relative flex min-h-full flex-col">
         {children}
+        {/* Sheets open here, outside the shell, so the shell can go inert under one. */}
+        <div id="layer" />
         {import.meta.env.MODE === 'development' && (
           <TanStackDevtools
             config={{ position: 'bottom-left', triggerHidden: true }}
