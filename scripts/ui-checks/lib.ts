@@ -153,15 +153,19 @@ export async function tab(opts: PageOptions): Promise<Tab> {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
 
-  await ctx.route(SERVER_FN, async (route) => {
-    if (!isStartContribution(route.request().url())) {
-      await route.fallback()
-      return
-    }
-    const response = await route.fetch()
-    await sleep(PAY_HOLD_MS)
-    await route.fulfill({ response })
-  })
+  // A check may close its tab while the call is held; then there is nothing left to answer.
+  await ctx.route(
+    (url) => isStartContribution(url.href),
+    async (route) => {
+      const response = await route.fetch().catch(() => null)
+      if (response === null) {
+        await route.abort().catch(() => {})
+        return
+      }
+      await sleep(PAY_HOLD_MS)
+      await route.fulfill({ response }).catch(() => {})
+    },
+  )
   await ctx.route(EGHL, (route) =>
     route.fulfill({ headers: { location: BASE + receiptPath(as) }, status: 302 }),
   )
