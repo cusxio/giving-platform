@@ -49,7 +49,7 @@ export const shareText = (part: number, of: number) => (isSmall(of) ? null : per
 export type Tone = 'down' | 'flat' | 'up'
 
 export const TONE_TEXT: Record<Tone, string> = {
-  down: 'text-missed',
+  down: 'text-error',
   flat: 'text-fg-label',
   up: 'text-went',
 }

@@ -9,7 +9,7 @@ export function GiftSizesPanel(props: { giftSizes: Analytics['giftSizes'] }) {
   const { giftSizes } = props
   return (
     <Card aria-labelledby="sizes-title" className="flex flex-col overflow-hidden">
-      <div className="flex flex-col gap-1.5 px-6 pt-5.5 pb-2.5">
+      <div className="flex flex-col gap-1.5 px-6 pt-6 pb-3">
         <h2 className="text-title" id="sizes-title">
           Gift sizes
         </h2>
@@ -32,9 +32,9 @@ export function GiftSizesPanel(props: { giftSizes: Analytics['giftSizes'] }) {
           </thead>
           <tbody>
             {giftSizes.map((size) => (
-              <tr className="border-t border-hairline text-right" key={size.band}>
+              <tr className="text-right rule-t" key={size.band}>
                 <th
-                  className="px-4 py-3 text-left font-normal whitespace-nowrap text-fg-chip"
+                  className="px-4 py-3 text-left font-normal whitespace-nowrap text-fg"
                   scope="row"
                 >
                   {BAND_LABELS[size.band]}
@@ -50,7 +50,7 @@ export function GiftSizesPanel(props: { giftSizes: Analytics['giftSizes'] }) {
                 <td
                   className={cx(
                     'px-4 py-3 whitespace-nowrap',
-                    isSmall(size.priorGifts) ? 'text-fg-label' : 'text-fg-chip',
+                    isSmall(size.priorGifts) ? 'text-fg-label' : 'text-fg',
                   )}
                 >
                   {groupCount(size.priorGifts)}

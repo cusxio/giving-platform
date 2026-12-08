@@ -7,11 +7,11 @@ import { LOW_PAID_SHARE, attemptsOf, methodName } from './period-readouts'
 
 const OUTCOMES = [
   { color: 'var(--color-went)', key: 'succeeded', name: 'Paid' },
-  { color: 'var(--color-missed)', key: 'failed', name: 'Didn’t go through' },
+  { color: 'var(--color-error)', key: 'failed', name: 'Didn’t go through' },
   { color: 'var(--color-fg-faint)', key: 'cancelled', name: 'Not completed' },
   { color: 'var(--color-fg-secondary)', key: 'refunded', name: 'Refunded' },
-  { color: 'var(--color-confirming)', key: 'held', name: 'Held' },
-  { color: 'var(--color-confirming)', key: 'pending', name: 'Processing' },
+  { color: 'var(--color-fg-secondary)', key: 'held', name: 'Held' },
+  { color: 'var(--color-fg-secondary)', key: 'pending', name: 'Processing' },
 ] as const
 
 export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
@@ -23,7 +23,7 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
 
   return (
     <Card aria-labelledby="payments-title" className="flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 pt-5.5 pb-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 pt-6 pb-3">
         <h2 className="text-title" id="payments-title">
           Payments
         </h2>
@@ -38,7 +38,7 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
       ) : (
         <>
           <div className="overflow-x-auto px-2">
-            <table className="w-full min-w-140 border-collapse tabular-nums">
+            <table className="w-full border-collapse tabular-nums sm:min-w-140">
               <thead>
                 <tr className="text-right">
                   <th className={cx(TH, 'text-left')} scope="col">
@@ -57,15 +57,15 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
                   const few = isSmall(row.attempts)
                   const low = !few && row.succeeded / row.attempts < LOW_PAID_SHARE
                   return (
-                    <tr className="border-t border-hairline text-right" key={row.method ?? ''}>
-                      <th className="px-4 py-3 text-left font-normal text-fg-chip" scope="row">
+                    <tr className="text-right rule-t" key={row.method ?? ''}>
+                      <th className="px-4 py-3 text-left font-normal text-fg" scope="row">
                         {methodName(row.method)}
                       </th>
-                      <td className="px-4 py-3 text-fg-chip">{count.format(row.attempts)}</td>
+                      <td className="px-4 py-3 text-fg">{count.format(row.attempts)}</td>
                       <td
                         className={cx(
                           'px-4 py-3 font-medium whitespace-nowrap',
-                          low ? 'text-missed' : 'text-fg',
+                          low ? 'text-error' : 'text-fg',
                         )}
                       >
                         {few
@@ -80,13 +80,10 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
           </div>
           <ul
             aria-label="What happened to each attempt"
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2 border-t border-hairline px-6 pt-3.5 pb-3"
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2 px-6 pt-4 pb-3 rule-t"
           >
             {OUTCOMES.map((outcome) => (
-              <li
-                className="flex flex-col gap-1 rounded-[14px] bg-well px-3 py-2.5"
-                key={outcome.key}
-              >
+              <li className="flex flex-col gap-1 rounded-item bg-well px-3 py-3" key={outcome.key}>
                 <span className="flex items-center gap-2 text-label font-medium whitespace-nowrap text-fg-label uppercase">
                   <Dot color={outcome.color} />
                   {outcome.name}
@@ -99,7 +96,7 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
           </ul>
         </>
       )}
-      <p className="px-6 pt-1 pb-4.5 text-small text-pretty text-fg-label">
+      <p className="px-6 pt-1 pb-5 text-small text-pretty text-fg-label">
         Not completed means the payment page closed or timed out unpaid. Refunded means eGHL took
         the payment and returned it before it was recorded. Held and processing payments count in no
         total until they are resolved.

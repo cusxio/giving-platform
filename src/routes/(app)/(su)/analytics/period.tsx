@@ -68,7 +68,7 @@ function RouteComponent() {
           {sentences.map(
             (sentence) =>
               sentence !== null && (
-                <p className="border-hairline py-4 text-pretty not-first:border-t" key={sentence}>
+                <p className="py-4 text-pretty not-first:rule-t" key={sentence}>
                   {sentence}
                 </p>
               ),

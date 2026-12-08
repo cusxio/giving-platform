@@ -81,7 +81,7 @@ export function DonorsPanel(props: {
   const { donors, gaveAgain } = props
   return (
     <Card aria-labelledby="donors-title" className="flex flex-col overflow-hidden">
-      <h2 className="px-6 pt-5.5 pb-2.5 text-title" id="donors-title">
+      <h2 className="px-6 pt-6 pb-3 text-title" id="donors-title">
         Donors
       </h2>
       <div className="px-2">
@@ -98,9 +98,9 @@ export function DonorsPanel(props: {
           </thead>
           {groupsOf(donors).map((group) => (
             <tbody key={group.name}>
-              <tr className="border-t border-hairline-strong">
+              <tr className="rule-t-strong">
                 <th
-                  className="px-4 pt-3.5 pb-1.5 text-left text-small font-medium text-fg-secondary"
+                  className="px-4 pt-4 pb-1.5 text-left text-small font-medium text-fg-secondary"
                   colSpan={2}
                   scope="colgroup"
                 >
@@ -108,11 +108,11 @@ export function DonorsPanel(props: {
                 </th>
               </tr>
               {group.rows.map((row) => (
-                <tr className="border-t border-hairline" key={row.name}>
-                  <th className="px-4 py-2.75 text-left font-normal text-fg-chip" scope="row">
+                <tr className="rule-t" key={row.name}>
+                  <th className="px-4 py-3 text-left font-normal max-sm:w-1/2" scope="row">
                     {row.name}
                   </th>
-                  <td className="px-4 py-2.75 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-right sm:whitespace-nowrap">
                     <span className={row.readout.small ? 'text-fg-label' : 'font-medium'}>
                       {row.readout.value}
                     </span>
@@ -128,7 +128,7 @@ export function DonorsPanel(props: {
           ))}
         </table>
       </div>
-      <div className="mx-4 mt-2 mb-4 flex flex-col gap-1.5 rounded-well bg-well px-4 py-3.5">
+      <div className="mx-4 mt-2 mb-4 flex flex-col gap-1.5 rounded-well bg-well px-4 py-4">
         <span className="font-medium">{gaveAgainText(gaveAgain.value, gaveAgain.prior)}</span>
         <span className="text-small text-pretty text-fg-secondary">
           {`Of everyone who gave from ${rangeText(donors.gaveAgain.window)}, the share who gave again in the 12 months after. The window ends on the period’s last day, so it covers the same people whatever period is picked.`}

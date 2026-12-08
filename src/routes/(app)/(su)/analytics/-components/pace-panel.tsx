@@ -86,10 +86,11 @@ function Plot(props: PlotProps) {
   const order = [...shown].sort(
     (a, b) => drawRank(a, picked, thisYear) - drawRank(b, picked, thisYear) || a - b,
   )
-  const label = 'pointer-events-none absolute text-[11px] whitespace-nowrap text-fg-label'
+  const label =
+    'pointer-events-none absolute text-label font-normal tracking-normal whitespace-nowrap text-fg-label'
 
   return (
-    <div className="flex flex-col gap-2 pt-3.5">
+    <div className="flex flex-col gap-2 pt-4">
       <div className="relative h-65">
         <svg
           aria-label={chartLabel(props, top)}
@@ -124,7 +125,7 @@ function Plot(props: PlotProps) {
             <path
               d={`M${xOf(lastWeek).toFixed(1)} 0 L${xOf(lastWeek).toFixed(1)} ${FLOOR.toString()}`}
               fill="none"
-              stroke="var(--color-grabber)"
+              stroke="var(--color-raised)"
               strokeDasharray="2 4"
               vectorEffect="non-scaling-stroke"
             />
@@ -186,12 +187,15 @@ function Plot(props: PlotProps) {
         {today && measure === 'running' && (
           <span
             aria-hidden
-            className="absolute size-2.5 -translate-1/2 rounded-full bg-fg shadow-[0_0_0_5px_rgb(242_242_242/0.14)]"
+            className="absolute size-2.5 -translate-1/2 rounded-full bg-fg shadow-[0_0_0_5px_rgb(245_245_247/0.14)]"
             style={{ left: todayX, top: percentOf(yOf(soFar, top), HEIGHT) }}
           />
         )}
       </div>
-      <div aria-hidden className="grid grid-cols-12 text-center text-[11px] text-fg-label">
+      <div
+        aria-hidden
+        className="grid grid-cols-12 text-center text-label font-normal tracking-normal text-fg-label"
+      >
         {MONTHS.map((month) => (
           <span key={month}>{month}</span>
         ))}
@@ -224,8 +228,7 @@ function chartLabel(props: PlotProps, top: number) {
   }`
 }
 
-const segment =
-  'flex h-11 press items-center rounded-full px-4 text-[14px] font-medium transition-colors duration-160'
+const segment = 'flex h-11 press items-center rounded-full px-4 text-small font-medium tint'
 
 export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
   const { everyYear, hidden } = props
@@ -250,7 +253,7 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
               : weeklyTakeaway(everyYear, shown, picked, hidden)}
           </p>
         </div>
-        <fieldset className="flex gap-0.5 rounded-full border border-hairline bg-surface p-1">
+        <fieldset className="flex gap-0.5 rounded-full bg-surface p-1 shadow-edge">
           <legend className="sr-only">Measure</legend>
           {MEASURES.map((option) => (
             <button
@@ -281,7 +284,7 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
       />
 
       {measure === 'running' && estimate !== null && (
-        <div className="flex flex-col gap-1.5 rounded-well bg-well px-4 py-3.5">
+        <div className="flex flex-col gap-1.5 rounded-well bg-well px-4 py-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <span>{`${money(estimate.soFar, hidden)} received in ${everyYear.year.toString()} so far`}</span>
             <span className="flex items-center gap-2 text-fg-secondary">
@@ -311,8 +314,8 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
               aria-label={`${year.toString()}, ${hidden ? 'amount hidden' : money(total, false)}${year === everyYear.year ? ' so far' : ''}`}
               aria-pressed={year === picked}
               className={cx(
-                'flex h-11 press items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors duration-160',
-                year === picked ? 'border-hairline-strong bg-raised' : 'border-hairline',
+                'tint flex h-11 press items-center gap-2 rounded-full px-4 text-small font-medium',
+                year === picked ? 'bg-raised edge-strong' : 'shadow-edge',
                 visible ? 'text-fg' : 'text-fg-label',
               )}
               key={year}
@@ -325,7 +328,7 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
                 aria-hidden
                 className="w-4 shrink-0 border-t-2"
                 style={{
-                  borderTopColor: visible ? look.color : 'var(--color-grabber)',
+                  borderTopColor: visible ? look.color : 'var(--color-raised)',
                   borderTopStyle: visible && look.dashed ? 'dashed' : 'solid',
                   opacity: visible ? look.opacity : 1,
                 }}
@@ -339,7 +342,7 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
         })}
       </fieldset>
 
-      <p className="-mx-6 border-t border-hairline px-6 pt-3.5 pb-4.5 text-small text-pretty text-fg-label">
+      <p className="-mx-6 px-6 pt-4 pb-5 text-small text-pretty text-fg-label rule-t">
         {paceFootnote(everyYear, measure, shown)}
       </p>
     </Card>

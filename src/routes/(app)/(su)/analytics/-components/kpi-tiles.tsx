@@ -22,7 +22,7 @@ function Arrow(props: { tone: Tone }) {
       aria-hidden
       className={cx(
         'flex size-5 shrink-0 items-center justify-center rounded-full',
-        props.tone === 'up' ? 'bg-went-tint text-went' : 'bg-missed-tint text-missed',
+        props.tone === 'up' ? 'bg-went-tint text-went' : 'bg-error/16 text-error',
       )}
     >
       <Icon size={12} strokeWidth={2} />
@@ -42,14 +42,9 @@ export function KpiTiles(props: { kpis: readonly Kpi[]; minWidth: 220 | 240 }) {
       )}
     >
       {props.kpis.map((kpi) => (
-        <div
-          className="flex flex-col gap-2.5 rounded-card border border-hairline bg-surface px-6 py-5.5"
-          key={kpi.label}
-        >
-          <dt className="text-[14px] text-fg-secondary">{kpi.label}</dt>
-          <dd className="text-[28px] leading-[1.1] font-medium tracking-[-0.03em] tabular-nums lg:text-[30px]">
-            {kpi.value}
-          </dd>
+        <div className="card flex flex-col gap-3 px-6 py-6" key={kpi.label}>
+          <dt className="text-small text-fg-secondary">{kpi.label}</dt>
+          <dd className="text-display tabular-nums">{kpi.value}</dd>
           <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-fg-label tabular-nums">
             {kpi.change && (
               <>

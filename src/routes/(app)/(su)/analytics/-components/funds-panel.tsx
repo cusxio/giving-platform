@@ -39,7 +39,7 @@ export function FundsPanel(props: FundsPanelProps) {
 
   return (
     <Card aria-labelledby="funds-title" className="flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4.5 pr-5 pb-2.5 pl-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-5 pr-5 pb-3 pl-6">
         <h2 className="text-title" id="funds-title">
           Funds
         </h2>
@@ -48,7 +48,7 @@ export function FundsPanel(props: FundsPanelProps) {
             <output className="text-small text-fg-label">{`Saved ${saved}`}</output>
           )}
           <button
-            className="flex h-11 press items-center gap-2 rounded-full border border-hairline-strong bg-well px-4.5 text-[14px] font-medium disabled:text-fg-label"
+            className="flex h-11 press items-center gap-2 rounded-full bg-well px-5 text-small font-medium edge-strong disabled:text-fg-label"
             disabled={funds.length === 0}
             onClick={() => {
               const name = fundsCsvName(period)
@@ -66,7 +66,7 @@ export function FundsPanel(props: FundsPanelProps) {
         <p className="px-6 py-8 text-center text-fg-secondary">No gifts in this period.</p>
       ) : (
         <div className="overflow-x-auto px-2 pb-1">
-          <table className="w-full min-w-190 border-collapse tabular-nums">
+          <table className="phone-stack w-full min-w-190 border-collapse tabular-nums">
             <thead>
               <tr className="text-right">
                 <th className={cx(TH, 'text-left')} scope="col">
@@ -97,39 +97,42 @@ export function FundsPanel(props: FundsPanelProps) {
                 const change = changeText(fund.amount, fund.prior)
                 const share = total > 0 ? fund.amount / total : 0
                 const few = isSmall(fund.gifts)
-                const dim = few ? 'text-fg-label' : 'text-fg-chip'
+                const dim = few ? 'text-fg-label' : 'text-fg'
                 return (
-                  <tr className="border-t border-hairline text-right" key={fund.fundName}>
-                    <th className="px-4 py-3.5 text-left font-medium" scope="row">
-                      <span className="flex items-center gap-2.5">
+                  <tr className="text-right rule-t" key={fund.fundName}>
+                    <th className="px-4 py-4 text-left font-medium" data-label="Fund" scope="row">
+                      <span className="flex items-center gap-3">
                         <Dot color={fundColor(fund.fundName)} />
                         {fund.fundName}
                       </span>
                     </th>
-                    <td className="px-4 py-3.5 font-medium whitespace-nowrap">
+                    <td className="px-4 py-4 font-medium whitespace-nowrap" data-label="Received">
                       {money(fund.amount, hidden)}
                     </td>
-                    <td className="px-4 py-3.5 text-left">
-                      <span className="flex items-center gap-3">
+                    <td className="px-4 py-4 text-left" data-label="Share">
+                      <span className="share flex items-center gap-3">
                         <ShareBar color={fundColor(fund.fundName)} share={share} />
                         <span className="w-10 shrink-0 text-right text-fg-secondary">
                           {percent(share)}
                         </span>
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap text-fg-chip">
+                    <td
+                      className="px-4 py-4 whitespace-nowrap text-fg"
+                      data-label="Same days last year"
+                    >
                       {money(fund.prior, hidden)}
                       <span className={cx('block text-small', TONE_TEXT[change.tone])}>
                         {change.text}
                       </span>
                     </td>
-                    <td className={cx('px-4 py-3.5', dim)}>
+                    <td className={cx('px-4 py-4', dim)} data-label="Gifts">
                       {few ? UNDER_TEN : count.format(fund.gifts)}
                     </td>
-                    <td className={cx('px-4 py-3.5 whitespace-nowrap', dim)}>
+                    <td className={cx('px-4 py-4 whitespace-nowrap', dim)} data-label="Signed in">
                       {few ? UNDER_TEN : money(fund.signedIn, hidden)}
                     </td>
-                    <td className={cx('px-4 py-3.5 whitespace-nowrap', dim)}>
+                    <td className={cx('px-4 py-4 whitespace-nowrap', dim)} data-label="Guest">
                       {few ? UNDER_TEN : money(fund.guest, hidden)}
                     </td>
                   </tr>
