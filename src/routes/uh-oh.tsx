@@ -1,9 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import * as v from 'valibot'
 
+import { AppShell } from '#/components/app-shell'
 import { Error } from '#/components/error'
 import { GiftIdRow } from '#/components/gift-id-row'
-import { HeaderLogo } from '#/components/header-logo'
 import { ClockIcon } from '#/components/icons'
 import { buttonVariants } from '#/components/ui/button'
 import { config } from '#/core/brand'
@@ -41,10 +41,8 @@ function ReceiptNotLoaded(props: { gift: string }) {
   const mail = `mailto:${config.email.finance}?subject=${encodeURIComponent(`Gift ${gift}`)}`
 
   return (
-    <div className="flex min-h-dvh flex-col px-4">
-      <HeaderLogo />
-
-      <main className="flex flex-1 flex-col gap-3.5 px-1 pt-5">
+    <AppShell variant="bare">
+      <div className="flex flex-1 flex-col gap-3.5 px-1 pt-5">
         <span className="flex size-14 shrink-0 animate-pop items-center justify-center rounded-full bg-confirming-tint text-confirming">
           <ClockIcon size={26} />
         </span>
@@ -77,7 +75,7 @@ function ReceiptNotLoaded(props: { gift: string }) {
         <div className="animate-rise [animation-delay:260ms]">
           <GiftIdRow id={gift} />
         </div>
-      </main>
+      </div>
 
       <div className="flex animate-rise flex-col gap-2 pt-4 pb-5 [animation-delay:300ms]">
         <Link
@@ -91,7 +89,7 @@ function ReceiptNotLoaded(props: { gift: string }) {
           Back to home
         </Link>
       </div>
-    </div>
+    </AppShell>
   )
 }
 

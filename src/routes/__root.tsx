@@ -7,6 +7,7 @@ import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/reac
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { lazy } from 'react'
 
+import { useArrival } from '#/components/app-shell'
 import { Error } from '#/components/error'
 import { config } from '#/core/brand/config'
 
@@ -37,6 +38,8 @@ export const Route = createRootRouteWithContext<{
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  useArrival()
+
   return (
     <html className="h-full" lang="en">
       <head>

@@ -13,13 +13,18 @@ export function initialOf(name: string) {
   return ''
 }
 
-/** A donor's initial on a raised disc. A name with no letter shows the person glyph. */
+/** What goes on the disc: the initial, or the person glyph for a name with no letter. */
+export function AvatarFace(props: { name: string }) {
+  const initial = initialOf(props.name)
+  return initial === '' ? <PersonIcon size={14} /> : initial
+}
+
+/** A donor's initial on a raised disc. A link that is an avatar takes `.ava` and `AvatarFace`. */
 export function Avatar(props: { className?: string; name: string; size?: 'big' | 'small' }) {
   const { className, name, size = 'small' } = props
-  const initial = initialOf(name)
   return (
     <span aria-hidden className={cx('ava', size === 'big' && 'big', className)}>
-      {initial === '' ? <PersonIcon size={14} /> : initial}
+      <AvatarFace name={name} />
     </span>
   )
 }

@@ -1,7 +1,6 @@
-import { Outlet, createFileRoute, redirect, useMatchRoute } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 
-import { AppDock } from '#/components/app-dock'
-import { SiteHeader, headerDonor } from '#/components/site-header'
+import { AppShell, shellDonor } from '#/components/app-shell'
 import { currentUserQuery, useAuthUser } from '#/modules/account'
 
 export const Route = createFileRoute('/(app)')({
@@ -25,31 +24,14 @@ export const Route = createFileRoute('/(app)')({
 })
 
 function RouteComponent() {
-  const { user, userSettings } = useAuthUser()
-  const matchRoute = useMatchRoute()
-  const onYou = matchRoute({ to: '/settings' }) !== false
-  const onOverview = matchRoute({ to: '/overview' }) !== false
+  const { user } = useAuthUser()
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4 pb-36 lg:max-w-268 lg:pb-16">
-      <SiteHeader
-        account={!onYou}
-        donor={headerDonor(user, userSettings.privacyMode)}
-        home="/overview"
-        privacy={privacyPlace(onYou, onOverview)}
-      />
-      <main className="flex flex-1 flex-col">
+    <AppShell donor={shellDonor(user)} variant="app">
+      {/* The pages keep their own widths until each moves onto `Page`. */}
+      <div className="mx-auto flex w-full max-w-118 flex-1 flex-col lg:max-w-268">
         <Outlet />
-      </main>
-      <AppDock className="lg:hidden" />
-    </div>
+      </div>
+    </AppShell>
   )
-}
-
-/** The boards show the switch on the overview at every width, beside the wide nav elsewhere, and never on You, which has its own. */
-function privacyPlace(onYou: boolean, onOverview: boolean) {
-  if (onYou) {
-    return 'none'
-  }
-  return onOverview ? 'everywhere' : 'wide'
 }

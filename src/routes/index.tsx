@@ -1,10 +1,9 @@
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 
+import { AppShell, shellDonor } from '#/components/app-shell'
 import { FundDot } from '#/components/fund-mark'
 import { BarrierIcon, RepeatIcon } from '#/components/icons'
-import { SiteHeader, headerDonor } from '#/components/site-header'
 import { buttonVariants } from '#/components/ui/button'
-import { Logo } from '#/core/brand/logo'
 import { now } from '#/core/date'
 import { createCurrencyFormatter } from '#/core/formatters'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -65,29 +64,32 @@ function IndexContent() {
   const { donor } = Route.useRouteContext()
   const { gift, setFundsInUrl, clearUrl } = useGivingUrl()
 
-  return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-118 flex-col px-4 lg:max-w-268 lg:pb-16">
-      <SiteHeader
-        donor={user && headerDonor(user, authUser?.userSettings.privacyMode ?? false)}
-        home="/"
-        privacy="wide"
+  const form = (
+    <div className="mx-auto w-full max-w-118 pt-6 lg:max-w-268 lg:pt-7">
+      <GivingForm
+        gift={gift}
+        initialView={opensOnDetails(gift) ? 'details' : 'amounts'}
+        hero={<GiveHero donor={donor} firstName={user?.firstName ?? ''} />}
+        lastGift={
+          donor && (
+            <LastGift donor={donor} privacyMode={authUser?.userSettings.privacyMode ?? false} />
+          )
+        }
+        onBack={clearUrl}
+        onContinue={setFundsInUrl}
+        user={user}
       />
-      <main className="pt-6 lg:pt-7">
-        <GivingForm
-          gift={gift}
-          initialView={opensOnDetails(gift) ? 'details' : 'amounts'}
-          hero={<GiveHero donor={donor} firstName={user?.firstName ?? ''} />}
-          lastGift={
-            donor && (
-              <LastGift donor={donor} privacyMode={authUser?.userSettings.privacyMode ?? false} />
-            )
-          }
-          onBack={clearUrl}
-          onContinue={setFundsInUrl}
-          user={user}
-        />
-      </main>
     </div>
+  )
+
+  return user ? (
+    <AppShell donor={shellDonor(user)} variant="app">
+      {form}
+    </AppShell>
+  ) : (
+    <AppShell signIn variant="bare">
+      {form}
+    </AppShell>
   )
 }
 
@@ -186,11 +188,8 @@ function RouteComponent() {
 
 function Maintenance() {
   return (
-    <div className="flex min-h-dvh flex-col px-4">
-      <header className="flex h-14 shrink-0 items-center justify-center">
-        <Logo className="w-24 fill-current" />
-      </header>
-      <main className="-mt-14 flex flex-1 flex-col items-center justify-center gap-3.5 px-3 py-6 text-center">
+    <AppShell variant="bare">
+      <div className="-mt-14 flex flex-1 flex-col items-center justify-center gap-3.5 px-3 py-6 text-center">
         <span className="flex size-18 animate-pop items-center justify-center rounded-full bg-confirming-tint text-confirming">
           <BarrierIcon size={34} />
         </span>
@@ -201,7 +200,7 @@ function Maintenance() {
           We’re performing scheduled maintenance to improve performance and reliability. Thanks for
           your patience.
         </p>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

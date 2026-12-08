@@ -979,13 +979,13 @@
 :root {
   --bar: 64px;
   --side: 240px;
-  /* A toast clears the tab bar while it shows. */
-  --toast-bottom: calc(var(--bar) + env(safe-area-inset-bottom, 0px) + 12px);
+  /* What floats at the foot (a toast, the total bar) sits this far up, clear of the tab bar. */
+  --above-bar: calc(var(--bar) + env(safe-area-inset-bottom, 0px) + 12px);
 }
 
 @media (width >= 56.25rem) {
   :root {
-    --toast-bottom: 24px;
+    --above-bar: 24px;
   }
 }
 

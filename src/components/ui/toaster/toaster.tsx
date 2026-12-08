@@ -2,13 +2,13 @@ import { Toaster as SonnerToaster } from 'sonner'
 
 /**
  * Errors only. On a phone a toast sits above the tab bar, across the width; on a desk, at the
- * bottom right. `--toast-bottom` in components.css clears the tab bar wherever it shows.
+ * bottom right. `--above-bar` in components.css clears the tab bar wherever it shows.
  */
 export default function Toaster() {
   return (
     <SonnerToaster
-      mobileOffset={{ bottom: 'var(--toast-bottom)', left: 16, right: 16 }}
-      offset={{ bottom: 'var(--toast-bottom)', right: 24 }}
+      mobileOffset={{ bottom: 'var(--above-bar)', left: 16, right: 16 }}
+      offset={{ bottom: 'var(--above-bar)', right: 24 }}
       position="bottom-right"
       theme="dark"
       toastOptions={{
