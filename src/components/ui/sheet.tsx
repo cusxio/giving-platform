@@ -1,6 +1,6 @@
 import { Drawer } from '@base-ui/react/drawer'
 import type { KeyboardEvent, ReactNode, RefObject } from 'react'
-import { createContext, use, useEffect, useLayoutEffect, useRef } from 'react'
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { CloseIcon } from '#/components/icons'
 import { useMediaQuery } from '#/hooks/use-media-query'
@@ -47,15 +47,27 @@ export function Sheet(props: SheetProps) {
   const scrim = useRef<HTMLDivElement>(null)
   const actions = useRef<Drawer.Root.Actions>(null)
   const readyAt = useRef(0)
-  const release = useFingerRules(popup, actions, open && draggable)
+  // Base UI plays the entrance only when `open` changes, so a sheet that mounts open (a route, a
+  // deep link) opens a frame later and still rises.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      setMounted(true)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+  const shown = open && mounted
+  const release = useFingerRules(popup, actions, shown && draggable)
 
   useLayoutEffect(() => {
-    if (!open) {
+    if (!shown) {
       return
     }
     readyAt.current = performance.now() + scrimGuardMs()
     turnRound([popup.current, scrim.current])
-  }, [open])
+  }, [shown])
 
   return (
     <LockedContext value={locked}>
@@ -72,7 +84,7 @@ export function Sheet(props: SheetProps) {
           onOpenChange(next)
         }}
         onOpenChangeComplete={onOpenChangeComplete}
-        open={open}
+        open={shown}
       >
         <Drawer.Portal container={layer()}>
           <Drawer.Backdrop className="scrim" ref={scrim} />
