@@ -1,0 +1,283 @@
+/* Sign in, the code, sign up, the welcome steps, and the message pages. */
+@layer components {
+  /* ---- the frame: the ink behind the form ---- */
+  .auth {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .auth-art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background-color: #000;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    & canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  .auth-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    padding: 12px 12px 0 24px;
+    color: #fff;
+
+    & .word {
+      color: #fff;
+    }
+  }
+
+  .auth-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 384px;
+    margin: 0 auto;
+
+    & .lead {
+      padding: 8px 0 24px;
+      color: var(--color-fg-secondary);
+      text-wrap: pretty;
+
+      & b {
+        color: var(--color-fg);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+
+      /* A two-word link never breaks across lines (O7). */
+      & .linkish {
+        white-space: nowrap;
+      }
+    }
+
+    & .form {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+  }
+
+  /* The form rises on first load only. A step change paints at once (R5). */
+  html:not([data-arrived]) .auth-form {
+    animation: var(--animate-rise);
+  }
+
+  .auth-alt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 0.5px solid var(--color-hairline);
+    color: var(--color-fg-label);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-align: center;
+  }
+
+  .mailtile {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 20px;
+    border-radius: 50%;
+    background-color: var(--color-well);
+    box-shadow: var(--shadow-edge);
+  }
+
+  .auth-foot {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+
+    & a {
+      padding: 16px 0;
+      color: var(--color-fg-secondary);
+      text-decoration: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+
+      &:active {
+        opacity: 0.6;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          color: var(--color-fg);
+        }
+      }
+    }
+  }
+
+  /* On a phone the ink fills the top and melts into the black the form sits on. */
+  .auth .auth-art {
+    bottom: auto;
+    height: 46dvh;
+    -webkit-mask-image: linear-gradient(to bottom, #000 38%, transparent);
+    mask-image: linear-gradient(to bottom, #000 38%, transparent);
+
+    &::after {
+      background: linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 40%);
+    }
+  }
+
+  .auth .auth-card {
+    flex: 1;
+    padding: clamp(88px, 22dvh, 200px) 24px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .auth .auth-foot {
+    margin-top: auto;
+  }
+
+  /* The close clears the status bar and the notch (MN-02). */
+  @media (width < 56.25rem) {
+    .auth-bar {
+      padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px))
+        0 max(24px, env(safe-area-inset-left, 0px));
+    }
+  }
+
+  @media (width >= 56.25rem) {
+    .auth-bar {
+      padding: 24px 24px 0 40px;
+    }
+
+    .auth .auth-art {
+      bottom: 0;
+      height: auto;
+      -webkit-mask-image: none;
+      mask-image: none;
+
+      &::after {
+        background:
+          radial-gradient(ellipse 640px 560px at 50% 50%, rgb(0 0 0 / 0.86) 45%, transparent 100%),
+          linear-gradient(to bottom, rgb(0 0 0 / 0.3), transparent 28%);
+      }
+    }
+
+    .auth .auth-card {
+      justify-content: center;
+      padding: 24px 24px 80px;
+    }
+
+    .auth .auth-foot {
+      margin-top: 0;
+    }
+  }
+
+  /* ---- the code: six boxes, the one being typed wears the halo ---- */
+  .code {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+
+    & input {
+      width: 100%;
+      min-width: 0;
+      height: 56px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-well);
+      outline: 0;
+      background-color: var(--color-well);
+      box-shadow: var(--shadow-hair-strong);
+      color: var(--color-fg);
+      font-size: var(--text-figure);
+      font-weight: 500;
+      text-align: center;
+      caret-color: transparent;
+
+      &::selection {
+        background: transparent;
+      }
+    }
+
+    &[data-wrong] {
+      animation: shake 280ms var(--ease-out);
+
+      & input {
+        box-shadow: 0 0 0 1px var(--color-error);
+      }
+    }
+
+    /* The halo snaps from box to box, with no transition (MF10). */
+    & input:focus {
+      box-shadow: var(--shadow-halo);
+    }
+  }
+
+  /* ---- the message pages: the receipt's pieces in grey ---- */
+  .msg-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: var(--color-well);
+    box-shadow: inset 0 0 0 1.5px var(--color-fg-faint);
+    color: var(--color-fg-secondary);
+  }
+
+  /* The welcome tick is the receipt's ring. */
+  .done-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: var(--color-went-tint);
+    box-shadow: inset 0 0 0 1.5px var(--color-went);
+    color: var(--color-went);
+    animation: mark-pop 420ms var(--ease-out) both;
+  }
+
+  @keyframes mark-pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-arrived]) .auth-form {
+    animation: var(--animate-fade) !important;
+  }
+
+  /* The tick still arrives gently: a fade, no movement. */
+  .done-mark {
+    animation: var(--animate-fade) !important;
+  }
+}
