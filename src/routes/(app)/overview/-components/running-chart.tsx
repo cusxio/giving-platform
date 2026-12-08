@@ -156,5 +156,17 @@ export function RunningChart(props: RunningChartProps) {
     })
   }, [grid, hidden, running, top, year])
 
-  return <Chart ariaLabel={ariaLabel} definition={definition} height={height} renderer={renderer} />
+  return (
+    <div
+      className="contents"
+      onPointerUp={(event) => {
+        // A finger that lifts leaves the readout, as the prototype's does. The chart clears on pointercancel.
+        if (event.pointerType !== 'mouse') {
+          event.target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))
+        }
+      }}
+    >
+      <Chart ariaLabel={ariaLabel} definition={definition} height={height} renderer={renderer} />
+    </div>
+  )
 }
