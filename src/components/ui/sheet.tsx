@@ -276,8 +276,10 @@ function listenToFingers(
       return
     }
     const travel = Number.parseFloat(sheet.style.getPropertyValue('--drawer-swipe-movement-y'))
-    const [a, b] = [samples.at(0), samples.at(-1)]
-    const speed = a && b ? (b[1] - a[1]) / Math.max(1, b[0] - a[0]) : 0
+    // A finger that stopped before it let go has no speed left, whatever it moved at earlier.
+    const recent = samples.filter(([at]) => event.timeStamp - at <= 100)
+    const [a, b] = [recent.at(0), recent.at(-1)]
+    const speed = a && b && a !== b ? (b[1] - a[1]) / Math.max(1, b[0] - a[0]) : 0
     const shut = travel >= sheet.offsetHeight * 0.4 || (speed >= 0.5 && travel >= 16)
     release.current = shut ? 'close' : 'stay'
     // After Drawer has handled this release: if it sprang the sheet back, close it from there.
