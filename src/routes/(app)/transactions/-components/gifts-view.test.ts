@@ -34,49 +34,60 @@ const GIFTS = [
 ]
 
 describe('the gifts list', () => {
-  it('counts and adds only completed gifts, and lists the rest', () => {
+  it('counts and adds only gifts that went through, and lists the rest', () => {
     expect.hasAssertions()
 
-    const view = giftsView(GIFTS, undefined, 1)
-
-    expect(view).toMatchObject({ count: 2, listed: 5, total: 360.5 })
+    expect(giftsView(GIFTS)).toMatchObject({ count: 2, listed: 5, total: 360.5 })
   })
 
-  it('groups gifts by their Kuala Lumpur month, newest first', () => {
+  it('holds every gift being confirmed in one group, whatever its month', () => {
     expect.hasAssertions()
 
-    const view = giftsView(GIFTS, undefined, 1)
+    const view = giftsView(GIFTS)
+
+    expect(view.confirming.map((line) => line.gift.id)).toStrictEqual(['T4', 'T3'])
+  })
+
+  it('groups the rest by their Kuala Lumpur month, newest first, with what went through', () => {
+    expect.hasAssertions()
+
+    const view = giftsView(GIFTS)
 
     expect(
-      view.months.map((month) => [month.key, month.lines.map((line) => line.gift.id)]),
+      view.months.map((month) => [month.key, month.total, month.lines.map((line) => line.gift.id)]),
     ).toStrictEqual([
-      ['2026-11', ['T5', 'T4']],
-      ['2026-10', ['T3', 'T2', 'T1']],
+      ['2026-11', 210.5, ['T5']],
+      ['2026-10', 150, ['T2', 'T1']],
     ])
   })
 
   it("shows a fund's share of each gift, and the whole gift it is part of", () => {
     expect.hasAssertions()
 
-    const view = giftsView(GIFTS, 'offering', 1)
+    const view = giftsView(GIFTS, 'offering')
 
     expect(view.months.flatMap((month) => month.lines)).toMatchObject([
       { amount: 10.5, fundNames: ['Offering'], partOf: 210.5 },
       { amount: 10, fundNames: ['Offering'], partOf: 210 },
     ])
     expect(view).toMatchObject({ count: 1, listed: 2, total: 10.5 })
+    expect(view.months.map((month) => month.total)).toStrictEqual([10.5, 0])
   })
 
-  it('reads 8 gifts a page and keeps a page number inside the pages there are', () => {
+  it('lists a whole year at once', () => {
     expect.hasAssertions()
 
-    const many = Array.from({ length: 17 }, (_, index) =>
+    const many = Array.from({ length: 40 }, (_, index) =>
       gift(`T${index}`, '2026-03-01T02:00:00Z', 'success', [['Tithe', 1]]),
     )
 
-    expect(giftsView(many, undefined, 3).months[0]?.lines).toHaveLength(1)
-    expect(giftsView(many, undefined, 9)).toMatchObject({ page: 3, pages: 3 })
-    expect(giftsView(many, undefined, 0)).toMatchObject({ page: 1 })
-    expect(giftsView([], undefined, 1)).toMatchObject({ listed: 0, page: 1, pages: 1, total: 0 })
+    expect(giftsView(many).months[0]?.lines).toHaveLength(40)
+    expect(giftsView([])).toStrictEqual({
+      confirming: [],
+      count: 0,
+      listed: 0,
+      months: [],
+      total: 0,
+    })
   })
 })

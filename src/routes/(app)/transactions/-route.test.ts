@@ -12,29 +12,27 @@ const beforeLoad = OldGift.options.beforeLoad as unknown as (options: {
 }) => unknown
 
 describe('the gifts search', () => {
-  it('keeps a fund, a later page and a year', () => {
+  it('keeps a fund and a year', () => {
     expect.hasAssertions()
 
-    expect(validateSearch({ fund: 'tithe', page: 3, year: 'all' })).toStrictEqual({
+    expect(validateSearch({ fund: 'tithe', year: 2025 })).toStrictEqual({
       fund: 'tithe',
-      page: 3,
-      year: 'all',
+      year: 2025,
     })
   })
 
-  it('drops each bad value on its own, keeping the rest', () => {
+  it('drops each bad value on its own, keeping the rest, and reads no page or every year', () => {
     expect.hasAssertions()
 
-    expect(validateSearch({ fund: 'building', page: 1, year: 2025 })).toStrictEqual({
+    expect(validateSearch({ fund: 'building', page: 2, year: 2025 })).toStrictEqual({
       fund: undefined,
-      page: undefined,
       year: 2025,
     })
-    expect(validateSearch({ fund: 'mission', page: 2.5, year: 1999 })).toStrictEqual({
+    expect(validateSearch({ fund: 'mission', year: 'all' })).toStrictEqual({
       fund: 'mission',
-      page: undefined,
       year: undefined,
     })
+    expect(validateSearch({ year: 1999 })).toStrictEqual({ fund: undefined, year: undefined })
   })
 })
 
