@@ -178,8 +178,6 @@ export const ArrowDownIcon = icon(<path d="M12 5v14M6 13l6 6 6-6" />)
 
 export const DownloadIcon = icon(<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />)
 
-export const PencilIcon = icon(<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" />)
-
 /** `out` */
 export const ExternalIcon = icon(
   <path d="M10 5.5H7A1.5 1.5 0 0 0 5.5 7v10A1.5 1.5 0 0 0 7 18.5h10a1.5 1.5 0 0 0 1.5-1.5v-3M13.5 5.5h5v5M18.5 5.5l-7.5 7.5" />,
