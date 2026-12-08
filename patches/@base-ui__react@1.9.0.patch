@@ -1,0 +1,29 @@
+diff --git a/.npmignore b/.npmignore
+deleted file mode 100644
+index 43370fa915f41f8f30bc80824ea230c03a680192..0000000000000000000000000000000000000000
+diff --git a/utils/useSwipeDismiss.js b/utils/useSwipeDismiss.js
+index d535ad719e04b198443540c95b7742851fe43cb3..2494e7c1b4469e2aa72e3438b75bd0c4bd3ae5ce 100644
+--- a/utils/useSwipeDismiss.js
++++ b/utils/useSwipeDismiss.js
+@@ -496,7 +496,7 @@ function useSwipeDismiss(options) {
+       // swipe-area, which only opens the drawer) keep the original press position so a quick flick
+       // still registers: on a low-refresh-rate display the whole travel can land in this single
+       // first move, and discarding it would drop the gesture.
+-      if (trackDrag) {
++      if (trackDrag && !('touches' in event)) {
+         dragStartPosRef.current = position;
+         const moveTime = getValidTimeStamp(event.timeStamp);
+         if (moveTime !== null) {
+diff --git a/utils/useSwipeDismiss.mjs b/utils/useSwipeDismiss.mjs
+index bd20f3e69fe3b1489994e45c277661db020cd985..2a600c5a5fb1d8393ce791f25473d0f8a7aa906d 100644
+--- a/utils/useSwipeDismiss.mjs
++++ b/utils/useSwipeDismiss.mjs
+@@ -489,7 +489,7 @@ export function useSwipeDismiss(options) {
+       // swipe-area, which only opens the drawer) keep the original press position so a quick flick
+       // still registers: on a low-refresh-rate display the whole travel can land in this single
+       // first move, and discarding it would drop the gesture.
+-      if (trackDrag) {
++      if (trackDrag && !('touches' in event)) {
+         dragStartPosRef.current = position;
+         const moveTime = getValidTimeStamp(event.timeStamp);
+         if (moveTime !== null) {
