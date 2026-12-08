@@ -543,10 +543,12 @@
       }
     }
 
+    /* An email with no hyphen to break at still wraps. */
     & .steps .when {
       flex-direction: column;
       align-items: flex-start;
       gap: 2px;
+      overflow-wrap: anywhere;
     }
 
     & .kv {
