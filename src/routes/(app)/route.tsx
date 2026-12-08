@@ -28,10 +28,7 @@ function RouteComponent() {
 
   return (
     <AppShell donor={shellDonor(user)} variant="app">
-      {/* The pages keep their own widths until each moves onto `Page`. */}
-      <div className="mx-auto flex w-full max-w-118 flex-1 flex-col lg:max-w-268">
-        <Outlet />
-      </div>
+      <Outlet />
     </AppShell>
   )
 }
