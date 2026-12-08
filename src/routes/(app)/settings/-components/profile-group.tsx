@@ -33,7 +33,7 @@ export function ProfileGroup(props: { email: string; profile: Profile }) {
       }
       note={
         profile.phase === 'failed' && (
-          <p className="grp-note text-missed" role="alert">
+          <p className="grp-note text-error" role="alert">
             We couldn&apos;t save your name. Try again in a moment.
           </p>
         )
