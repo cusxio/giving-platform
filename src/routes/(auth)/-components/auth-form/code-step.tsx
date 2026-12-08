@@ -1,5 +1,5 @@
 import { OTPField } from '@base-ui/react/otp-field'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { ClockIcon, MailIcon } from '#/components/icons'
@@ -26,6 +26,7 @@ export function CodeStep(props: {
   email: string
   mode: AuthMode
   next: ReturnType<typeof afterSignIn>
+  /** Runs as the link back to the email step is followed. */
   onChangeEmail: () => void
 }) {
   const { email, mode, next, onChangeEmail } = props
@@ -101,37 +102,45 @@ export function CodeStep(props: {
         We sent a 6-digit code to
         <br />
         <b>{email}</b>.{' '}
-        <button className="linkish" onClick={onChangeEmail} type="button">
+        <Link
+          className="linkish"
+          onClick={onChangeEmail}
+          search={(search) => ({ ...search, step: undefined })}
+          to="."
+        >
           Change email
-        </button>
+        </Link>
       </p>
 
       <label className="sr-only" htmlFor="code">
         Six-digit code
       </label>
-      <OTPField.Root
-        className="code"
-        data-wrong={status.kind === 'wrong' ? '' : undefined}
-        id="code"
-        length={LENGTH}
-        onValueChange={(value) => {
-          setCode(value)
-          if (status.kind !== 'typing') {
-            setStatus(TYPING)
-          }
-        }}
-        onValueComplete={(value) => void verify(value)}
-        readOnly={verifying}
-        value={code}
-      >
-        {Array.from({ length: LENGTH }, (_, index) => (
-          <OTPField.Input
-            aria-label={index === 0 ? undefined : `Digit ${(index + 1).toString()} of 6`}
-            autoFocus={index === 0}
-            key={index}
-          />
-        ))}
-      </OTPField.Root>
+      {/* Base UI adds a hidden input for autofill beside the boxes; the wrapper sizes it too. */}
+      <div className="codewrap">
+        <OTPField.Root
+          className="code"
+          data-wrong={status.kind === 'wrong' ? '' : undefined}
+          id="code"
+          length={LENGTH}
+          onValueChange={(value) => {
+            setCode(value)
+            if (status.kind !== 'typing') {
+              setStatus(TYPING)
+            }
+          }}
+          onValueComplete={(value) => void verify(value)}
+          readOnly={verifying}
+          value={code}
+        >
+          {Array.from({ length: LENGTH }, (_, index) => (
+            <OTPField.Input
+              aria-label={index === 0 ? undefined : `Digit ${(index + 1).toString()} of 6`}
+              autoFocus={index === 0}
+              key={index}
+            />
+          ))}
+        </OTPField.Root>
+      </div>
 
       <CodeNote status={status} />
 

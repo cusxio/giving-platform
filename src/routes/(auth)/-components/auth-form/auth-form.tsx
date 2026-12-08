@@ -28,7 +28,6 @@ export function AuthForm(props: AuthFormProps) {
         next={afterSignIn(mode, from)}
         onChangeEmail={() => {
           setCameBack(true)
-          onStep({ email })
         }}
       />
     )

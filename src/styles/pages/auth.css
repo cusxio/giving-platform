@@ -281,3 +281,10 @@
     animation: var(--animate-fade) !important;
   }
 }
+
+/* Base UI's hidden autofill input sits beside the boxes. At 17px on touch it never zooms (MN-01). */
+@layer components {
+  .codewrap > input {
+    font-size: var(--text-title);
+  }
+}
