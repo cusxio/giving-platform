@@ -222,65 +222,66 @@ export function GivePage(props: GivePageProps) {
         You pay on eGHL’s secure page.
       </p>
 
-      {editing !== null && (
-        <AmountSheet
-          cents={built[editing.fund]}
-          draft={editing.draft}
-          entry={editing.entry}
-          fund={editing.fund}
-          onDone={(cents) => {
-            dispatch({ cents, fund: editing.fund, type: 'set' })
-            closeAmount(editing.fund)
-          }}
-          onOpenChange={(open) => {
-            if (!open) {
+      {/* Both sheets stay mounted: a sheet slides up only when `open` turns true after it mounted. */}
+      <AmountSheet
+        editing={
+          editing && {
+            cents: built[editing.fund],
+            draft: editing.draft,
+            entry: editing.entry,
+            fund: editing.fund,
+            onDone: (cents) => {
+              dispatch({ cents, fund: editing.fund, type: 'set' })
               closeAmount(editing.fund)
-            }
-          }}
-          onOpenChangeComplete={(open) => {
-            if (open) {
-              return
-            }
-            setEditing(null)
-            if (editing.fromLink && search.sheet === 'amount') {
+            },
+            onRemove: () => {
+              dispatch({ fund: editing.fund, type: 'remove' })
+              closeAmount(editing.fund)
+            },
+          }
+        }
+        onOpenChange={(open) => {
+          if (!open && editing !== null) {
+            closeAmount(editing.fund)
+          }
+        }}
+        onOpenChangeComplete={(open) => {
+          if (open || editing === null) {
+            return
+          }
+          setEditing(null)
+          if (editing.fromLink && search.sheet === 'amount') {
+            void navigate({ replace: true, search: {}, to: '/' })
+          }
+        }}
+        open={amountOpen}
+        returnTo={returnTo}
+      />
+
+      <ReviewSheet
+        amounts={review?.amounts ?? {}}
+        finalFocus={reviewButton}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeReview()
+          }
+        }}
+        onOpenChangeComplete={(open) => {
+          if (open) {
+            return
+          }
+          setReview(null)
+          // Closed by the donor, so the URL still names the gift. Give's own entry is behind it.
+          if (reviewing !== null) {
+            if (fromGive) {
+              router.history.back()
+            } else {
               void navigate({ replace: true, search: {}, to: '/' })
             }
-          }}
-          onRemove={() => {
-            dispatch({ fund: editing.fund, type: 'remove' })
-            closeAmount(editing.fund)
-          }}
-          open={amountOpen}
-          returnTo={returnTo}
-        />
-      )}
-
-      {review !== null && (
-        <ReviewSheet
-          amounts={review.amounts}
-          finalFocus={reviewButton}
-          onOpenChange={(open) => {
-            if (!open) {
-              closeReview()
-            }
-          }}
-          onOpenChangeComplete={(open) => {
-            if (open) {
-              return
-            }
-            setReview(null)
-            // Closed by the donor, so the URL still names the gift. Give's own entry is behind it.
-            if (reviewing !== null) {
-              if (fromGive) {
-                router.history.back()
-              } else {
-                void navigate({ replace: true, search: {}, to: '/' })
-              }
-            }
-          }}
-          open={review.open}
-        />
-      )}
+          }
+        }}
+        open={review?.open ?? false}
+      />
     </div>
   )
 }

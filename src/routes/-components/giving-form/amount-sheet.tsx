@@ -18,48 +18,61 @@ const QUICK: Record<Fund, readonly number[]> = {
   tithe: [100, 200, 500, 800],
 }
 
-export interface AmountSheetProps {
+/** The fund in the sheet, and what its field starts from. */
+interface AmountEditing {
   /** The fund's amount now, in cents. */
   cents: number | undefined
   /** What the field starts with instead of the amount, such as a link's amount out of range. */
-  draft?: string
+  draft?: string | undefined
   /** Each opening, so the field starts again from the fund's amount. */
   entry: number
   fund: Fund
   onDone: (cents: number) => void
+  onRemove: () => void
+}
+
+export interface AmountSheetProps {
+  /** Null until a fund is opened. It stays while the sheet slides away. */
+  editing: AmountEditing | null
   onOpenChange: (open: boolean) => void
   onOpenChangeComplete: (open: boolean) => void
-  onRemove: () => void
   open: boolean
   /** The fund's row, where focus goes back on every way out. */
   returnTo: RefObject<HTMLElement | null>
 }
 
-/** One fund's amount: typed, or picked from four, between RM 1 and RM 5,000,000. */
+/**
+ * One fund's amount: typed, or picked from four, between RM 1 and RM 5,000,000. Give keeps it
+ * mounted, because a sheet slides up only when `open` turns true after it mounted.
+ */
 export function AmountSheet(props: AmountSheetProps) {
-  const { fund, onOpenChange, onOpenChangeComplete, open, returnTo } = props
+  const { editing, onOpenChange, onOpenChangeComplete, open, returnTo } = props
   const input = useRef<HTMLInputElement>(null)
   return (
     <Sheet
       finalFocus={returnTo}
       initialFocus={input}
-      label={`${fundLabel(fund)} amount`}
+      label={editing === null ? 'Amount' : `${fundLabel(editing.fund)} amount`}
       onOpenChange={onOpenChange}
       onOpenChangeComplete={onOpenChangeComplete}
       open={open}
     >
-      <Sheet.Header>
-        <span className="flex items-center gap-3">
-          <FundTile fund={fund} />
-          {fundLabel(fund)}
-        </span>
-      </Sheet.Header>
-      <AmountEntry {...props} input={input} key={props.entry} />
+      {editing !== null && (
+        <>
+          <Sheet.Header>
+            <span className="flex items-center gap-3">
+              <FundTile fund={editing.fund} />
+              {fundLabel(editing.fund)}
+            </span>
+          </Sheet.Header>
+          <AmountEntry {...editing} input={input} key={editing.entry} />
+        </>
+      )}
     </Sheet>
   )
 }
 
-function AmountEntry(props: AmountSheetProps & { input: RefObject<HTMLInputElement | null> }) {
+function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement | null> }) {
   const { cents, draft, fund, input, onDone, onRemove } = props
   const [typed, setTyped] = useState(
     () => draft ?? (cents === undefined ? '' : String(centsToRinggit(cents))),
