@@ -495,6 +495,14 @@
     }
   }
 
+  /* On a phone the summary takes the sheet's full height from the start, so its gifts arriving move
+     nothing. The desk dialog relies on the gifts being read when Overview opens. */
+  @media (width < 40rem) {
+    .sheet:has(.sum-list, .sum-wait) {
+      height: calc(92dvh - var(--drawer-keyboard-inset, 0px));
+    }
+  }
+
   .sheet .lbl {
     color: var(--color-fg-label);
     font-size: var(--text-label);

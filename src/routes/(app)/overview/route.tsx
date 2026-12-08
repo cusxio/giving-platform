@@ -123,6 +123,13 @@ function RouteComponent() {
         .catch(() => null)
     }
   }, [everGave, queryClient, user.id, user.journey])
+  // The summary sheet's gifts too, so it opens complete; a phone's tap leaves no time to read them.
+  const shownYear = data.year
+  useEffect(() => {
+    if (everGave && shownYear !== 'all') {
+      queryClient.query(giftsQuery(user.id, user.journey, shownYear)).catch(() => null)
+    }
+  }, [everGave, queryClient, shownYear, user.id, user.journey])
 
   const notices = (
     <>

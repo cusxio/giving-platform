@@ -27,15 +27,36 @@ interface SummarySheetProps {
 export function SummarySheet(props: SummarySheetProps) {
   const { donor, hidden, journey, onOpenChange, open, through, userId, year } = props
   const { data } = useQuery({ ...giftsQuery(userId, journey, year), enabled: open })
-  const went = (data ?? []).filter((gift) => gift.status === 'success')
-  const funds = fundTotals(went)
-  const total = went.reduce((sum, gift) => sum + gift.amount, 0)
   const name = [donor.firstName, donor.lastName].filter(Boolean).join(' ')
-  const amount = (value: number) => exact.format(value, hidden)
 
+  // The sheet takes its full height at once, so the gifts arriving move nothing in it.
   return (
     <Sheet label={`${year} summary`} onOpenChange={onOpenChange} open={open}>
       <Sheet.Header>{year} summary</Sheet.Header>
+      {data === undefined ? (
+        <div aria-busy className="sum-wait" />
+      ) : (
+        <SummaryBody gifts={data} hidden={hidden} name={name} through={through} year={year} />
+      )}
+    </Sheet>
+  )
+}
+
+function SummaryBody(props: {
+  gifts: readonly GiftRow[]
+  hidden: boolean
+  name: string
+  through: Date
+  year: number
+}) {
+  const { gifts, hidden, name, through, year } = props
+  const went = gifts.filter((gift) => gift.status === 'success')
+  const funds = fundTotals(went)
+  const total = went.reduce((sum, gift) => sum + gift.amount, 0)
+  const amount = (value: number) => exact.format(value, hidden)
+
+  return (
+    <>
       <p className="text-fg-secondary">
         {name === '' ? '' : `${name} · `}1 Jan to {dayMonth.format(through)} {year}
       </p>
@@ -76,7 +97,7 @@ export function SummarySheet(props: SummarySheetProps) {
           </div>
         ))}
       </div>
-    </Sheet>
+    </>
   )
 }
 
