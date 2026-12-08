@@ -1,7 +1,7 @@
 import { Field } from '@base-ui/react/field'
 import { Form } from '@base-ui/react/form'
 import { Link } from '@tanstack/react-router'
-import type { RefObject } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 
 import { FundDot } from '#/components/fund-mark'
@@ -274,6 +274,17 @@ function Who(props: { error: string | undefined; user: User }) {
   )
 }
 
+/** A phone's Next key sends Enter, which would send the form from a name field. */
+const nextOnEnter = (next: GuestField) => (event: KeyboardEvent<HTMLInputElement>) => {
+  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+    event.preventDefault()
+    event.currentTarget
+      .closest('.review-from')
+      ?.querySelector<HTMLInputElement>(`input[name="${next}"]`)
+      ?.focus()
+  }
+}
+
 interface GuestFieldsProps {
   emailInput: RefObject<HTMLInputElement | null>
   guest: Guest
@@ -308,8 +319,18 @@ function GuestFields(props: GuestFieldsProps) {
     <div className="review-from flex flex-col gap-3">
       <div className="lbl text-label text-fg-label uppercase">From</div>
       <div className="grid grid-cols-2 gap-3">
-        {field('firstName', 'First name', { autoComplete: 'given-name', enterKeyHint: 'next' })}
-        {field('lastName', 'Last name', { autoComplete: 'family-name', enterKeyHint: 'next' })}
+        {field('firstName', 'First name', {
+          autoCapitalize: 'words',
+          autoComplete: 'given-name',
+          enterKeyHint: 'next',
+          onKeyDown: nextOnEnter('lastName'),
+        })}
+        {field('lastName', 'Last name', {
+          autoCapitalize: 'words',
+          autoComplete: 'family-name',
+          enterKeyHint: 'next',
+          onKeyDown: nextOnEnter('email'),
+        })}
       </div>
       {field('email', 'Email', {
         autoComplete: 'email',
