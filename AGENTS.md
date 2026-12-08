@@ -2,6 +2,8 @@
 
 To add a feature, copy the nearest module in `src/modules/`. Lint (`oxlint.config.ts` and `lint/`) enforces the import rules below, and each lint message names the fix. Where this guide is stricter than lint, follow the guide. [README.md](README.md) covers setup, commands and settings.
 
+UI controls come from Base UI. Its docs ship with the installed version in `node_modules/@base-ui/react/docs/`. Read a component's page there before you use it.
+
 ## Where each kind of file lives
 
 | File                                           | Holds                                                                                                                       | May import                                                                                                                                                     |
