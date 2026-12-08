@@ -1,23 +1,47 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  SHORT_PERIOD,
   busiestSentence,
   giftSizesTakeaway,
   monthBars,
+  pickDay,
   presetsOf,
-  rangeProblem,
   signedInSentence,
+  tooClose,
 } from './period-readouts'
 
-describe('a typed period', () => {
-  it('is refused under 7 days, with the reason', () => {
+describe('a picked period', () => {
+  const full = { end: '2026-12-31', start: '2026-12-01' }
+  const lone = { end: null, start: '2026-12-10' }
+
+  it('starts over from the day picked after a full period', () => {
     expect.hasAssertions()
 
-    expect(rangeProblem('2026-12-01', '2026-12-06')).toBe(SHORT_PERIOD)
-    expect(rangeProblem('2026-12-01', '2026-12-07')).toBeNull()
-    expect(rangeProblem('2026-12-07', '2026-12-01')).toBe('The last day comes before the first.')
-    expect(rangeProblem('', '2026-12-01')).toBe('Pick a first and a last day.')
+    expect(pickDay(full, '2026-11-20')).toStrictEqual({ end: null, start: '2026-11-20' })
+  })
+
+  it('takes a second day as either end, first to last', () => {
+    expect.hasAssertions()
+
+    expect(pickDay(lone, '2026-12-16')).toStrictEqual({ end: '2026-12-16', start: '2026-12-10' })
+    expect(pickDay(lone, '2026-12-04')).toStrictEqual({ end: '2026-12-10', start: '2026-12-04' })
+    expect(pickDay(lone, '2026-12-10')).toStrictEqual(lone)
+  })
+
+  it('never closes under 7 days: a day too close starts over from it', () => {
+    expect.hasAssertions()
+
+    expect(pickDay(lone, '2026-12-13')).toStrictEqual({ end: null, start: '2026-12-13' })
+  })
+
+  it('marks the days within 6 of a lone first day, on both sides', () => {
+    expect.hasAssertions()
+
+    expect(
+      ['2026-12-04', '2026-12-05', '2026-12-15', '2026-12-16'].map((day) => tooClose(lone, day)),
+    ).toStrictEqual([false, true, true, false])
+    expect(tooClose(lone, '2026-12-10')).toBe(false)
+    expect(tooClose(full, '2026-12-02')).toBe(false)
   })
 })
 
