@@ -91,9 +91,11 @@ export function weekOfYear(iso: string): number {
 
 export interface Windows {
   readonly compare: Span
+  readonly compareNewDonors: Span
   readonly last12Months: Span
   readonly months12to24: Span
   readonly months24to36: Span
+  readonly newDonors: Span
   readonly period: Span
   readonly yearBeforePeriod: Span
 }
@@ -103,12 +105,23 @@ export const trailingYear = (end: string, yearsBack: number): Range => ({
   start: shiftDays(shiftYears(end, -yearsBack - 1), 1),
 })
 
+/** How long a new donor has to give a second time. */
+export const SECOND_GIFT_DAYS = 90
+
+/** First gifts over 365 days that end 90 days before `end`, so each had 90 days to give again. */
+export const newDonorWindow = (end: string): Range => ({
+  end: shiftDays(end, -SECOND_GIFT_DAYS),
+  start: shiftDays(end, -SECOND_GIFT_DAYS - 364),
+})
+
 export function windowsOf({ compare, period }: Period): Windows {
   return {
     compare: spanOf(compare),
+    compareNewDonors: spanOf(newDonorWindow(compare.end)),
     last12Months: spanOf(trailingYear(period.end, 0)),
     months12to24: spanOf(trailingYear(period.end, 1)),
     months24to36: spanOf(trailingYear(period.end, 2)),
+    newDonors: spanOf(newDonorWindow(period.end)),
     period: spanOf(period),
     yearBeforePeriod: spanOf({
       end: shiftDays(period.start, -1),

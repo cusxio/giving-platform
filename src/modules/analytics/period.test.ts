@@ -116,4 +116,16 @@ describe('the windows the page reads', () => {
       spanOf({ end: '2025-12-31', start: '2025-01-01' }),
     )
   })
+
+  it('takes new donors from the 365 days that end 90 days before each span ends', () => {
+    expect.hasAssertions()
+
+    const windows = windowsOf(resolvePeriod({}, '2026-12-08'))
+
+    expect(windows.newDonors).toStrictEqual(spanOf({ end: '2026-09-09', start: '2025-09-10' }))
+    expect(windows.compareNewDonors).toStrictEqual(
+      spanOf({ end: '2025-09-09', start: '2024-09-10' }),
+    )
+    expect(daysOf({ end: '2026-09-09', start: '2025-09-10' })).toBe(365)
+  })
 })

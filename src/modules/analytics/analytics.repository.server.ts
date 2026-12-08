@@ -1,5 +1,5 @@
 import type { SQL } from 'drizzle-orm'
-import { and, asc, count, countDistinct, desc, eq, gte, lt, sql } from 'drizzle-orm'
+import { and, asc, count, countDistinct, desc, eq, gte, isNotNull, lt, sql } from 'drizzle-orm'
 
 import { clientTz } from '#/core/date'
 import { COUNTED_STATUS } from '#/core/transaction-status'
@@ -25,7 +25,7 @@ const countedWithin = (span: Span) =>
 const localTime = sql`(${transactions.createdAt} AT TIME ZONE '${sql.raw(clientTz)}')`
 
 const sumWhere = (where: SQL | undefined) =>
-  sql<number>`COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${where}), 0)::integer`
+  sql<number>`COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${where}), 0)`.mapWith(Number)
 
 const countWhere = (where: SQL | undefined) =>
   sql<number>`(COUNT(*) FILTER (WHERE ${where}))::integer`
@@ -97,8 +97,63 @@ export const donorWindows = defineQuery(
   rows,
 )
 
+interface GivingAgainWindows {
+  readonly compare: Span
+  readonly compareNewDonors: Span
+  readonly newDonors: Span
+  readonly period: Span
+}
+
+const within = (at: SQL.Aliased, span: Span) =>
+  sql`${at} >= ${span.start.toISOString()}::timestamptz AND ${at} < ${span.end.toISOString()}::timestamptz`
+
+/**
+ * New donors and their second gifts, and the days from each gift to the same donor's one before.
+ * Guests are left out: with no id, their gifts cannot be told apart by donor.
+ */
+export const givingAgain = defineQuery(
+  'analytics.givingAgain',
+  (db, windows: GivingAgainWindows, withinDays: number) => {
+    const byDonor = sql`PARTITION BY ${transactions.userId} ORDER BY ${transactions.createdAt}, ${transactions.id}`
+    const gifts = db.$with('donor_gifts').as(
+      db
+        .select({
+          at: sql<Date>`${transactions.createdAt}`.as('at'),
+          before: sql<Date>`LAG(${transactions.createdAt}) OVER (${byDonor})`.as('before'),
+          nth: sql<number>`ROW_NUMBER() OVER (${byDonor})`.as('nth'),
+        })
+        .from(transactions)
+        .where(and(eq(transactions.status, COUNTED_STATUS), isNotNull(transactions.userId))),
+    )
+    const firstGifts = (span: Span) =>
+      sql<number>`(COUNT(*) FILTER (WHERE ${gifts.nth} = 1 AND ${within(gifts.at, span)}))::integer`
+    const secondGifts = (span: Span) =>
+      sql<number>`(COUNT(*) FILTER (WHERE ${gifts.nth} = 2 AND ${within(gifts.before, span)} AND ${gifts.at} < ${gifts.before} + make_interval(days => ${withinDays})))::integer`
+    const nextGifts = (span: Span) =>
+      sql<number>`(COUNT(*) FILTER (WHERE ${gifts.nth} > 1 AND ${within(gifts.at, span)}))::integer`
+    const medianDays = (span: Span) =>
+      sql<number>`COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM ${gifts.at} - ${gifts.before}) / 86400) FILTER (WHERE ${gifts.nth} > 1 AND ${within(gifts.at, span)}), 0)::float`
+    return db
+      .with(gifts)
+      .select({
+        medianDays: medianDays(windows.period),
+        newDonors: firstGifts(windows.newDonors),
+        nextGifts: nextGifts(windows.period),
+        priorMedianDays: medianDays(windows.compare),
+        priorNewDonors: firstGifts(windows.compareNewDonors),
+        priorNextGifts: nextGifts(windows.compare),
+        priorSecondGifts: secondGifts(windows.compareNewDonors),
+        secondGifts: secondGifts(windows.newDonors),
+      })
+      .from(gifts)
+  },
+  firstOrNull,
+)
+
 const itemSumAs = (createdAs: 'guest' | 'user') =>
-  sql<number>`COALESCE(SUM(${transactionItems.amount}) FILTER (WHERE ${eq(transactions.createdAs, createdAs)}), 0)::integer`
+  sql<number>`COALESCE(SUM(${transactionItems.amount}) FILTER (WHERE ${eq(transactions.createdAs, createdAs)}), 0)`.mapWith(
+    Number,
+  )
 
 export const fundTotals = defineQuery(
   'analytics.fundTotals',

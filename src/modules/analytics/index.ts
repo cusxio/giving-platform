@@ -1,5 +1,5 @@
 export { analyticsQuery, everyYearQuery } from './analytics.queries'
 export type { Analytics, EveryYear } from './analytics.types'
-export type { GiftBand, NeedsLook, Range, Rate } from './analytics'
+export type { GiftBand, NeedsLook, NextGift, Range, Rate } from './analytics'
 export type { Change } from './every-year'
 export { MIN_PERIOD_DAYS, daysOf, resolvePeriod } from './period'

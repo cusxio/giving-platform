@@ -1,0 +1,163 @@
+/*
+ * Analytics. Staff come here to read numbers, so nothing enters, not even the page on first load,
+ * and the marks never move. Values are the prototype's (built/analytics-dplus.css).
+ */
+@layer components {
+  .page.an {
+    max-width: 1040px;
+    /* Important so it also beats the reduced-motion fade every other page keeps (ch-H3). */
+    animation: none !important;
+  }
+
+  /* The picked month lights on a plain ease, and at once while a finger scrubs across the bars. */
+  .month-bars g {
+    transition: opacity 160ms ease;
+  }
+
+  .month-bars[data-scrubbing] g {
+    transition: none;
+  }
+
+  /* The date range grows from its trigger: in 220ms, out 160ms. */
+  .range-pop {
+    width: min(100vw - 32px, 360px);
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 220ms var(--ease-out);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+
+    &[data-ending-style] {
+      transition-duration: 160ms;
+    }
+  }
+
+  /*
+   * Under 640, a table too wide for the screen stacks each row: the name and its headline value on
+   * one line, every other value under it beside its column's name (`data-label`). Important, as the
+   * cells carry their desk padding and alignment as utilities.
+   */
+  @media (width < 40rem) {
+    table.phone-stack {
+      display: block;
+      min-width: 0 !important;
+
+      & thead {
+        display: none;
+      }
+
+      & tbody {
+        display: block;
+      }
+
+      & tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        padding: 12px 16px;
+      }
+
+      & tr > * {
+        display: block;
+        padding: 0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+      }
+
+      & tr > :nth-child(2) {
+        text-align: right !important;
+      }
+
+      & tr > :nth-child(n + 3) {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: var(--text-small);
+        line-height: var(--text-small--line-height);
+        text-align: right !important;
+
+        &::before {
+          content: attr(data-label);
+          color: var(--color-fg-label);
+          text-align: left;
+        }
+      }
+
+      /* A share bar keeps a width: short beside the headline value, the rest of the line under it. */
+      & tr > :nth-child(2) > .share {
+        justify-content: flex-end;
+
+        & > [aria-hidden='true'] {
+          flex: none;
+          width: 56px;
+        }
+      }
+
+      & tr > :nth-child(n + 3) > .share {
+        flex: 1;
+        min-width: 0;
+        max-width: 60%;
+      }
+    }
+
+    /* The payments that need a look: the gift ID across the row, then when it started and its state. */
+    table.phone-stack.attn {
+      & tr > :first-child {
+        grid-column: 1 / -1;
+      }
+
+      & tr > :nth-child(2) {
+        grid-column: 1;
+        align-self: center;
+        font-size: var(--text-small);
+        line-height: var(--text-small--line-height);
+        text-align: left !important;
+        white-space: nowrap !important;
+      }
+
+      & tr > :nth-child(3) {
+        grid-column: 2;
+        display: block;
+
+        &::before {
+          content: none;
+        }
+      }
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * A pressable control whose colours change too: the press on --ease-out, the colours on a plain
+   * ease, as the Motion doc has it. In utilities, so it outranks `press` alone.
+   */
+  .press.tint {
+    transition-property: transform, color, background-color, box-shadow;
+    transition-duration: 120ms, 160ms, 160ms, 160ms;
+    transition-timing-function: var(--ease-out), ease, ease, ease;
+  }
+}
+
+/* A strong edge: a half-pixel ring, as D+ draws an outline Chrome would round up to 1px. */
+@utility edge-strong {
+  box-shadow:
+    0 0 0 0.5px var(--color-hairline-strong),
+    0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* A row divider: half a pixel. */
+@utility rule-t {
+  border-top: 0.5px solid var(--color-hairline);
+}
+
+@utility rule-t-strong {
+  border-top: 0.5px solid var(--color-hairline-strong);
+}

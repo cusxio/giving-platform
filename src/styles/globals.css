@@ -4,6 +4,7 @@
 @import './sheet.css';
 @import './pages/you.css';
 @import './pages/gifts.css';
+@import './pages/analytics.css';
 
 @layer base {
   html {

@@ -76,8 +76,12 @@ const UNLIT = { 'aria-current': undefined }
 const GIVE = { exact: true, includeSearch: false }
 const UNDER = { includeSearch: false }
 
+/** Analytics opens on Period, and stays lit on Every year. */
 function SideNav(props: { donor: ShellDonor }) {
   const { donor } = props
+  const onAnalytics = useLocation({
+    select: (location) => location.pathname.startsWith('/analytics'),
+  })
   return (
     <aside aria-label="Main" className="side">
       <Wordmark />
@@ -97,7 +101,12 @@ function SideNav(props: { donor: ShellDonor }) {
         {donor.staff && (
           <>
             <span className="lbl">Staff</span>
-            <Link activeOptions={UNDER} to="/analytics">
+            <Link
+              activeOptions={UNDER}
+              inactiveProps={onAnalytics ? { 'aria-current': 'true' } : {}}
+              search={{ end: undefined, start: undefined }}
+              to="/analytics/period"
+            >
               <TrendIcon />
               Analytics
             </Link>

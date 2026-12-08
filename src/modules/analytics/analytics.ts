@@ -4,7 +4,7 @@ import type { DonorRow, Rate } from './donors'
 import { REGULAR_MIN_MONTHS, classifyDonors } from './donors'
 import { giftSizes } from './gift-bands'
 import type { Period, Range, Windows } from './period'
-import { shiftYears, trailingYear } from './period'
+import { newDonorWindow, shiftYears, trailingYear } from './period'
 
 export type { Rate } from './donors'
 export type { GiftBand } from './gift-bands'
@@ -41,6 +41,8 @@ export interface Analytics {
       readonly repeat: Rate | null
       readonly window: Range
     }
+    /** Gifts that followed the same signed-in donor's gift before, and the median days between. */
+    readonly nextGift: Compared<NextGift>
     /** Gave in the year before the period, and not yet in it. */
     readonly notYet: number
     readonly regular: {
@@ -49,6 +51,8 @@ export interface Analytics {
       /** Of the last 12 months' money, from 0 to 1. */
       readonly shareOfMoney: number
     }
+    /** Signed-in donors whose first gift fell in `window`, and how many gave again within 90 days. */
+    readonly secondGift: Compared<Rate> & { readonly window: Range }
     readonly segments: {
       readonly cameBack: number
       readonly new: number
@@ -100,6 +104,12 @@ export interface Analytics {
   }[]
 }
 
+export interface NextGift {
+  readonly gifts: number
+  /** Days, to the day. */
+  readonly medianDays: number
+}
+
 /** A payment by its gift ID, which eGHL knows it by. */
 export interface NeedsLook {
   readonly id: string
@@ -140,6 +150,17 @@ interface FundRow {
   readonly signedIn: number
 }
 
+interface GivingAgainRow {
+  readonly medianDays: number
+  readonly newDonors: number
+  readonly nextGifts: number
+  readonly priorMedianDays: number
+  readonly priorNewDonors: number
+  readonly priorNextGifts: number
+  readonly priorSecondGifts: number
+  readonly secondGifts: number
+}
+
 interface BucketRow {
   readonly amount: number
   readonly bucket: number
@@ -154,6 +175,7 @@ export interface AnalyticsReads {
   readonly compareTotals: TotalsRow | null
   readonly donors: readonly DonorRow[]
   readonly funds: readonly FundRow[]
+  readonly givingAgain: GivingAgainRow | null
   readonly held: number
   readonly heldPayments: readonly PaymentRow[]
   readonly heatmap: readonly {
@@ -227,7 +249,7 @@ export function toAnalytics(
   reads: AnalyticsReads,
 ): Analytics {
   const donors = classifyDonors(reads.donors, windows)
-  const { compareTotals: prior, totals } = reads
+  const { compareTotals: prior, givingAgain: again, totals } = reads
   return {
     attention: { held: reads.held, payments: needsLook(reads), stalePending: reads.stalePending },
     compare,
@@ -238,8 +260,19 @@ export function toAnalytics(
         repeat: donors.gaveAgain.repeat,
         window: trailingYear(period.end, 1),
       },
+      nextGift: compared(
+        { gifts: again?.nextGifts ?? 0, medianDays: Math.round(again?.medianDays ?? 0) },
+        { gifts: again?.priorNextGifts ?? 0, medianDays: Math.round(again?.priorMedianDays ?? 0) },
+      ),
       notYet: donors.notYet,
       regular: { ...donors.regular, minMonths: REGULAR_MIN_MONTHS },
+      secondGift: {
+        ...compared(
+          { gaveAgain: again?.secondGifts ?? 0, of: again?.newDonors ?? 0 },
+          { gaveAgain: again?.priorSecondGifts ?? 0, of: again?.priorNewDonors ?? 0 },
+        ),
+        window: newDonorWindow(period.end),
+      },
       segments: donors.segments,
     },
     funds: fundsTable(reads.funds, reads.compareFunds),

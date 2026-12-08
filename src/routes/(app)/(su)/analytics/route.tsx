@@ -10,32 +10,35 @@ export const Route = createFileRoute('/(app)/(su)/analytics')({
   head: () => ({ meta: [{ title: `Analytics · ${config.entity}` }] }),
 })
 
-const segment = cx(
-  'flex h-11 press items-center rounded-full px-4 text-[14px] font-medium text-fg-secondary transition-colors duration-160 hover:text-fg',
+/** The lit view changes at once: its colours never fade, as the view switch is a navigation. */
+const view = cx(
+  'flex h-11 press items-center rounded-full px-4 text-small font-medium text-fg-secondary hover:text-fg',
   'data-[status=active]:bg-raised data-[status=active]:text-fg',
 )
 
 function RouteComponent() {
   const { privacyMode } = useAuthUser().userSettings
   return (
-    <div className="flex flex-col pb-4">
-      <header className="flex animate-rise flex-wrap items-end justify-between gap-4 px-1 pt-7 pb-6">
-        <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">Analytics</h1>
-        <div className="flex items-center gap-2.5">
+    <div className="page an flex flex-col pb-4">
+      <header className="head flex-row flex-wrap items-end justify-between gap-4 px-1 pt-8 pb-6">
+        <h1 className="text-display">Analytics</h1>
+        <div className="flex items-center gap-3">
           <nav
             aria-label="Analytics views"
-            className="flex gap-0.5 rounded-full border border-hairline bg-surface p-1"
+            className="flex gap-0.5 rounded-full bg-surface p-1 shadow-edge"
           >
             <Link
               activeOptions={{ exact: true, includeSearch: false }}
-              className={segment}
+              className={view}
+              data-an="years"
               to="/analytics"
             >
               Every year
             </Link>
             <Link
               activeOptions={{ includeSearch: false }}
-              className={segment}
+              className={view}
+              data-an="period"
               search={{ end: undefined, start: undefined }}
               to="/analytics/period"
             >
