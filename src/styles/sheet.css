@@ -81,6 +81,16 @@
     font-weight: 500;
   }
 
+  /* A long total, or large text, wraps the main action instead of widening the sheet. */
+  .sheet .btn.main {
+    height: auto;
+    min-height: 52px;
+    padding-block: 14px;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
   /* Moves to components.css with the foundation's CloseButton. */
   .xbtn {
     display: grid;
