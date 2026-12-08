@@ -155,7 +155,7 @@ export function MonthlyPanel(props: {
                 <button
                   aria-label={`${monthYearText(bar.month)}, ${money(bar.total, hidden)}. Same month last year ${money(bar.prior, hidden)}, ${change.text.toLowerCase()}.`}
                   aria-pressed={index === picked}
-                  className="h-full min-w-0 rounded-item"
+                  className="h-full min-w-0 rounded-item transition-colors duration-160 active:bg-hover"
                   key={bar.month}
                   onClick={() => {
                     setPicked(index)

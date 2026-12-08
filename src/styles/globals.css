@@ -1,4 +1,7 @@
 @import 'tailwindcss';
+/* The vendored agent skills are docs, not app markup: their class names would ship as CSS (C2). */
+@source not '../../.agents';
+@source not '../../.claude';
 @import './theme.css';
 @import './components.css';
 @import './sheet.css';
@@ -54,11 +57,17 @@
     touch-action: manipulation;
   }
 
-  /* A long press on a control selects nothing and opens no link preview (MN-07). */
+  /* A long press on a control, link or not, selects nothing and opens no link preview (MN-07). */
   button,
   select,
   [role='button'],
-  [role='switch'] {
+  [role='switch'],
+  .lr,
+  .srow,
+  .linkish,
+  .xbtn,
+  .press,
+  .pay label {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
