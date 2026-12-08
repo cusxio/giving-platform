@@ -1,48 +1,46 @@
-import type { AuthMode, SignInFrom } from './after-sign-in'
-import { AuthFormCode } from './auth-form-code'
-import { AuthFormEmail } from './auth-form-email'
-import { useAuthForm } from './use-auth-form'
+import { useState } from 'react'
 
-interface AuthFormProps extends SignInFrom {
-  email?: string
+import type { AuthMode, SignInFrom } from './after-sign-in'
+import { afterSignIn } from './after-sign-in'
+import type { AuthStep } from './auth-step'
+import { CodeStep } from './code-step'
+import { EmailStep } from './email-step'
+
+interface AuthFormProps extends AuthStep {
+  from?: SignInFrom
   mode: AuthMode
+  /** Moves to a step by changing the address, so a reload keeps it. */
+  onStep: (step: AuthStep) => void
 }
 
 /** Sign in and sign up: an email step, then a code step. */
 export function AuthForm(props: AuthFormProps) {
-  const { email, gift, mode, receipt } = props
-  const auth = useAuthForm(mode, email, { gift, receipt })
-  const { step } = auth
+  const { email, from = {}, mode, onStep, step } = props
+  // Coming back from the code puts the cursor in the email at once.
+  const [cameBack, setCameBack] = useState(false)
 
-  if (step.kind === 'email') {
+  if (step === 'code' && email !== undefined) {
     return (
-      <AuthFormEmail
-        emailRef={auth.emailRef}
+      <CodeStep
+        email={email}
+        key={email}
         mode={mode}
-        onTryOther={() => {
-          auth.backToEmail('')
+        next={afterSignIn(mode, from)}
+        onChangeEmail={() => {
+          setCameBack(true)
         }}
-        problem={step.problem}
-        sending={auth.sending}
-        store={auth.store}
       />
     )
   }
 
   return (
-    <AuthFormCode
-      key={step.sentAt}
-      next={auth.next}
-      onChangeEmail={() => {
-        auth.backToEmail(step.sentTo)
+    <EmailStep
+      autoFocus={cameBack}
+      defaultEmail={email}
+      mode={mode}
+      onSent={(sentTo) => {
+        onStep({ email: sentTo, step: 'code' })
       }}
-      onResend={() => void auth.resend(step.sentTo)}
-      onType={(code) => {
-        auth.typeCode(code)
-      }}
-      onVerify={(code) => void auth.verify(step.sentTo, code)}
-      resending={auth.resending}
-      step={step}
     />
   )
 }

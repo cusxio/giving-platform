@@ -16,6 +16,7 @@ describe('/auth/login', () => {
       mission: undefined,
       offering: 10,
       receipt: undefined,
+      step: undefined,
       tithe: 200,
     })
   })
@@ -29,6 +30,7 @@ describe('/auth/login', () => {
       mission: undefined,
       offering: undefined,
       receipt: undefined,
+      step: undefined,
       tithe: 50,
     })
   })
@@ -41,5 +43,26 @@ describe('/auth/login', () => {
     })
     expect(validate({ receipt: 'https://evil.test/' })).toMatchObject({ receipt: undefined })
     expect(validate({ receipt: '../../settings' })).toMatchObject({ receipt: undefined })
+  })
+})
+
+describe('the code step', () => {
+  it('lives in the address, so a reload keeps it', () => {
+    expect.hasAssertions()
+
+    expect(validate({ email: 'donor@example.test', step: 'code' })).toMatchObject({
+      email: 'donor@example.test',
+      step: 'code',
+    })
+  })
+
+  it('falls back to the email step without a good email', () => {
+    expect.hasAssertions()
+
+    expect(validate({ step: 'code' })).toMatchObject({ email: undefined, step: undefined })
+    expect(validate({ email: 'nope', step: 'code' })).toMatchObject({ step: undefined })
+    expect(validate({ email: 'donor@example.test', step: 'other' })).toMatchObject({
+      step: undefined,
+    })
   })
 })

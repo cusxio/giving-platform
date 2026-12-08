@@ -6,6 +6,7 @@
 @import './pages/gifts.css';
 @import './pages/analytics.css';
 @import './pages/overview.css';
+@import './pages/auth.css';
 
 @layer base {
   html {

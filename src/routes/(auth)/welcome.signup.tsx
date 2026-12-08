@@ -1,30 +1,28 @@
 import { createFileRoute } from '@tanstack/react-router'
-import * as v from 'valibot'
 
 import { config } from '#/core/brand/config'
 
-import { AuthForm } from './-components/auth-form'
-
-const searchSchema = v.object({ email: v.optional(v.pipe(v.string(), v.toLowerCase(), v.email())) })
+import type { AuthStep } from './-components/auth-form'
+import { AuthForm, parseAuthStep } from './-components/auth-form'
 
 export const Route = createFileRoute('/(auth)/welcome/signup')({
   component: RouteComponent,
 
   head: () => ({ meta: [{ title: `Sign up · ${config.entity}` }] }),
 
-  validateSearch(search) {
-    const parseResult = v.safeParse(searchSchema, search)
-
-    if (!parseResult.success) {
-      return { email: undefined }
-    }
-
-    return parseResult.output
-  },
+  validateSearch: (search): AuthStep => parseAuthStep(search),
 })
 
 function RouteComponent() {
-  const { email } = Route.useSearch()
+  const { email, step } = Route.useSearch()
+  const navigate = Route.useNavigate()
 
-  return <AuthForm email={email} mode="signup" />
+  return (
+    <AuthForm
+      email={email}
+      mode="signup"
+      onStep={(next) => void navigate({ search: next })}
+      step={step}
+    />
+  )
 }
