@@ -284,6 +284,11 @@ export default defineConfig({
       rules: { ...restrictImports(...EVERYWHERE), 'eslint/no-await-in-loop': 'off' },
     },
     {
+      // A page.evaluate callback is serialized into the browser, so its helpers must live inside it.
+      files: ['scripts/ui-checks/**'],
+      rules: { 'unicorn/consistent-function-scoping': 'off' },
+    },
+    {
       files: ['src/routes/**', 'src/components/**', 'src/hooks/**', 'src/core/**'],
       rules: restrictImports(...OUTSIDE_PLATFORM, SERVER_CODE_IN_CLIENT),
     },

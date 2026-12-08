@@ -1,0 +1,166 @@
+/*
+ * The sheet: a bottom sheet below 640px, a centred dialog from 640px. Values are the prototype's
+ * (app.css .scrim, .sheet, .grab). Literal until theme.css carries the D+ tokens.
+ *
+ * The dim (.scrim) and the sheet are siblings, so the sheet stays opaque while the dim fades.
+ * Base UI sets --drawer-swipe-movement-y on the sheet and --drawer-swipe-progress on the dim while a
+ * finger drags. It registers both with `inherits: false`, so a drag frame restyles only those two.
+ */
+@layer components {
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 0.62);
+    opacity: calc(1 - var(--drawer-swipe-progress));
+    transition: opacity 500ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .scrim[data-starting-style],
+  .scrim[data-ending-style] {
+    opacity: 0;
+  }
+  .scrim[data-swiping] {
+    transition: none;
+  }
+
+  .sheet-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    align-items: end;
+  }
+
+  .sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-height: 92dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+    background: #19191b;
+    border-radius: 28px 28px 0 0;
+    box-shadow:
+      0 -0.5px 0 0 rgb(255 255 255 / 0.14),
+      0 -20px 48px rgb(0 0 0 / 0.5),
+      0 120px 0 0 #19191b;
+    outline: none;
+    transform: translateY(var(--drawer-swipe-movement-y));
+    transition: transform 500ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .sheet[data-starting-style],
+  .sheet[data-ending-style] {
+    transform: translateY(100%);
+  }
+
+  .grab {
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #333336;
+  }
+
+  .sheet .between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sheet .title {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+  }
+
+  /* Moves to components.css with the foundation's CloseButton. */
+  .xbtn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -4px -4px -4px 0;
+    border: 0;
+    border-radius: 50%;
+    background: #252528;
+    color: #b0b0b5;
+    transition:
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms ease;
+  }
+  .xbtn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .xbtn:disabled {
+    opacity: 0.4;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .xbtn:hover:not(:disabled) {
+      color: #f5f5f7;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .scrim {
+      transition-duration: 220ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-frame {
+      align-items: center;
+      justify-items: center;
+      padding: 24px;
+    }
+    .sheet {
+      width: 440px;
+      padding: 20px;
+      border-radius: 28px;
+      box-shadow:
+        0 0 0 0.5px rgb(255 255 255 / 0.14),
+        0 24px 48px -12px rgb(0 0 0 / 0.6);
+      transform: none;
+      transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    .scrim[data-ending-style],
+    .sheet[data-ending-style] {
+      transition-duration: 160ms;
+    }
+    .grab {
+      display: none;
+    }
+  }
+
+  /*
+   * Reduced motion: the sheet and the dim fade, nothing slides. A finger still carries the sheet.
+   * Important, to stand above the global rule that cuts every transition to 0.01ms.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .scrim,
+    .sheet {
+      transition: opacity 160ms ease !important;
+    }
+    .sheet,
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      transform: translateY(var(--drawer-swipe-movement-y));
+    }
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      opacity: 0;
+    }
+    .scrim[data-swiping] {
+      transition: none !important;
+    }
+  }
+}
