@@ -158,8 +158,10 @@
     background: none;
     color: var(--color-fg-secondary);
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-decoration-thickness: from-font;
     cursor: pointer;
 
     &::after {
@@ -248,6 +250,7 @@
       background: none;
       color: var(--color-fg-secondary);
       font-size: var(--text-body);
+      line-height: var(--text-body--line-height);
       font-weight: 500;
       white-space: nowrap;
       /* The label changes colour on the pill's clock, so the control moves as one thing (H4). */
@@ -376,6 +379,7 @@
     background-color: var(--color-well);
     box-shadow: var(--shadow-hair);
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     white-space: nowrap;
   }
 
@@ -546,6 +550,7 @@
     @media (pointer: coarse) {
       height: 44px;
       font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
 
       &:active {
         background-color: var(--color-well);
@@ -604,6 +609,7 @@
     padding: 0 8px;
     border-radius: 999px;
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: 500;
     white-space: nowrap;
 
@@ -683,6 +689,7 @@
     background-color: var(--color-raised);
     color: var(--color-fg);
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     font-weight: 500;
     text-decoration: none;
 
@@ -690,6 +697,7 @@
       width: 56px;
       height: 56px;
       font-size: var(--text-figure);
+      line-height: var(--text-figure--line-height);
     }
   }
 
@@ -743,6 +751,7 @@
     .field input,
     .pick {
       font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
     }
   }
 

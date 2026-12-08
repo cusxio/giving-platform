@@ -156,7 +156,9 @@ describe('the close button', () => {
 describe('a masked amount', () => {
   it('shows RM ••• while amounts are hidden', () => {
     expect.hasAssertions()
-    expect(html(createElement(Masked, { children: 'RM 1,934.50', hidden: true }))).toBe('RM •••')
+    expect(html(createElement(Masked, { children: 'RM 1,934.50', hidden: true }))).toBe(
+      'RM\u00A0•••',
+    )
     expect(html(createElement(Masked, { children: 'RM 1,934.50', hidden: false }))).toBe(
       'RM 1,934.50',
     )

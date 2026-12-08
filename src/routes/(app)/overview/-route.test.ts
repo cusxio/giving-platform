@@ -256,7 +256,7 @@ describe('the overview', () => {
 
     expect(visibleText(html)).not.toMatch(/\d,\d{3}|RM\s?\d|\d%/u)
     expect(labels(html).filter((label) => /RM\s?\d|\d,\d{3}/u.test(label))).toStrictEqual([])
-    expect(html).toContain('RM •••')
+    expect(html).toContain('RM\u00A0•••')
     expect(html).toMatch(/class="[^"]*bg-fund-tithe[^"]*" style="width:100(?:\.0)?%"/u)
   })
 

@@ -97,12 +97,12 @@ export function monthBars(data: Pick<Analytics, 'monthly' | 'monthlyLastYear' | 
 }
 
 export const BAND_LABELS: Record<GiftBand, string> = {
-  '100-199': 'RM 100 to 199',
-  '1000-plus': 'RM 1,000 or more',
-  '200-499': 'RM 200 to 499',
-  '50-99': 'RM 50 to 99',
-  '500-999': 'RM 500 to 999',
-  'under-50': 'Under RM 50',
+  '100-199': 'RM\u00A0100 to 199',
+  '1000-plus': 'RM\u00A01,000 or more',
+  '200-499': 'RM\u00A0200 to 499',
+  '50-99': 'RM\u00A050 to 99',
+  '500-999': 'RM\u00A0500 to 999',
+  'under-50': 'Under RM\u00A050',
 }
 
 export function giftSizesTakeaway(sizes: Analytics['giftSizes']) {

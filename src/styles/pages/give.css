@@ -275,6 +275,7 @@
   .hint {
     color: var(--color-fg-label);
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
     text-align: center;
 
     &.bad {
@@ -299,6 +300,7 @@
       display: block;
       color: var(--color-fg-secondary);
       font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
     }
 
     & .linkish {
@@ -334,6 +336,7 @@
 
       & b {
         font-size: var(--text-title);
+        line-height: var(--text-title--line-height);
         font-weight: 500;
       }
     }
@@ -498,6 +501,7 @@
         margin-right: 6px;
         color: var(--color-fg-secondary);
         font-size: var(--text-figure);
+        line-height: var(--text-figure--line-height);
         font-weight: 400;
         letter-spacing: 0;
       }

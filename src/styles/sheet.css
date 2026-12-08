@@ -76,9 +76,9 @@
     gap: 12px;
   }
   .sheet .title {
-    font-size: 1.0625rem;
-    line-height: 1.5rem;
-    font-weight: 500;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: var(--text-title--font-weight);
   }
 
   /* A long total, or large text, wraps the main action instead of widening the sheet. */

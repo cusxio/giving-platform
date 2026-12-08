@@ -72,10 +72,10 @@ describe("a year's change", () => {
 
 describe('a compact amount', () => {
   it.each([
-    [371_800, 'RM 372k'],
-    [1_530_000, 'RM 1.53M'],
-    [5500, 'RM 5.5k'],
-    [5000, 'RM 5k'],
+    [371_800, 'RM\u00A0372k'],
+    [1_530_000, 'RM\u00A01.53M'],
+    [5500, 'RM\u00A05.5k'],
+    [5000, 'RM\u00A05k'],
   ])('reads %d as %s', (amount, text) => {
     expect.hasAssertions()
 

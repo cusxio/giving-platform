@@ -26,12 +26,12 @@ export function compactMoney(amount: number, hidden: boolean) {
     return whole.format(amount, hidden)
   }
   if (thousands >= 1000) {
-    return `RM ${(amount / 1_000_000).toFixed(2)}M`
+    return `RM\u00A0${(amount / 1_000_000).toFixed(2)}M`
   }
   if (amount >= 10_000) {
-    return `RM ${thousands}k`
+    return `RM\u00A0${thousands}k`
   }
-  return `RM ${(amount / 1000).toFixed(1).replace(/\.0$/u, '')}k`
+  return `RM\u00A0${(amount / 1000).toFixed(1).replace(/\.0$/u, '')}k`
 }
 
 export const count = new Intl.NumberFormat('en-MY')

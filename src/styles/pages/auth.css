@@ -213,6 +213,7 @@
       box-shadow: var(--shadow-hair-strong);
       color: var(--color-fg);
       font-size: var(--text-figure);
+      line-height: var(--text-figure--line-height);
       font-weight: 500;
       text-align: center;
       caret-color: transparent;
@@ -284,5 +285,6 @@
 @layer components {
   .codewrap > input {
     font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
   }
 }

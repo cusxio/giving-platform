@@ -72,6 +72,7 @@
       margin-right: 6px;
       color: var(--color-fg-secondary);
       font-size: var(--text-figure);
+      line-height: var(--text-figure--line-height);
       font-weight: 400;
       letter-spacing: 0;
     }
@@ -84,6 +85,7 @@
     padding: 16px 4px 0;
     color: var(--color-fg-secondary);
     font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
 
     & span {
       display: flex;
@@ -137,6 +139,11 @@
       font-size: var(--text-label);
       line-height: var(--text-label--line-height);
       transition: background-color 160ms;
+
+      /* The month initial is a label, not the 80% that `small` would make it. */
+      & small {
+        font-size: inherit;
+      }
 
       &[aria-pressed='true'] {
         background-color: var(--color-surface);
@@ -201,6 +208,7 @@
       left: 20px;
       color: var(--color-fg-label);
       font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
       transform: translateY(-120%);
       pointer-events: none;
     }
@@ -261,6 +269,7 @@
     padding: 8px 4px 0;
     color: var(--color-fg-label);
     font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
   }
 
   .ov-gave {
@@ -285,6 +294,7 @@
       gap: 8px;
       color: var(--color-fg-label);
       font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
     }
 
     & i {
@@ -377,6 +387,7 @@
   .lr-amt {
     margin-left: auto;
     font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
     font-weight: 500;
     white-space: nowrap;
   }
@@ -426,6 +437,7 @@
       width: 40px;
       color: var(--color-fg-label);
       font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
       text-align: right;
     }
   }
@@ -480,6 +492,7 @@
 
       & b {
         font-size: var(--text-title);
+        line-height: var(--text-title--line-height);
         font-weight: 500;
       }
     }

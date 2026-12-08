@@ -189,9 +189,9 @@ describe('the period tab', () => {
     expect.hasAssertions()
 
     const page = await firstRender(true)
-    const withoutBands = page.replaceAll(/Under RM [\d,]+|RM [\d,]+ (?:to [\d,]+|or more)/gu, '')
+    const withoutBands = page.replaceAll(/Under RM\s[\d,]+|RM\s[\d,]+ (?:to [\d,]+|or more)/gu, '')
 
-    expect(page).toContain('RM •••')
+    expect(page).toContain('RM\u00A0•••')
     expect(withoutBands).not.toMatch(/RM\s?\d/u)
   })
 
@@ -203,6 +203,6 @@ describe('the period tab', () => {
     expect(page.match(/No gifts in this period\./gu)).toHaveLength(3)
     expect(page).toMatch(/Usual gift \(median\)\s+— under 10\s+Received each month/u)
     expect(page).not.toContain('Returning')
-    expect(page).not.toContain('Under RM 50')
+    expect(page).not.toContain('Under RM\u00A050')
   })
 })

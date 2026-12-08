@@ -19,7 +19,7 @@ export function GiftSizesPanel(props: { giftSizes: Analytics['giftSizes'] }) {
       {empty ? (
         <p className="px-6 py-8 text-center text-fg-secondary">No gifts in this period.</p>
       ) : (
-        <div className="px-2">
+        <div className="overflow-x-auto px-2">
           <table className="w-full border-collapse tabular-nums">
             <thead>
               <tr className="text-right">

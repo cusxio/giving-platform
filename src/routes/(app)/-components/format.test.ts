@@ -20,6 +20,6 @@ describe('an amount of money', () => {
   it('hides the digits while amounts are hidden', () => {
     expect.hasAssertions()
 
-    expect(money(1934.5, true)).toBe('RM •••')
+    expect(money(1934.5, true)).toBe('RM\u00A0•••')
   })
 })

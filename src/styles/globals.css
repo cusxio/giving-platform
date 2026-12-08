@@ -36,6 +36,7 @@
     line-height: var(--text-body--line-height);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   button:not(:disabled),

@@ -89,7 +89,7 @@ function DisplayGroup(props: { privacyMode: boolean }) {
       <SwitchRow
         act="hide-switch"
         checked={props.privacyMode}
-        hint="Shows RM ••• in place of every amount, share and total, on every page."
+        hint={'Shows RM\u00A0••• in place of every amount, share and total, on every page.'}
         label="Hide amounts"
         onCheckedChange={(checked) => {
           toggle.mutate(checked)
