@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router'
 import type { RefObject } from 'react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { FundDot, FundTile } from '#/components/fund-mark'
 import { CheckIcon, LockIcon, PlusIcon, RepeatIcon } from '#/components/icons'
@@ -11,6 +11,9 @@ import type { Fund } from '#/core/brand/funds'
 import { now } from '#/core/date'
 import { MASKED_AMOUNT } from '#/core/formatters'
 import type { LastGift } from '#/modules/history'
+import { fundAmountProblem } from '#/modules/payments'
+import type { GiveSearch, LinkedGift } from '#/routes/-hooks/fund-search'
+import { linkedGift } from '#/routes/-hooks/fund-search'
 import { useGiftAmounts } from '#/routes/-hooks/gift-amounts'
 import type { Amounts } from '#/routes/-hooks/give-amounts'
 import {
@@ -25,11 +28,51 @@ import {
 } from '#/routes/-hooks/give-amounts'
 import { lastGiftDay } from '#/routes/-hooks/last-gift'
 
+import { AmountSheet } from './amount-sheet'
+
 interface GivePageProps {
   /** Amounts are masked: the donor's Hide amounts setting. */
   hide: boolean
   /** The signed-in donor's last gift that can be given again, or `null`. */
   lastGift: LastGift | null
+  search: GiveSearch
+}
+
+/** One opening of the amount sheet. */
+interface Editing {
+  /** What the field starts with instead of the fund's amount. */
+  draft?: string
+  entry: number
+  fund: Fund
+  /** Opened by the URL, which closing it clears. */
+  fromLink: boolean
+}
+
+const inRange = (typed: string) => fundAmountProblem(Number(typed)) === null
+
+/** A link's amounts that can go through, in cents. */
+function goodPart(gift: LinkedGift) {
+  const good: LinkedGift = {}
+  for (const fund of funds) {
+    const typed = gift[fund]
+    if (typed !== undefined && inRange(typed)) {
+      good[fund] = typed
+    }
+  }
+  return centsOf(good)
+}
+
+/**
+ * The amount sheet a link opens: one fund's (`?sheet=amount&fund=tithe`), or a giving link's
+ * first amount out of range, shown with the hint in red so the donor sees why.
+ */
+function editingFromLink(search: GiveSearch): Editing | null {
+  if (search.sheet === 'amount' && search.fund !== undefined) {
+    return { entry: 0, fromLink: true, fund: search.fund }
+  }
+  const gift = linkedGift(search)
+  const fund = funds.find((each) => gift[each] !== undefined && !inRange(gift[each]))
+  return fund === undefined ? null : { draft: gift[fund], entry: 0, fromLink: true, fund }
 }
 
 /** A fund's row, found again after the page redraws it. */
@@ -41,13 +84,43 @@ const rowOf = (fund: Fund) =>
  * reviews them as one payment.
  */
 export function GivePage(props: GivePageProps) {
-  const { hide, lastGift } = props
-  const { amounts, dispatch } = useGiftAmounts()
+  const { hide, lastGift, search } = props
+  const { amounts: built, dispatch } = useGiftAmounts()
   const navigate = useNavigate()
   const againRow = useRef<HTMLButtonElement>(null)
+  const [editing, setEditing] = useState(() => editingFromLink(search))
+  const [amountOpen, setAmountOpen] = useState(editing !== null)
+  const returnTo = useRef<HTMLElement>(null)
+
+  // A giving link names the gift. While it is in the URL the page shows it; its amounts that can
+  // go through fill the gift being built, which the page shows once the link is gone.
+  const gift = linkedGift(search)
+  const linked = Object.keys(gift).length > 0
+  const amounts = linked ? goodPart(gift) : built
   const total = totalCents(amounts)
+  const giftKey = JSON.stringify(gift)
+  useEffect(() => {
+    const named = JSON.parse(giftKey) as LinkedGift
+    if (Object.keys(named).length === 0) {
+      return
+    }
+    dispatch({ amounts: goodPart(named), type: 'fill' })
+    if (!Object.values(named).every((typed) => inRange(typed))) {
+      // The amount sheet holds the amount out of range; the link has done its work.
+      void navigate({ replace: true, search: {}, to: '/' })
+    }
+  }, [dispatch, giftKey, navigate])
 
   useFillOnArrival(againRow)
+
+  const openAmount = (fund: Fund) => {
+    setEditing((last) => ({ entry: (last?.entry ?? 0) + 1, fromLink: false, fund }))
+    setAmountOpen(true)
+  }
+  const closeAmount = (fund: Fund) => {
+    returnTo.current = rowOf(fund)
+    setAmountOpen(false)
+  }
 
   return (
     <div className="page col flex flex-col gap-3">
@@ -80,7 +153,14 @@ export function GivePage(props: GivePageProps) {
       </div>
       <div className="card rows">
         {funds.map((fund) => (
-          <FundRow cents={amounts[fund]} fund={fund} key={fund} onOpen={() => {}} />
+          <FundRow
+            cents={amounts[fund]}
+            fund={fund}
+            key={fund}
+            onOpen={() => {
+              openAmount(fund)
+            }}
+          />
         ))}
       </div>
 
@@ -120,6 +200,39 @@ export function GivePage(props: GivePageProps) {
         <LockIcon size={14} />
         You pay on eGHL’s secure page.
       </p>
+
+      {editing !== null && (
+        <AmountSheet
+          cents={built[editing.fund]}
+          draft={editing.draft}
+          entry={editing.entry}
+          fund={editing.fund}
+          onDone={(cents) => {
+            dispatch({ cents, fund: editing.fund, type: 'set' })
+            closeAmount(editing.fund)
+          }}
+          onOpenChange={(open) => {
+            if (!open) {
+              closeAmount(editing.fund)
+            }
+          }}
+          onOpenChangeComplete={(open) => {
+            if (open) {
+              return
+            }
+            setEditing(null)
+            if (editing.fromLink && search.sheet === 'amount') {
+              void navigate({ replace: true, search: {}, to: '/' })
+            }
+          }}
+          onRemove={() => {
+            dispatch({ fund: editing.fund, type: 'remove' })
+            closeAmount(editing.fund)
+          }}
+          open={amountOpen}
+          returnTo={returnTo}
+        />
+      )}
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { lastGiftQuery } from '#/modules/history'
 import { savedPaymentMethodsQuery } from '#/modules/payments'
 
 import { GivePage } from './-components/giving-form/give-page'
+import type { GiveSearch } from './-hooks/fund-search'
 import { linkedGift, opensOnDetails, parseGiveSearch } from './-hooks/fund-search'
 
 export const Route = createFileRoute('/')({
@@ -59,25 +60,32 @@ function Give() {
   const authUser = useOptionalAuthUser()
   const user = authUser?.user
   const { donor } = Route.useRouteContext()
+  const search = Route.useSearch()
 
   if (user === undefined || donor === null) {
     return (
       <AppShell signIn variant="bare">
-        <GivePage hide={false} lastGift={null} />
+        <GivePage hide={false} lastGift={null} search={search} />
       </AppShell>
     )
   }
   return (
     <AppShell donor={shellDonor(user)} variant="app">
-      <DonorGive donor={donor} hide={authUser?.userSettings.privacyMode ?? false} />
+      <DonorGive donor={donor} hide={authUser?.userSettings.privacyMode ?? false} search={search} />
     </AppShell>
   )
 }
 
-function DonorGive(props: { donor: { journey: Journey; userId: number }; hide: boolean }) {
-  const { donor, hide } = props
+interface DonorGiveProps {
+  donor: { journey: Journey; userId: number }
+  hide: boolean
+  search: GiveSearch
+}
+
+function DonorGive(props: DonorGiveProps) {
+  const { donor, hide, search } = props
   const { data: lastGift } = useSuspenseQueryDeferred(lastGiftQuery(donor.userId, donor.journey))
-  return <GivePage hide={hide} lastGift={lastGift} />
+  return <GivePage hide={hide} lastGift={lastGift} search={search} />
 }
 
 type Journey = Parameters<typeof lastGiftQuery>[1]
