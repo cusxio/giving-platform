@@ -40,11 +40,9 @@ export function CodeStep(props: {
   const verifyOtp = useVerifyOtpMutation()
   const verifying = status.kind === 'verifying'
 
-  // The sixth digit answers in the same event that typed it.
   const verify = async (value: string) => {
     setStatus({ kind: 'verifying' })
     const res = await verifyOtp.mutateAsync({ email, mode, otp: value }).catch(() => null)
-    // A signed-in caller is already on its way home.
     if (res === undefined) {
       return
     }

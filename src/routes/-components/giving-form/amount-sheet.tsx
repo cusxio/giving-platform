@@ -41,10 +41,7 @@ export interface AmountSheetProps {
   returnTo: RefObject<HTMLElement | null>
 }
 
-/**
- * One fund's amount: typed, or picked from four, between RM 1 and RM 5,000,000. Give keeps it
- * mounted, because a sheet slides up only when `open` turns true after it mounted.
- */
+/** One fund's amount: typed, or picked from four, between RM 1 and RM 5,000,000. */
 export function AmountSheet(props: AmountSheetProps) {
   const { editing, onOpenChange, onOpenChangeComplete, open, returnTo } = props
   const input = useRef<HTMLInputElement>(null)
@@ -77,15 +74,12 @@ function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement 
   const [typed, setTyped] = useState(
     () => draft ?? (cents === undefined ? '' : String(centsToRinggit(cents))),
   )
-  // Decided once per opening: Done sets the amount before the sheet leaves, and a Remove button
-  // appearing then would grow the closing sheet.
   // oxlint-disable-next-line react/hook-use-state -- Read once per opening and never set.
   const [removable] = useState(cents !== undefined)
   const hint = useId()
   const ok = draftCents(typed)
   const bad = typed !== '' && ok === null
 
-  // The caret starts after what is there.
   useLayoutEffect(() => {
     const el = input.current
     el?.setSelectionRange(el.value.length, el.value.length)
@@ -99,7 +93,6 @@ function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement 
 
   return (
     <>
-      {/* The mirror shares the field's grid cell and sets its width, so the amount stays centred. */}
       <label
         className="entry"
         data-base-ui-swipe-ignore=""

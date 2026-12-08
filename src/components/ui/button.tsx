@@ -34,7 +34,6 @@ export function Button(props: ButtonProps) {
       focusableWhenDisabled={busy}
       {...rest}
     >
-      {/* The idle label keeps its room while the waiting label shows, so the button never resizes. */}
       <span className="btn-labels">
         <span className={busy ? 'invisible' : undefined}>{children}</span>
         {busy && (

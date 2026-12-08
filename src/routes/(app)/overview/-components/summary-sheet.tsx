@@ -29,7 +29,6 @@ export function SummarySheet(props: SummarySheetProps) {
   const { data } = useQuery({ ...giftsQuery(userId, journey, year), enabled: open })
   const name = [donor.firstName, donor.lastName].filter(Boolean).join(' ')
 
-  // The sheet takes its full height at once, so the gifts arriving move nothing in it.
   return (
     <Sheet label={`${year} summary`} onOpenChange={onOpenChange} open={open}>
       <Sheet.Header>{year} summary</Sheet.Header>

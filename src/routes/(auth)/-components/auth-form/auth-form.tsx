@@ -16,7 +16,6 @@ interface AuthFormProps extends AuthStep {
 /** Sign in and sign up: an email step, then a code step. */
 export function AuthForm(props: AuthFormProps) {
   const { email, from = {}, mode, onStep, step } = props
-  // Coming back from the code puts the cursor in the email at once.
   const [cameBack, setCameBack] = useState(false)
 
   if (step === 'code' && email !== undefined) {

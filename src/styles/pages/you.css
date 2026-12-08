@@ -26,7 +26,6 @@
     line-height: var(--text-small--line-height);
   }
 
-  /* .srow sets a zero border after .rows draws its hairline, so the rows draw it back. */
   .rows > :is(.srow, form) + .srow {
     border-top-width: 0.5px;
   }

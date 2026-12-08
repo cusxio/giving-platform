@@ -1,6 +1,6 @@
 /* Sign in, the code, sign up, the welcome steps, and the message pages. */
 @layer components {
-  /* ---- the frame: the ink behind the form ---- */
+  /* The frame: the ink behind the form. */
   .auth {
     position: relative;
     display: flex;
@@ -195,7 +195,7 @@
     }
   }
 
-  /* ---- the code: six boxes, the one being typed wears the halo ---- */
+  /* The code: six boxes, the one being typed wears the halo. */
   .code {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -234,7 +234,7 @@
     }
   }
 
-  /* ---- the message pages: the receipt's pieces in grey ---- */
+  /* The message pages: the receipt's pieces in grey. */
   .msg-mark {
     display: grid;
     place-items: center;

@@ -3,8 +3,6 @@
  * (pages.css), which the browser checks select by.
  */
 @layer components {
-  /* ---- give ---- */
-
   /* Give the same again: one row of what the last gift was made of. */
   .lr > .grow {
     display: flex;
@@ -182,8 +180,6 @@
     }
   }
 
-  /* ---- the amount sheet ---- */
-
   /*
    * RM, then the typed amount, centred. The field and its mirror share one grid cell, so the cell
    * is as wide as the text and the field fills it.
@@ -285,8 +281,6 @@
       color: var(--color-error);
     }
   }
-
-  /* ---- the review sheet ---- */
 
   /* Who gives. A long or unbroken name or email wraps instead of pushing the sheet wide (B05a). */
   .who {
@@ -468,8 +462,6 @@
     text-align: center;
   }
 
-  /* ---- the receipt ---- */
-
   .receipt {
     display: flex;
     flex-direction: column;
@@ -605,8 +597,7 @@
     }
   }
 
-  /* The receipt holds still when it arrives, even on a first load back from eGHL. Important, to
-     win over the reduced-motion page fade in components.css too. */
+  /* The receipt holds still when it arrives, even on a first load back from eGHL. */
   html:not([data-arrived]) .page.receipt {
     animation: none !important;
   }

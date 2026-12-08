@@ -69,9 +69,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         />
       </head>
       <body className="relative flex min-h-full flex-col">
-        {/* The gift being built lives above the routes, so leaving Give and coming back keeps it. */}
         <GiftAmountsProvider>{children}</GiftAmountsProvider>
-        {/* Sheets open here, outside the shell, so the shell can go inert under one. */}
         <div id="layer" />
         {import.meta.env.MODE === 'development' && (
           <TanStackDevtools

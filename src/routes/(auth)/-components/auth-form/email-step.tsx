@@ -46,7 +46,6 @@ export function EmailStep(props: {
     setSending(true)
     const res = await requestOtp.mutateAsync({ email: clean, mode }).catch(() => null)
     if (res?.type === 'SUCCESS') {
-      // The button keeps "Sending your code…" until the code step paints.
       onSent(clean)
       return
     }

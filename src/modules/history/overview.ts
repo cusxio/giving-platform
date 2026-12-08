@@ -188,7 +188,6 @@ function yearHero(gifts: readonly Gift[], year: number, now: TZDate, firstGift: 
 
   const months = Array.from({ length: 12 }, (_, month) => {
     const given = thisYear.filter((gift) => klMonth(gift.createdAt) === month)
-    // In the month still running, last year counts only up to today's date.
     const running = ongoing && month === nowMonth
     const before =
       ongoing && month > nowMonth
@@ -209,7 +208,6 @@ function yearHero(gifts: readonly Gift[], year: number, now: TZDate, firstGift: 
 
   const given = months.map((month) => month.funds.length > 0)
   const count = given.filter(Boolean).length
-  // Months count from the donor's first gift, so a first year never reads as months missed.
   const began = firstGift !== null && klYear(firstGift) === year ? klMonth(firstGift) : 0
   const open = (ongoing ? nowMonth + 1 : 12) - began
   const byToday = lastYear.filter(
@@ -382,7 +380,6 @@ export function summarizeOverview(year: OverviewYear, rows: OverviewRows, now: D
   const gifts = groupGifts(rows.giftItems)
   const shown = year === 'all' ? gifts : gifts.filter((gift) => klYear(gift.createdAt) === year)
   const firstGift = firstGiftOf(gifts, rows.successYears)
-  // The newest gift and the again row belong to the views that reach today, and to the year the page opens on.
   const reachesToday = year === 'all' || year === thisYear || year === opensOn
   const years = [...new Set([thisYear, ...rows.successYears])]
   // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.

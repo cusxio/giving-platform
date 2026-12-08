@@ -227,7 +227,6 @@ function renderAmounts(hidden: boolean) {
         onView: noop,
         view: 'months',
       }),
-      // January picked, as after a tap.
       createElement(MonthBars, { hero: yearHero, hidden, key: 'bars', month: 0, onMonth: noop }),
       createElement(AllYearsHero, { hero: allHero, hidden, key: 'all', onYear: noop }),
       createElement(ByFund, {

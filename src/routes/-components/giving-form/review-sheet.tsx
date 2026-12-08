@@ -92,7 +92,6 @@ function Review(props: ReviewProps) {
   )
   const [guest, setGuest] = useState(NO_GUEST)
   const [errors, setErrors] = useState<Partial<Record<GuestField, string>>>({})
-  // The address the server found an account for. The note shows while the email field holds it.
   const [emailWithAccount, setEmailWithAccount] = useState<string | null>(null)
   const emailInput = useRef<HTMLInputElement>(null)
   const start = useStartContributionMutation()
@@ -128,7 +127,6 @@ function Review(props: ReviewProps) {
     )
     switch (outcome.kind) {
       case 'redirect': {
-        // The sheet stays locked until the browser leaves for eGHL.
         globalThis.location.replace(outcome.url)
         return
       }

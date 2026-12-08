@@ -39,7 +39,6 @@ export function WelcomeForm(props: {
         lastName: values.lastName,
       })
       .catch(() => null)
-    // A signed-out caller is already on its way to login.
     if (res === undefined) {
       return
     }

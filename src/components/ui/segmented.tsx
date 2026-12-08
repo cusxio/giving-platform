@@ -10,8 +10,6 @@ interface SegmentedProps<T extends string> {
 /**
  * A switch between a few choices. The raised pill stays mounted and glides by transform, so a
  * second click mid-glide turns it from where it is.
- *
- *
  */
 export function Segmented<T extends string>(props: SegmentedProps<T>) {
   const { act, label, onChange, options, value } = props

@@ -26,7 +26,6 @@ export function KpiRow(props: { hidden: boolean; kpis: Analytics['kpis'] }) {
       note: `· ${count.format(donors.prior)} last year`,
       value: count.format(donors.value),
     },
-    // Under 10 gifts the median is a dash, as in the years table.
     isSmall(gifts.value)
       ? { label: 'Usual gift (median)', value: UNDER_TEN }
       : {

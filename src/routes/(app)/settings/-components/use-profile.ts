@@ -36,7 +36,6 @@ export function useProfile(user: Pick<User, 'firstName' | 'lastName'>) {
     const res = await updateUser
       .mutateAsync({ firstName: next.first, lastName: next.last })
       .catch(() => null)
-    // A signed-out donor is on the way to login.
     if (res === undefined) {
       return false
     }

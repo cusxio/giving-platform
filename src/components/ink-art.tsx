@@ -80,7 +80,6 @@ function paint(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false })
   const program = gl === null ? null : link(gl)
   if (gl === null || program === null) {
-    // No WebGL: the black behind the canvas stays.
     return () => {}
   }
 
@@ -126,7 +125,6 @@ function paint(canvas: HTMLCanvasElement) {
     frame = requestAnimationFrame(run)
   }
 
-  // A still frame has no loop to notice a new size, so a resize draws it again.
   const resized = new ResizeObserver(() => {
     if (still.matches) {
       restart()

@@ -36,8 +36,6 @@ export const Route = createFileRoute('/')({
   async loader({ context }) {
     const { donor, queryClient } = context
     const cards = { ...savedPaymentMethodsQuery(donor !== null), staleTime: 'static' as const }
-    // The review needs the saved cards. A link that opens on it waits for them; Give fetches them
-    // while the donor picks amounts.
     if (context.opensOnReview !== true) {
       void queryClient.query(cards).catch(() => {})
     }

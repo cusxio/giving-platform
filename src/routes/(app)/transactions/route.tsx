@@ -87,7 +87,6 @@ function RouteComponent() {
   const { data: gifts } = useSuspenseQueryDeferred(giftsQuery(userId, journey, year))
   const navigate = useNavigate({ from: Route.fullPath })
 
-  // Nothing moves on a pick: the list is redrawn in place and the page keeps its scroll.
   const pick = (next: GiftsSearch) => {
     void navigate({ replace: true, resetScroll: false, search: (prev) => ({ ...prev, ...next }) })
   }

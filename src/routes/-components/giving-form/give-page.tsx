@@ -93,8 +93,6 @@ export function GivePage(props: GivePageProps) {
   const [amountOpen, setAmountOpen] = useState(editing !== null)
   const returnTo = useRef<HTMLElement>(null)
 
-  // A giving link names the gift. While it is in the URL the page shows it; its amounts that can
-  // go through fill the gift being built, which the page shows once the link is gone.
   const gift = linkedGift(search)
   const linked = Object.keys(gift).length > 0
   const amounts = linked ? goodPart(gift) : built
@@ -107,15 +105,12 @@ export function GivePage(props: GivePageProps) {
     }
     dispatch({ amounts: goodPart(named), type: 'fill' })
     if (!Object.values(named).every((typed) => inRange(typed))) {
-      // The amount sheet holds the amount out of range; the link has done its work.
       void navigate({ replace: true, search: {}, to: '/' })
     }
   }, [dispatch, giftKey, navigate])
 
   useFillOnArrival(againRow)
 
-  // The review follows the URL: a gift that can go through opens it, and it closes when the gift
-  // leaves the URL. It keeps what it showed while it slides away.
   const router = useRouter()
   const fromGive = useLocation({ select: (location) => location.state.fromGive === true })
   const reviewButton = useRef<HTMLButtonElement>(null)
@@ -222,7 +217,6 @@ export function GivePage(props: GivePageProps) {
         You pay on eGHL’s secure page.
       </p>
 
-      {/* Both sheets stay mounted: a sheet slides up only when `open` turns true after it mounted. */}
       <AmountSheet
         editing={
           editing && {
@@ -271,7 +265,6 @@ export function GivePage(props: GivePageProps) {
             return
           }
           setReview(null)
-          // Closed by the donor, so the URL still names the gift. Give's own entry is behind it.
           if (reviewing !== null) {
             if (fromGive) {
               router.history.back()
@@ -287,7 +280,7 @@ export function GivePage(props: GivePageProps) {
 }
 
 /**
- * "Give the same again" from another page (ARCH 9): router state names the amounts. Give fills
+ * "Give the same again" from another page: router state names the amounts. Give fills
  * them once per history entry, leaves the review closed and puts focus on the again row.
  */
 function useFillOnArrival(againRow: RefObject<HTMLButtonElement | null>) {

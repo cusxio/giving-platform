@@ -5,7 +5,6 @@
 @layer components {
   .page.an {
     max-width: 1040px;
-    /* Important so it also beats the reduced-motion fade every other page keeps (ch-H3). */
     animation: none !important;
   }
 
@@ -39,8 +38,7 @@
 
   /*
    * Under 640, a table too wide for the screen stacks each row: the name and its headline value on
-   * one line, every other value under it beside its column's name (`data-label`). Important, as the
-   * cells carry their desk padding and alignment as utilities.
+   * one line, every other value under it beside its column's name (`data-label`).
    */
   @media (width < 40rem) {
     table.phone-stack {
@@ -137,7 +135,7 @@
 @layer utilities {
   /*
    * A pressable control whose colours change too: the press on --ease-out, the colours on a plain
-   * ease, as the Motion doc has it. In utilities, so it outranks `press` alone.
+   * ease. In utilities, so it outranks `press` alone.
    */
   .press.tint {
     transition-property: transform, color, background-color, box-shadow;

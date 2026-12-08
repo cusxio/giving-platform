@@ -104,14 +104,11 @@ function RouteComponent() {
   const [summary, setSummary] = useState(false)
   const picker = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
-  // The sheet's gifts start loading when the donor reaches for the button.
   const readSummary = (summaryYear: number) => {
     queryClient.query(giftsQuery(user.id, user.journey, summaryYear)).catch(() => null)
   }
   const today = now(clientTz)
   const { everGave } = data
-  // A year opens at once: All years, the likeliest switch, is read as soon as the page shows, and
-  // the other years when the donor reaches for the picker.
   const readYear = (year: Year | undefined) => {
     queryClient
       .query({ ...overviewQuery(user.id, user.journey, year), staleTime: 'static' })
@@ -124,7 +121,6 @@ function RouteComponent() {
         .catch(() => null)
     }
   }, [everGave, queryClient, user.id, user.journey])
-  // The summary sheet's gifts too, so it opens complete; a phone's tap leaves no time to read them.
   const shownYear = data.year
   useEffect(() => {
     if (everGave && shownYear !== 'all') {

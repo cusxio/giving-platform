@@ -86,7 +86,6 @@ export function Sheet(props: SheetProps) {
         onOpenChangeComplete={onOpenChangeComplete}
         open={shown}
       >
-        {/* A field near the foot stays above a phone's keyboard. */}
         <Drawer.VirtualKeyboardProvider>
           <Drawer.Portal container={layer()}>
             <Drawer.Backdrop className="scrim" ref={scrim} />
@@ -276,7 +275,6 @@ function listenToFingers(
       return
     }
     const travel = Number.parseFloat(sheet.style.getPropertyValue('--drawer-swipe-movement-y'))
-    // A finger that stopped before it let go has no speed left, whatever it moved at earlier.
     const recent = samples.filter(([at]) => event.timeStamp - at <= 100)
     const [a, b] = [recent.at(0), recent.at(-1)]
     const speed = a && b && a !== b ? (b[1] - a[1]) / Math.max(1, b[0] - a[0]) : 0

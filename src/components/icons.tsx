@@ -85,10 +85,9 @@ export const SproutIcon = icon(
 /** `down` */
 export const ChevronDownIcon = icon(<path d="M6 9.5l6 6 6-6" />)
 
-/** `chev`. @public until a page uses it. */
+/** `chev`. */
 export const ChevronRightIcon = icon(<path d="M9.5 6l6 6-6 6" />)
 
-/** @public until a page uses it. */
 export const PlusIcon = icon(<path d="M12 5.5v13M5.5 12h13" />)
 
 export const LockIcon = icon(
