@@ -21,8 +21,8 @@ export interface FixtureGift {
   status: 'failed' | 'pending' | 'success'
 }
 
-/** A saved card (`saved_payment_methods`). The token is a placeholder eGHL never sees. */
-export interface FixtureCard {
+/** A saved card (`saved_payment_methods`). The token is a placeholder that only reaches the intercepted eGHL URL. */
+interface FixtureCard {
   /** YYYYMM, the month the card expires. */
   exp: string
   holder: string
