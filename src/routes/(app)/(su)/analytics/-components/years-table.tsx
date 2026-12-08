@@ -13,7 +13,7 @@ export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
   const growth = growthNote(everyYear, hidden)
 
   return (
-    <Card aria-labelledby="years-title" className="flex flex-col overflow-hidden" delay={240}>
+    <Card aria-labelledby="years-title" className="flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 px-6 pt-5.5 pb-3.5">
         <h2 className="text-title" id="years-title">
           Year by year

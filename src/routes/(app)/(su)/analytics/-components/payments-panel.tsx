@@ -22,7 +22,7 @@ export function PaymentsPanel(props: { payments: Analytics['payments'] }) {
   const attempts = methods.reduce((sum, row) => sum + row.attempts, 0)
 
   return (
-    <Card aria-labelledby="payments-title" className="flex flex-col overflow-hidden" delay={360}>
+    <Card aria-labelledby="payments-title" className="flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-6 pt-5.5 pb-2.5">
         <h2 className="text-title" id="payments-title">
           Payments

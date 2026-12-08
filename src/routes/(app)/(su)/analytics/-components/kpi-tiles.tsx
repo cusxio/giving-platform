@@ -41,11 +41,10 @@ export function KpiTiles(props: { kpis: readonly Kpi[]; minWidth: 220 | 240 }) {
           : 'grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))]',
       )}
     >
-      {props.kpis.map((kpi, index) => (
+      {props.kpis.map((kpi) => (
         <div
-          className="flex animate-rise flex-col gap-2.5 rounded-card border border-hairline bg-surface px-6 py-5.5"
+          className="flex flex-col gap-2.5 rounded-card border border-hairline bg-surface px-6 py-5.5"
           key={kpi.label}
-          style={{ animationDelay: `${(40 + index * 40).toString()}ms` }}
         >
           <dt className="text-[14px] text-fg-secondary">{kpi.label}</dt>
           <dd className="text-[28px] leading-[1.1] font-medium tracking-[-0.03em] tabular-nums lg:text-[30px]">

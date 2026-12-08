@@ -56,7 +56,7 @@ export function DonorsPanel(props: {
 }) {
   const { donors, gaveAgain } = props
   return (
-    <Card aria-labelledby="donors-title" className="flex flex-col overflow-hidden" delay={240}>
+    <Card aria-labelledby="donors-title" className="flex flex-col overflow-hidden">
       <h2 className="px-6 pt-5.5 pb-2.5 text-title" id="donors-title">
         Donors
       </h2>

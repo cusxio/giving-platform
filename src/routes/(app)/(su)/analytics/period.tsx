@@ -41,7 +41,7 @@ function RouteComponent() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="mx-1 flex animate-rise flex-col gap-3 [animation-delay:20ms]">
+      <div className="mx-1 flex flex-col gap-3">
         <PeriodPicker period={data.period} today={data.today} />
         <p aria-live="polite" className="text-pretty text-fg-secondary">
           {`All donors, ${rangeText(data.period)}, compared with the same days a year earlier, ${rangeText(data.compare)}.`}
@@ -64,7 +64,7 @@ function RouteComponent() {
       <PaymentsPanel payments={data.payments} />
 
       {sentences.some((sentence) => sentence !== null) && (
-        <Card aria-label="Who gives, and when" className="flex flex-col px-6 py-1" delay={400}>
+        <Card aria-label="Who gives, and when" className="flex flex-col px-6 py-1">
           {sentences.map(
             (sentence) =>
               sentence !== null && (

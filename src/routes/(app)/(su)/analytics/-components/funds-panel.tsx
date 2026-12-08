@@ -38,7 +38,7 @@ export function FundsPanel(props: FundsPanelProps) {
   const total = funds.reduce((sum, fund) => sum + fund.amount, 0)
 
   return (
-    <Card aria-labelledby="funds-title" className="flex flex-col overflow-hidden" delay={320}>
+    <Card aria-labelledby="funds-title" className="flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-4.5 pr-5 pb-2.5 pl-6">
         <h2 className="text-title" id="funds-title">
           Funds

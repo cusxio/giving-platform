@@ -90,7 +90,7 @@ function Plot(props: PlotProps) {
 
   return (
     <div className="flex flex-col gap-2 pt-3.5">
-      <div className="relative h-65 animate-swap" key={measure}>
+      <div className="relative h-65">
         <svg
           aria-label={chartLabel(props, top)}
           className="absolute inset-0 size-full overflow-visible"
@@ -186,7 +186,7 @@ function Plot(props: PlotProps) {
         {today && measure === 'running' && (
           <span
             aria-hidden
-            className="absolute size-2.5 -translate-1/2 animate-pop rounded-full bg-fg shadow-[0_0_0_5px_rgb(242_242_242/0.14)] [animation-delay:320ms] [animation-fill-mode:both]"
+            className="absolute size-2.5 -translate-1/2 rounded-full bg-fg shadow-[0_0_0_5px_rgb(242_242_242/0.14)]"
             style={{ left: todayX, top: percentOf(yOf(soFar, top), HEIGHT) }}
           />
         )}
@@ -238,7 +238,7 @@ export function PacePanel(props: { everyYear: EveryYear; hidden: boolean }) {
   const estimate = estimateOf(everyYear)
 
   return (
-    <Card aria-labelledby="pace-title" className="flex flex-col gap-5 px-6 pt-6" delay={200}>
+    <Card aria-labelledby="pace-title" className="flex flex-col gap-5 px-6 pt-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1.5">
           <h2 className="text-title" id="pace-title">

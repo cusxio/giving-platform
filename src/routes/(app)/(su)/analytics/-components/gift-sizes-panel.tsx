@@ -8,7 +8,7 @@ import { BAND_LABELS, giftSizesTakeaway } from './period-readouts'
 export function GiftSizesPanel(props: { giftSizes: Analytics['giftSizes'] }) {
   const { giftSizes } = props
   return (
-    <Card aria-labelledby="sizes-title" className="flex flex-col overflow-hidden" delay={280}>
+    <Card aria-labelledby="sizes-title" className="flex flex-col overflow-hidden">
       <div className="flex flex-col gap-1.5 px-6 pt-5.5 pb-2.5">
         <h2 className="text-title" id="sizes-title">
           Gift sizes

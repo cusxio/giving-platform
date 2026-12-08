@@ -108,7 +108,7 @@ export function PeriodPicker(props: PeriodPickerProps) {
       {open && (
         <form
           aria-label="Choose dates"
-          className="flex animate-rise flex-col gap-3 rounded-card border border-hairline bg-surface px-5 py-4"
+          className="flex flex-col gap-3 rounded-card border border-hairline bg-surface px-5 py-4"
           id={formId}
           noValidate
           onSubmit={(event) => {

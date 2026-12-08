@@ -34,7 +34,7 @@ export function Attention(props: { attention: Analytics['attention'] }) {
   return (
     <section
       aria-labelledby="attention-title"
-      className="flex animate-rise flex-col overflow-hidden rounded-card border border-confirming/35 bg-surface [animation-delay:30ms]"
+      className="flex flex-col overflow-hidden rounded-card border border-confirming/35 bg-surface"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 pt-5 pb-2.5">
         <h2 className="flex items-center gap-3 text-title" id="attention-title">

@@ -41,7 +41,7 @@ export function MonthlyPanel(props: {
   const note = partialMonthsNote(data.period)
 
   return (
-    <Card aria-labelledby="monthly-title" className="flex flex-col gap-5 px-6 pt-6" delay={200}>
+    <Card aria-labelledby="monthly-title" className="flex flex-col gap-5 px-6 pt-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1.5">
           <h2 className="text-title" id="monthly-title">
@@ -67,7 +67,7 @@ export function MonthlyPanel(props: {
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="relative h-60 animate-swap">
+        <div className="relative h-60">
           {!hidden &&
             [top, top / 2].map((value) => (
               <span
@@ -164,7 +164,6 @@ export function MonthlyPanel(props: {
                   onMouseEnter={() => {
                     setPicked(index)
                   }}
-                  title={monthYearText(bar.month)}
                   type="button"
                 />
               )

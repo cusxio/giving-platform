@@ -2,21 +2,12 @@ import type { ComponentProps, ReactNode } from 'react'
 
 import { cx } from '#/styles/cx'
 
-interface CardProps extends ComponentProps<'section'> {
-  /** Staggers the card's rise after the ones above it. */
-  delay: number
-}
-
-/** A card of the analytics pages. It rises into place, `delay` after the page starts. */
-export function Card(props: CardProps) {
-  const { className, delay, style, ...rest } = props
+/** A card of the analytics pages. */
+export function Card(props: ComponentProps<'section'>) {
+  const { className, ...rest } = props
   return (
     <section
-      className={cx(
-        'min-w-0 animate-rise rounded-card border border-hairline bg-surface',
-        className,
-      )}
-      style={{ animationDelay: `${delay.toString()}ms`, ...style }}
+      className={cx('min-w-0 rounded-card border border-hairline bg-surface', className)}
       {...rest}
     />
   )
@@ -56,7 +47,7 @@ export function ShareBar(props: { color: string; share: number }) {
   return (
     <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-well">
       <span
-        className="block h-full origin-left rounded-full transition-transform duration-320 ease-(--ease-calm)"
+        className="block h-full origin-left rounded-full"
         style={{ backgroundColor: props.color, transform: `scaleX(${share.toString()})` }}
       />
     </span>

@@ -24,7 +24,7 @@ function RouteComponent() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="mx-1 animate-rise text-fg-secondary [animation-delay:20ms]">
+      <p className="mx-1 text-fg-secondary">
         {`All donors, every year since ${data.firstYear.toString()}. Pick Period to look at a date range.`}
       </p>
 

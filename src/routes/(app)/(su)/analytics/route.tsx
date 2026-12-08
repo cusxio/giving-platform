@@ -19,7 +19,7 @@ function RouteComponent() {
   const { privacyMode } = useAuthUser().userSettings
   return (
     <div className="flex flex-col pb-4">
-      <header className="flex animate-rise flex-wrap items-end justify-between gap-4 px-1 pt-7 pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-1 pt-7 pb-6">
         <h1 className="text-[28px] leading-[1.15] font-medium tracking-[-0.025em]">Analytics</h1>
         <div className="flex items-center gap-2.5">
           <nav
