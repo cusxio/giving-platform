@@ -50,15 +50,30 @@ export async function launch() {
   browser = await chromium.launch(executablePath === undefined ? {} : { executablePath })
 }
 
+// A context can hang on close (one torn down mid-navigation did), so a close waits this long at most.
+const CLOSE_MS = 5000
+
+/** Settles when `work` does or after `ms`, whichever is first, and never rejects. */
+async function bounded(work: Promise<unknown>, ms: number) {
+  let timer: NodeJS.Timeout | undefined
+  await Promise.race([
+    work.catch(() => {}),
+    new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, ms)
+    }),
+  ])
+  clearTimeout(timer)
+}
+
 /** Closes what a check left open, so a throw mid-check never leaks a context into the next. */
 export async function closeLeftovers() {
-  await Promise.all([...live].map((ctx) => ctx.close().catch(() => {})))
+  await Promise.all([...live].map((ctx) => bounded(ctx.close(), CLOSE_MS)))
   live.clear()
 }
 
 export async function shutdown() {
   await closeLeftovers()
-  await browser?.close()
+  await bounded(browser?.close() ?? Promise.resolve(), CLOSE_MS)
 }
 
 export interface PageOptions {
@@ -102,10 +117,22 @@ export const desk = (dpr = 1, extra: BrowserContextOptions = {}): BrowserContext
   ...extra,
 })
 
-// The prototype waited 1100ms between Pay and the receipt. React calls the server first, so the
-// stub holds eGHL's page until 1100ms after the last server-function call, then sends the receipt.
+// The prototype waited 1100ms between Pay and the receipt. The stub holds Pay's server call
+// (startContribution) that long, then answers every eGHL request at once with a redirect to a
+// fixture receipt, so nothing reaches eGHL. Holding the eGHL navigation instead blocks
+// page.evaluate while it is pending.
 const PAY_HOLD_MS = 1100
 const EGHL = /e-ghl\.com/u
+const SERVER_FN = /\/_serverFn\/(?<id>[^/?]+)/u
+
+/** In dev, a server function's id is base64url JSON naming its file and export. */
+function isStartContribution(url: string) {
+  const id = SERVER_FN.exec(url)?.groups?.id
+  return (
+    id !== undefined &&
+    Buffer.from(id, 'base64url').toString().includes('"export":"startContribution_')
+  )
+}
 
 export async function tab(opts: PageOptions): Promise<Tab> {
   if (browser === undefined) {
@@ -126,16 +153,22 @@ export async function tab(opts: PageOptions): Promise<Tab> {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
 
-  let lastCall = 0
-  page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().includes('/_serverFn/')) {
-      lastCall = Date.now()
-    }
-  })
-  await ctx.route(EGHL, async (route) => {
-    await sleep(Math.max(0, PAY_HOLD_MS - (Date.now() - lastCall)))
-    await route.fulfill({ headers: { location: BASE + receiptPath(as) }, status: 302 })
-  })
+  // A check may close its tab while the call is held; then there is nothing left to answer.
+  await ctx.route(
+    (url) => isStartContribution(url.href),
+    async (route) => {
+      const response = await route.fetch().catch(() => null)
+      if (response === null) {
+        await route.abort().catch(() => {})
+        return
+      }
+      await sleep(PAY_HOLD_MS)
+      await route.fulfill({ response }).catch(() => {})
+    },
+  )
+  await ctx.route(EGHL, (route) =>
+    route.fulfill({ headers: { location: BASE + receiptPath(as) }, status: 302 }),
+  )
 
   const cdp = await ctx.newCDPSession(page)
   if (opts.insets) {
@@ -155,7 +188,7 @@ export async function tab(opts: PageOptions): Promise<Tab> {
   }
   const close = async () => {
     live.delete(ctx)
-    await ctx.close().catch(() => {})
+    await bounded(ctx.close(), CLOSE_MS)
   }
   return { as, cdp, close, ctx, errors, page }
 }

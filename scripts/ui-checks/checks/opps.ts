@@ -81,12 +81,41 @@ export const checks: Check[] = [
       // Rewritten: the prototype compared its patched Give page with a full repaint. React has no
       // patch path, so the filled Give page must come back the same after a round trip to Gifts.
       await p.waitForTimeout(400)
+      // A canonical walk of #main: tag, sorted attributes, and each run of text trimmed. The server
+      // render and the client render differ only in React's <!-- --> text separators and in
+      // attribute order, so comments are dropped and the text around them joined.
       const norm = () =>
-        p.evaluate(() =>
-          (document.querySelector('#main')?.innerHTML ?? '')
-            .replaceAll(/ style="[^"]*"/gu, '')
-            .replaceAll(' tabindex="-1"', ''),
-        )
+        p.evaluate(() => {
+          const walk = (el: Element): string => {
+            const attrs = [...el.attributes]
+              .filter((a) => a.name !== 'style' && !(a.name === 'tabindex' && a.value === '-1'))
+              .map((a) => `${a.name}="${a.value}"`)
+              // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+              .sort()
+            const parts: string[] = []
+            let text = ''
+            const flush = () => {
+              const trimmed = text.replaceAll(/\s+/gu, ' ').trim()
+              if (trimmed !== '') {
+                parts.push(trimmed)
+              }
+              text = ''
+            }
+            for (const node of el.childNodes) {
+              if (node instanceof Element) {
+                flush()
+                parts.push(walk(node))
+              } else if (node.nodeType === Node.TEXT_NODE) {
+                text += node.textContent ?? ''
+              }
+            }
+            flush()
+            const tag = el.tagName.toLowerCase()
+            return `<${[tag, ...attrs].join(' ')}>${parts.join('')}</${tag}>`
+          }
+          const main = document.querySelector('#main')
+          return main ? walk(main) : ''
+        })
       const before = await norm()
       await clientNav(p, HREF.gifts)
       await p.waitForTimeout(300)
@@ -96,7 +125,7 @@ export const checks: Check[] = [
       report(
         K('O2'),
         before !== '' && before === after,
-        `Give after a round trip to Gifts ${before === after ? 'matches' : 'differs from'} Give before it (${before.length} / ${after.length} chars of #main)`,
+        `Give after a round trip to Gifts ${before === after ? 'matches' : 'differs from'} Give before it (${before.length} / ${after.length} chars of canonical #main)`,
       )
 
       await p.focus('[data-act="clear"]')

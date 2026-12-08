@@ -21,7 +21,18 @@ export interface FixtureGift {
   status: 'failed' | 'pending' | 'success'
 }
 
+/** A saved card (`saved_payment_methods`). The token is a placeholder that only reaches the intercepted eGHL URL. */
+interface FixtureCard {
+  /** YYYYMM, the month the card expires. */
+  exp: string
+  holder: string
+  mask: string
+  token: string
+  type: string
+}
+
 export interface FixtureUser {
+  card?: FixtureCard
   email: string
   firstName: string
   gifts: FixtureGift[]
@@ -210,6 +221,14 @@ const LONG_LAST = 'Wiśniewska-Kowalczyk-Oberhauser'
 
 export const FIXTURES: Record<CaseName, FixtureUser> = {
   demo: {
+    // The prototype's "Visa ending 4242, Expires 08/28", so Give shows "Pay with".
+    card: {
+      exp: `${2028 + SHIFT}08`,
+      holder: 'DANIEL TAN',
+      mask: '424242******4242',
+      token: `${ID_PREFIX}-demo-card`,
+      type: 'VISA',
+    },
     email: `demo@${FIXTURE_DOMAIN}`,
     firstName: 'Daniel',
     gifts: numbered(`${ID_PREFIX}DEMO`, DEMO_GIFTS),

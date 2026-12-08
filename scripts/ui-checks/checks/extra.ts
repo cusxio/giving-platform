@@ -24,40 +24,44 @@ const at = (onPhone: boolean, route: RouteName) => (onPhone ? phone(route) : des
 const focusIs = (t: Tab, sel: string) =>
   t.page.evaluate((s) => document.activeElement?.matches(s) ?? false, sel)
 
-export const checks: Check[] = [
-  {
-    keys: [K('G1-review'), K('G1-gift'), K('G1-amount')],
-    async run(report) {
-      for (const route of ['review', 'gift', 'amount'] as const) {
-        const t = await phone(route)
-        const s0 = await box(t.page, '.sheet')
-        const g = await box(t.page, '.grab')
-        const from = { x: g.x + g.w / 2, y: g.y + 6 }
-        let mid = 0
-        await drag(t.cdp, from, { x: from.x, y: from.y + s0.h * 0.6 }, 16, 480, async (step) => {
-          if (step === 6) {
-            const now = await rect(t.page, '.sheet')
-            mid = (now?.y ?? s0.y) - s0.y
-          }
-        })
-        await touch(t.cdp, 'touchEnd')
-        await sleep(700)
-        const closed = !(await hasSheet(t.page))
-        await go(t, route)
-        const s1 = await box(t.page, '.sheet')
-        await drag(t.cdp, from, { x: from.x, y: from.y + 40 }, 8, 400)
-        await touch(t.cdp, 'touchEnd')
-        await sleep(700)
-        const back = await rect(t.page, '.sheet')
-        report(
-          K(`G1-${route}`),
-          mid > s0.h * 0.15 && closed && back !== null && Math.abs(back.y - s1.y) < 2,
-          `moved ${Math.round(mid)}px mid-drag, closed=${closed}, after short drag y ${back ? Math.round(back.y - s1.y) : 'gone'}`,
-        )
-        await t.close()
+/** G1 on one sheet route: a long drag closes the sheet, a short one springs back. */
+const g1 = (route: 'amount' | 'gift' | 'review'): Check => ({
+  keys: [K(`G1-${route}`)],
+  async run(report) {
+    const t = await phone(route)
+    const s0 = await box(t.page, '.sheet')
+    const g = await box(t.page, '.grab')
+    const from = { x: g.x + g.w / 2, y: g.y + 6 }
+    let mid = 0
+    await drag(t.cdp, from, { x: from.x, y: from.y + s0.h * 0.6 }, 16, 480, async (step) => {
+      if (step === 6) {
+        const now = await rect(t.page, '.sheet')
+        mid = (now?.y ?? s0.y) - s0.y
       }
-    },
+    })
+    await touch(t.cdp, 'touchEnd')
+    await sleep(700)
+    const closed = !(await hasSheet(t.page))
+    await go(t, route)
+    const s1 = await box(t.page, '.sheet')
+    await drag(t.cdp, from, { x: from.x, y: from.y + 40 }, 8, 400)
+    await touch(t.cdp, 'touchEnd')
+    await sleep(700)
+    const back = await rect(t.page, '.sheet')
+    report(
+      K(`G1-${route}`),
+      mid > s0.h * 0.15 && closed && back !== null && Math.abs(back.y - s1.y) < 2,
+      `moved ${Math.round(mid)}px mid-drag, closed=${closed}, after short drag y ${back ? Math.round(back.y - s1.y) : 'gone'}`,
+    )
+    await t.close()
   },
+})
+
+export const checks: Check[] = [
+  // One check per route, so a route without a sheet fails only its own row.
+  g1('review'),
+  g1('gift'),
+  g1('amount'),
   {
     // Rewritten: the prototype read location.hash; React lands on the receipt's pathname.
     keys: [K('G2')],
