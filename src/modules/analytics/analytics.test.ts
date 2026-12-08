@@ -490,6 +490,45 @@ describe('the analytics statements', () => {
     expect(sql).toContain('group by "transactions"."user_id"')
   })
 
+  it('keep every sum a bigint, since a long period passes int4', async () => {
+    expect.hasAssertions()
+
+    const statements = await Promise.all(
+      [
+        periodTotals(windows.period),
+        monthlyByFund(windows.period),
+        donorWindows(windows),
+        fundTotals(windows.period),
+        yearTotals(),
+        weeklyTotalsByYear(),
+        giftSizeBands(windows.period, GIFT_BAND_BOUNDS),
+      ].map((query) => sqlOf(query)),
+    )
+
+    for (const sql of statements) {
+      expect(sql).toContain('SUM(')
+      expect(sql).not.toMatch(/SUM\([^)]*\)(?: FILTER \(WHERE .*?\))?, 0\)::integer/u)
+    }
+  })
+
+  it('reads a total past RM 21,474,836.47 as the number Postgres sent', async () => {
+    expect.hasAssertions()
+
+    const db = createDriverDb(() =>
+      Promise.resolve({
+        rowCount: 1,
+        rows: [[3, 12, '2147483648', 2, 5000, '12000000000', '11852516352', 10]],
+      }),
+    )
+    const totals = okValue(await db.run(periodTotals(windows.period)))
+
+    expect(totals).toMatchObject({
+      guestAmount: 2_147_483_648,
+      received: 12_000_000_000,
+      userAmount: 11_852_516_352,
+    })
+  })
+
   it("reads each transaction's newest payments row", async () => {
     expect.hasAssertions()
 

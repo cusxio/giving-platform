@@ -25,7 +25,7 @@ const countedWithin = (span: Span) =>
 const localTime = sql`(${transactions.createdAt} AT TIME ZONE '${sql.raw(clientTz)}')`
 
 const sumWhere = (where: SQL | undefined) =>
-  sql<number>`COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${where}), 0)::integer`
+  sql<number>`COALESCE(SUM(${transactions.amount}) FILTER (WHERE ${where}), 0)`.mapWith(Number)
 
 const countWhere = (where: SQL | undefined) =>
   sql<number>`(COUNT(*) FILTER (WHERE ${where}))::integer`
@@ -98,7 +98,9 @@ export const donorWindows = defineQuery(
 )
 
 const itemSumAs = (createdAs: 'guest' | 'user') =>
-  sql<number>`COALESCE(SUM(${transactionItems.amount}) FILTER (WHERE ${eq(transactions.createdAs, createdAs)}), 0)::integer`
+  sql<number>`COALESCE(SUM(${transactionItems.amount}) FILTER (WHERE ${eq(transactions.createdAs, createdAs)}), 0)`.mapWith(
+    Number,
+  )
 
 export const fundTotals = defineQuery(
   'analytics.fundTotals',
