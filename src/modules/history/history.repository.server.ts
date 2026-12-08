@@ -157,7 +157,11 @@ export const transactionById = defineQuery(
   (db, transactionId: TransactionId) =>
     db
       .select({
-        payment: { message: payments.message, paidAt: payments.paidAt },
+        payment: {
+          message: payments.message,
+          method: payments.paymentMethod,
+          paidAt: payments.paidAt,
+        },
         transaction: {
           amount: transactions.amount,
           createdAt: transactions.createdAt,

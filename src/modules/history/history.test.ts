@@ -10,6 +10,7 @@ import { recordingLogger } from '#/server/testing/recording-logger'
 import { errValue, okValue } from '#/server/testing/result'
 import { MEMBER, testContext } from '#/server/testing/test-context'
 
+import { paidWith } from './gifts'
 import { TransactionNotFound } from './history.errors'
 import type { getAvailableYears, getGifts, getOverview, getTransaction } from './history.functions'
 import {
@@ -44,18 +45,22 @@ const transaction = {
 }
 const PAID_AT = new Date('2025-02-01T02:01:00Z')
 interface Found {
-  payment: { message: null | string; paidAt: Date | null } | null
+  payment: { message: null | string; method: null | string; paidAt: Date | null } | null
   transaction: typeof transaction
 }
-const found: Found = { payment: { message: 'Approved', paidAt: PAID_AT }, transaction }
+const found: Found = {
+  payment: { message: 'Approved', method: 'CC', paidAt: PAID_AT },
+  transaction,
+}
 const items = [{ amountInCents: 5000, fundName: 'Tithe' }]
 const detail = {
   amount: 50,
   createdAt: transaction.createdAt,
-  give: { tithe: 50 },
+  fill: { tithe: 5000 },
   id: transaction.id,
   items: [{ amount: 50, fundName: 'Tithe' }],
   paidAt: PAID_AT,
+  paidWith: 'Card',
   status: 'success',
   told: null,
 }
@@ -177,7 +182,7 @@ describe('a transaction detail', () => {
     expect.hasAssertions()
 
     const failed: Found = {
-      payment: { message: 'The bank declined the card.', paidAt: null },
+      payment: { message: 'The bank declined the card.', method: 'DD', paidAt: null },
       transaction: { ...transaction, status: 'failed' },
     }
 
@@ -188,7 +193,12 @@ describe('a transaction detail', () => {
           { transactionId: transaction.id, viewerId: 2 },
         ),
       ),
-    ).toMatchObject({ paidAt: null, status: 'failed', told: 'The bank declined the card.' })
+    ).toMatchObject({
+      paidAt: null,
+      paidWith: 'Online banking',
+      status: 'failed',
+      told: 'The bank declined the card.',
+    })
   })
 
   it('reads a gift without a payment reply, and gives nothing again for a closed fund', async () => {
@@ -200,7 +210,22 @@ describe('a transaction detail', () => {
 
     expect(
       okValue(await findOwnTransaction({ db }, { transactionId: transaction.id, viewerId: 2 })),
-    ).toMatchObject({ give: null, paidAt: null, told: null })
+    ).toMatchObject({ fill: null, paidAt: null, paidWith: null, told: null })
+  })
+
+  it('adds up a fund named twice, in cents, to give the same again', async () => {
+    expect.hasAssertions()
+
+    const db = dbWith(found, [
+      { amountInCents: 4000, fundName: 'Offering' },
+      { amountInCents: 80_000, fundName: 'Tithe' },
+      { amountInCents: 1050, fundName: 'Offering' },
+      { amountInCents: 900, fundName: 'Building' },
+    ])
+
+    expect(
+      okValue(await findOwnTransaction({ db }, { transactionId: transaction.id, viewerId: 2 })),
+    ).toMatchObject({ fill: { offering: 5050, tithe: 80_000 } })
   })
 
   it('reads the latest payment reply with the gift', async () => {
@@ -213,7 +238,8 @@ describe('a transaction detail', () => {
       {
         params: [transaction.id, 1],
         sql: [
-          'select "payments"."message", "payments"."paid_at", "transactions"."amount",',
+          'select "payments"."message", "payments"."payment_method", "payments"."paid_at",',
+          '"transactions"."amount",',
           '"transactions"."created_at", "transactions"."id", "transactions"."status",',
           '"transactions"."user_id" from "transactions"',
           'left join "payments" on "payments"."transaction_id" = "transactions"."id"',
@@ -304,6 +330,22 @@ describe('a transaction detail', () => {
         op: `${transactionById.queryName} + ${transactionItemsOf.queryName}`,
       },
     ])
+  })
+})
+
+describe('how a gift was paid', () => {
+  it.each([
+    ['CC', 'Card'],
+    ['DD', 'Online banking'],
+    ['WA', 'E-wallet'],
+    ['ANY', null],
+    ['OTC', null],
+    ['toString', null],
+    [null, null],
+  ])('reads %s as %s', (method, shown) => {
+    expect.hasAssertions()
+
+    expect(paidWith(method)).toBe(shown)
   })
 })
 
