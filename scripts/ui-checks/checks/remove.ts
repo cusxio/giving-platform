@@ -11,8 +11,9 @@ const PHONE = phone(2)
 const DESK = desk(2)
 const isAnim = (m: Motion) => m.kind === 'CSSAnimation'
 const last = (list: Motion[]) => Math.max(0, ...list.map((m) => m.delay + m.duration))
-const onForm = (m: Motion) => isAnim(m) && m.in.form === true
-const FORM = { form: '.auth-form' }
+// The button's spinner says the send is busy. It is status, not an entrance.
+const onForm = (m: Motion) => isAnim(m) && m.in.form === true && m.is.spin !== true
+const FORM = { form: '.auth-form', spin: '.spin' }
 
 async function analyticsSwitch(onPhone: boolean) {
   const t = await open('analytics', { options: onPhone ? PHONE : DESK, record: true, wait: 1200 })
@@ -32,9 +33,11 @@ async function analyticsSwitch(onPhone: boolean) {
 }
 
 /** Types the demo email and asks for a code, as a donor does. */
+// The code step shows once the code is sent, and a local send can take seconds.
 async function submitEmail(t: Tab) {
   await t.page.fill('.auth-form input[type=email]', FIXTURES.demo.email)
   await press(t.page, true, '.auth-form .btn.main')
+  await t.page.waitForSelector('input#code', { timeout: 20_000 })
 }
 
 export const checks: Check[] = [
