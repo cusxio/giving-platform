@@ -23,46 +23,55 @@ interface InPage {
 export const checks: Check[] = [
   {
     // Rewritten: a drag was .scrim.dragging in the prototype; Base UI Drawer marks .sheet[data-swiping].
+    // Real touches through CDP: Base UI drags on touch events, which synthetic pointer events never send.
     keys: [K('em-E1')],
     async run(report) {
-      const t = await tab({ init: IN_PAGE, options: phone(1) })
+      const t = await tab({ options: phone(1) })
       await go(t, 'amount')
       await t.page.reload()
       await sleep(700)
-      const e1 = await t.page.evaluate(async () => {
-        const { fire, sleep: wait, ty } = globalThis as unknown as InPage
-        const sh = document.querySelector('.sheet')
-        const g = document.querySelector('.grab')
-        if (!sh || !g) {
-          return null
-        }
-        const r = g.getBoundingClientRect()
-        const x = r.x + 10
-        const { y } = r
-        fire('pointerdown', g, 1, x, y)
+      const grab = await t.page.locator('.sheet .grab').boundingBox()
+      const sheetY = () =>
+        t.page.evaluate(() => {
+          const sh = document.querySelector('.sheet')
+          return sh ? Math.round(new DOMMatrix(getComputedStyle(sh).transform).m42) : null
+        })
+      let e1 = null
+      if (grab) {
+        const cdp = await t.page.context().newCDPSession(t.page)
+        const x = grab.x + 10
+        const y = grab.y + grab.height / 2
+        const send = (
+          type: 'touchEnd' | 'touchMove' | 'touchStart',
+          touchPoints: { id: number; x: number; y: number }[],
+        ) => cdp.send('Input.dispatchTouchEvent', { touchPoints, type })
+        await send('touchStart', [{ id: 1, x, y }])
         for (let d = 4; d <= 80; d += 4) {
-          fire('pointermove', g, 1, x, y + d)
-          await wait(16)
+          await send('touchMove', [{ id: 1, x, y: y + d }])
+          await sleep(16)
         }
-        const during = ty(sh)
-        fire('pointerdown', sh, 2, x + 100, y + 200)
+        const during = await sheetY()
+        const second = { id: 2, x: x + 100, y: y + 200 }
+        await send('touchStart', [{ id: 1, x, y: y + 80 }, second])
         for (let d = 4; d <= 40; d += 4) {
-          fire('pointermove', g, 1, x, y + 80 + d)
-          await wait(16)
+          await send('touchMove', [{ id: 1, x, y: y + 80 + d }, second])
+          await sleep(16)
         }
-        const follows = ty(sh)
-        fire('pointerup', sh, 2, x + 100, y + 200)
-        await wait(40)
-        fire('pointerup', g, 1, x, y + 120)
-        await wait(700)
-        const after = document.querySelector('.sheet')
-        return {
-          after: after ? Math.round(ty(after)) : 'gone',
-          dragging: document.querySelector('.scrim.dragging, .sheet[data-swiping]') !== null,
-          during: Math.round(during),
-          follows: Math.round(follows),
+        const follows = await sheetY()
+        await send('touchEnd', [{ id: 1, x, y: y + 120 }])
+        await sleep(40)
+        await send('touchEnd', [])
+        await sleep(700)
+        const after = await sheetY()
+        e1 = {
+          after: after ?? 'gone',
+          dragging: await t.page.evaluate(
+            () => document.querySelector('.sheet[data-swiping]') !== null,
+          ),
+          during: during ?? 0,
+          follows: follows ?? 0,
         }
-      })
+      }
       report(
         K('em-E1'),
         e1 !== null &&
