@@ -15,3 +15,6 @@ mise.local.toml
 # Migrations and baseline SQL are source, whatever a local exclude says.
 !/drizzle/*.sql
 !/scripts/baseline/*.sql
+
+# pnpm ui:checks output
+.ui-checks/
