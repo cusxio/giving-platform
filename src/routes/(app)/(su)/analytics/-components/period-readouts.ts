@@ -3,19 +3,28 @@ import { MIN_PERIOD_DAYS, daysOf, resolvePeriod } from '#/modules/analytics'
 
 import { byFundOrder, isSmall, monthsOf, percent } from './format'
 
-export const SHORT_PERIOD = `The shortest period is ${MIN_PERIOD_DAYS.toString()} days. With fewer, one known gift could be read off this page.`
+/** A period being picked: both days, first to last, or a first day waiting for its other end. */
+export interface Draft {
+  readonly end: string | null
+  readonly start: string
+}
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u
+const ordered = (a: string, b: string): Range =>
+  a < b ? { end: b, start: a } : { end: a, start: b }
 
-/** Why a typed range can't be shown, or `null` when it can. */
-export function rangeProblem(from: string, to: string): string | null {
-  if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
-    return 'Pick a first and a last day.'
+/** Whether `day` would close a lone first day into a period under 7 days. */
+export function tooClose(draft: Draft, day: string) {
+  return (
+    draft.end === null && day !== draft.start && daysOf(ordered(day, draft.start)) < MIN_PERIOD_DAYS
+  )
+}
+
+/** A full period starts over from the picked day. A lone first day takes the other end. */
+export function pickDay(draft: Draft, day: string): Draft {
+  if (draft.end !== null || tooClose(draft, day)) {
+    return { end: null, start: day }
   }
-  if (to < from) {
-    return 'The last day comes before the first.'
-  }
-  return daysOf({ end: to, start: from }) < MIN_PERIOD_DAYS ? SHORT_PERIOD : null
+  return day === draft.start ? draft : ordered(day, draft.start)
 }
 
 export interface Preset {

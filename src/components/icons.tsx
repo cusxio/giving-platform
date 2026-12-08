@@ -85,6 +85,8 @@ export const SproutIcon = icon(
 /** `down` */
 export const ChevronDownIcon = icon(<path d="M6 9.5l6 6 6-6" />)
 
+export const ChevronLeftIcon = icon(<path d="M14.5 6l-6 6 6 6" />)
+
 /** `chev`. */
 export const ChevronRightIcon = icon(<path d="M9.5 6l6 6-6 6" />)
 
