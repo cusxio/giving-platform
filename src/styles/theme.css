@@ -135,71 +135,7 @@
   --container-col: 480px;
   --container-mid: 840px;
 
-  /* Old: each goes with its last caller. */
-  --color-disabled: #2a2a2a;
-  --color-fg-chip: #d4d4d4;
   --color-link-hover: #a8d0ff;
-  --color-grabber: #3a3a3a;
-  --color-floating: rgb(28 28 28 / 0.92);
-  --color-confirming: #f5d06b;
-  --color-confirming-tint: #2a2416;
-  --color-missed: #f2a7a5;
-  --color-missed-tint: #2a1b1b;
-  --radius-input: 14px;
-  --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --breakpoint-bp-overview-2col: 52rem;
-
-  --animate-swap: swap 220ms var(--ease-calm);
-  --animate-sheet-up: sheet-up 380ms var(--ease-calm);
-  --animate-fade-in: fade-in 220ms var(--ease-calm);
-  --animate-pop: pop 420ms var(--ease-calm);
-  --animate-shake: shake 360ms var(--ease-calm);
-
-  @keyframes swap {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-
-  @keyframes sheet-up {
-    from {
-      transform: translateY(100%);
-    }
-  }
-
-  @keyframes pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.6);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(1.06);
-    }
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  /* A code that didn't work shakes once, side to side. */
-  @keyframes shake {
-    20% {
-      transform: translateX(-6px);
-    }
-    40% {
-      transform: translateX(5px);
-    }
-    60% {
-      transform: translateX(-3px);
-    }
-    80% {
-      transform: translateX(2px);
-    }
-  }
 }
 
 /* Hover only where a pointer can hover, so a tap never leaves a control lit. */
@@ -211,32 +147,11 @@
   }
 }
 
-/* Old: a page control that presses in. The controls in components.css press on their own. */
+/* A page control that presses in. The controls in components.css press on their own. */
 @utility press {
   transition: transform 120ms var(--ease-out);
 
   &:active:not(:disabled, [aria-disabled='true']) {
     transform: scale(0.97);
-  }
-}
-
-@utility no-scrollbar {
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-/* Old: the code screen's waiting dots. */
-@keyframes blink {
-  0%,
-  70%,
-  100% {
-    opacity: 1;
-  }
-  20%,
-  50% {
-    opacity: 0;
   }
 }
