@@ -2,13 +2,21 @@ import type { Analytics } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
 import { Card, CardNote, TH } from './card'
-import { count, gaveAgainText, groupCount, isSmall, percent, rangeText } from './format'
+import type { Readout } from './format'
+import {
+  count,
+  gaveAgainText,
+  groupCount,
+  isSmall,
+  nextGiftReadout,
+  percent,
+  rangeText,
+  secondGiftReadout,
+} from './format'
 
 interface Row {
   readonly name: string
-  /** A second line, shown only beside a group of 10 or more. */
-  readonly sub?: string
-  readonly value: number
+  readonly readout: Readout
 }
 
 interface Group {
@@ -16,24 +24,31 @@ interface Group {
   readonly rows: readonly Row[]
 }
 
+/** A count of donors, dashed under 10, with `line` under it only beside 10 or more. */
+const donorCount = (value: number, line?: string): Readout => ({
+  lines: line === undefined || isSmall(value) ? [] : [line],
+  small: isSmall(value),
+  value: groupCount(value),
+})
+
 function groupsOf(donors: Analytics['donors']): Group[] {
-  const { change, regular, segments } = donors
+  const { change, nextGift, regular, secondGift, segments } = donors
   const both = change.more + change.same + change.less
   return [
     {
       name: 'Who gave this period',
       rows: [
-        { name: 'Returning', value: segments.returning },
-        { name: 'New', value: segments.new },
-        { name: 'Came back after a gap', value: segments.cameBack },
+        { name: 'Returning', readout: donorCount(segments.returning) },
+        { name: 'New', readout: donorCount(segments.new) },
+        { name: 'Came back after a gap', readout: donorCount(segments.cameBack) },
       ],
     },
     {
       name: `Against the same days last year, of ${isSmall(both) ? 'fewer than 10' : count.format(both)} who gave in both`,
       rows: [
-        { name: 'Gave more', value: change.more },
-        { name: 'Gave about the same', value: change.same },
-        { name: 'Gave less', value: change.less },
+        { name: 'Gave more', readout: donorCount(change.more) },
+        { name: 'Gave about the same', readout: donorCount(change.same) },
+        { name: 'Gave less', readout: donorCount(change.less) },
       ],
     },
     {
@@ -41,9 +56,18 @@ function groupsOf(donors: Analytics['donors']): Group[] {
       rows: [
         {
           name: `Gave in ${regular.minMonths.toString()} or more of the 12 months`,
-          sub: `${percent(regular.shareOfMoney)} of the last 12 months’ money`,
-          value: regular.donors,
+          readout: donorCount(
+            regular.donors,
+            `${percent(regular.shareOfMoney)} of the last 12 months’ money`,
+          ),
         },
+      ],
+    },
+    {
+      name: 'Giving again',
+      rows: [
+        { name: 'Second gift within 90 days of a first', readout: secondGiftReadout(secondGift) },
+        { name: 'Time to the next gift', readout: nextGiftReadout(nextGift) },
       ],
     },
   ]
@@ -89,12 +113,14 @@ export function DonorsPanel(props: {
                     {row.name}
                   </th>
                   <td className="px-4 py-2.75 text-right whitespace-nowrap">
-                    <span className={isSmall(row.value) ? 'text-fg-label' : 'font-medium'}>
-                      {groupCount(row.value)}
+                    <span className={row.readout.small ? 'text-fg-label' : 'font-medium'}>
+                      {row.readout.value}
                     </span>
-                    {row.sub !== undefined && !isSmall(row.value) && (
-                      <span className="block text-small text-fg-label">{row.sub}</span>
-                    )}
+                    {row.readout.lines.map((line) => (
+                      <span className="block text-small text-fg-label" key={line}>
+                        {line}
+                      </span>
+                    ))}
                   </td>
                 </tr>
               ))}
@@ -109,7 +135,7 @@ export function DonorsPanel(props: {
         </span>
       </div>
       <CardNote>
-        A group with fewer than 10 donors shows a dash. About the same means within 10%.
+        {`A group with fewer than 10 donors shows a dash. About the same means within 10%. New donors are those whose first gift came from ${rangeText(donors.secondGift.window)}, so each had 90 days to give again. Time to the next gift is the days since the same donor’s gift before, for each gift this period.`}
       </CardNote>
     </Card>
   )

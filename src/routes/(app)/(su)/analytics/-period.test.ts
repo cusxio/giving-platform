@@ -23,8 +23,14 @@ const analytics: Analytics = {
       repeat: null,
       window: { end: '2025-11-10', start: '2024-11-11' },
     },
+    nextGift: { prior: { gifts: 3, medianDays: 40 }, value: { gifts: 12, medianDays: 28 } },
     notYet: 7,
     regular: { donors: 4, minMonths: 6, shareOfMoney: 0.71 },
+    secondGift: {
+      prior: { gaveAgain: 1, of: 4 },
+      value: { gaveAgain: 9, of: 12 },
+      window: { end: '2026-08-12', start: '2025-08-13' },
+    },
     segments: { cameBack: 1, new: 2, returning: 12 },
   },
   funds: [
@@ -116,6 +122,20 @@ describe('the period tab', () => {
 
     expect(page).toMatch(/Returning\s+12/u)
     expect(page).toMatch(/New\s+— under 10/u)
+  })
+
+  it('reads how new donors gave again, and the days between gifts', async () => {
+    expect.hasAssertions()
+
+    const page = await firstRender(false)
+
+    expect(page).toMatch(/Second gift within 90 days of a first\s+75%\s+9 of 12 new donors\s+Time/u)
+    expect(page).toMatch(
+      /Time to the next gift\s+28 days\s+Half of repeat gifts came sooner\s+Gave again/u,
+    )
+    expect(page).toContain(
+      'New donors are those whose first gift came from 13 Aug 2025 to 12 Aug 2026',
+    )
   })
 
   it('shows no amount while amounts are hidden, only the gift-size bands', async () => {

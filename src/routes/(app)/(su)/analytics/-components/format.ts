@@ -2,7 +2,7 @@ import type { Fund } from '#/core/brand/funds'
 import { funds } from '#/core/brand/funds'
 import { TZDate, clientTz } from '#/core/date'
 import { createCurrencyFormatter, createDateFormatter, monthLabel } from '#/core/formatters'
-import type { Change, Range, Rate } from '#/modules/analytics'
+import type { Analytics, Change, Range, Rate } from '#/modules/analytics'
 
 /** A group, band or fund under this shows a dash, and a percent needs this many behind it. */
 const MIN_GROUP = 10
@@ -219,4 +219,47 @@ export function gaveAgainText(value: Rate | null, prior: Rate | null) {
       ? '.'
       : `, against ${percent(prior.gaveAgain / prior.of)} a year earlier.`
   return `Gave again within 12 months: ${now}${before}`
+}
+
+/** A figure in the donors table: its value, dimmed under 10, and the lines under it. */
+export interface Readout {
+  readonly lines: readonly string[]
+  readonly small: boolean
+  readonly value: string
+}
+
+const SMALL: Readout = { lines: [], small: true, value: UNDER_TEN }
+
+/** As `67%`, over `16 of 24 new donors` and `62% a year earlier`. */
+export function secondGiftReadout(secondGift: Analytics['donors']['secondGift']): Readout {
+  const { prior, value } = secondGift
+  if (isSmall(value.of)) {
+    return SMALL
+  }
+  return {
+    lines: [
+      `${count.format(value.gaveAgain)} of ${count.format(value.of)} new donors`,
+      ...(isSmall(prior.of) ? [] : [`${percent(prior.gaveAgain / prior.of)} a year earlier`]),
+    ],
+    small: false,
+    value: percent(value.gaveAgain / value.of),
+  }
+}
+
+const daysText = (days: number) => `${count.format(days)} ${days === 1 ? 'day' : 'days'}`
+
+/** As `31 days`, over `Half of repeat gifts came sooner` and `31 days a year earlier`. */
+export function nextGiftReadout(nextGift: Analytics['donors']['nextGift']): Readout {
+  const { prior, value } = nextGift
+  if (isSmall(value.gifts)) {
+    return SMALL
+  }
+  return {
+    lines: [
+      'Half of repeat gifts came sooner',
+      ...(isSmall(prior.gifts) ? [] : [`${daysText(prior.medianDays)} a year earlier`]),
+    ],
+    small: false,
+    value: daysText(value.medianDays),
+  }
 }

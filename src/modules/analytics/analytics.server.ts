@@ -15,6 +15,7 @@ import {
   donorWindows,
   fundTotals,
   giftSizeBands,
+  givingAgain,
   givingHeatmap,
   heldPayments,
   monthlyByFund,
@@ -22,7 +23,7 @@ import {
   periodTotals,
 } from './analytics.repository.server'
 import { GIFT_BAND_BOUNDS } from './gift-bands'
-import { isIsoDate, isoDateOf, resolvePeriod, windowsOf } from './period'
+import { SECOND_GIFT_DAYS, isIsoDate, isoDateOf, resolvePeriod, windowsOf } from './period'
 
 const isoDate = Type.Refine(Type.String({ maxLength: 10 }), isIsoDate, () => 'must be a date')
 const analyticsInput = parseWith(
@@ -39,6 +40,7 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
     monthlyByFund(windows.period),
     monthlyByFund(windows.compare),
     donorWindows(windows),
+    givingAgain(windows, SECOND_GIFT_DAYS),
     fundTotals(windows.period),
     fundTotals(windows.compare),
     giftSizeBands(windows.period, GIFT_BAND_BOUNDS),
@@ -57,6 +59,7 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
       monthly,
       compareMonthly,
       donors,
+      again,
       funds,
       compareFunds,
       bands,
@@ -76,6 +79,7 @@ export async function loadAnalytics(deps: Pick<Deps, 'db'>, input: AnalyticsInpu
         compareTotals,
         donors,
         funds,
+        givingAgain: again,
         held,
         heldPayments: heldRows,
         heatmap,
