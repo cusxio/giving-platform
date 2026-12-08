@@ -11,7 +11,6 @@ export const exactMoney = (amount: number, privacyMode: boolean) =>
 
 export const dayMonth = createDateFormatter({ day: 'numeric', month: 'short' })
 export const dayMonthYear = createDateFormatter({ day: 'numeric', month: 'short', year: 'numeric' })
-export const monthYear = createDateFormatter({ month: 'short', year: 'numeric' })
 export const longMonthYear = createDateFormatter({ month: 'long', year: 'numeric' })
 
 const fundList = new Intl.ListFormat('en-GB', { type: 'conjunction' })

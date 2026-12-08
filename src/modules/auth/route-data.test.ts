@@ -17,10 +17,20 @@ type Router = ReturnType<typeof getRouter>
 
 const thisYear = now(clientTz).getFullYear()
 const ids = { A: 1, B: 2 } as const
-const yearsWithData = new Map<number, number[]>([
+const yearsGiven = new Map<number, number[]>([
   [ids.A, [thisYear, thisYear - 1]],
   [ids.B, []],
 ])
+
+function overviewOf(userId: number) {
+  const given = yearsGiven.get(userId) ?? []
+  return {
+    defaultYear: thisYear,
+    everGave: given.length > 0,
+    year: thisYear,
+    years: [...new Set([thisYear, ...given])],
+  }
+}
 
 const server = vi.hoisted(() => ({
   hasSession: vi.fn<() => Promise<boolean>>(),
@@ -78,15 +88,10 @@ vi.mock<typeof History>(import('#/modules/history'), async (actual) => {
   const history = await actual()
   return {
     ...history,
-    availableYearsQuery: (userId, journey) =>
-      queryOptions({
-        ...history.availableYearsQuery(userId, journey),
-        queryFn: () => Promise.resolve(yearsWithData.get(userId) ?? []),
-      }),
     overviewQuery: (userId, journey, year) =>
       queryOptions({
         ...history.overviewQuery(userId, journey, year),
-        queryFn: () => Promise.resolve({ transactions: [] }) as never,
+        queryFn: () => Promise.resolve(overviewOf(userId)) as never,
       }),
   }
 })
@@ -101,12 +106,8 @@ function mutate(options: unknown) {
 const overviewShown = (router: Router) =>
   router.state.matches.find((match) => match.routeId === '/(app)/overview')?.loaderData
 
-const overviewOfA = {
-  hasZeroTransactions: false,
-  year: thisYear,
-  years: ['all', thisYear, thisYear - 1],
-}
-const overviewOfB = { hasZeroTransactions: true, year: thisYear, years: [thisYear] }
+const overviewOfA = { year: thisYear, years: ['all', thisYear, thisYear - 1] }
+const overviewOfB = { year: thisYear, years: [thisYear] }
 
 async function onOverviewAs(donor: Donor) {
   server.signedIn = donor
