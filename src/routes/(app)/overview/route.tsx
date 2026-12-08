@@ -41,9 +41,10 @@ const VERSE = { ref: 'Acts 20:35', text: 'It is more blessed to give than to rec
  * show. The year after this one is shown when asked for, so January's new year has a page.
  */
 function pickerYears(overview: Overview): Year[] {
-  const listed: Year[] = overview.years.includes(overview.year as number)
-    ? overview.years
-    : [overview.year, ...overview.years]
+  const listed: Year[] =
+    overview.year === 'all' || overview.years.includes(overview.year)
+      ? overview.years
+      : [overview.year, ...overview.years]
   return overview.everGave ? ['all', ...listed] : listed
 }
 

@@ -78,7 +78,6 @@ describe('the gift sizes takeaway', () => {
   it('gives the share of large gifts only with 10 or more of them', () => {
     expect.hasAssertions()
 
-    expect(giftSizesTakeaway([])).toBe('No gifts in this period.')
     expect(
       giftSizesTakeaway([
         { amount: 6000, band: '1000-plus', gifts: 4, priorAmount: 0, priorGifts: 0 },

@@ -30,8 +30,18 @@ function Arrow(props: { tone: Tone }) {
   )
 }
 
-/** The headline figures in a row of tiles that wrap on a narrow screen. */
+/**
+ * Past this many characters, as `RM 1,234,567`, a display-size figure outgrows a tile four to a row
+ * at 1280.
+ */
+const DISPLAY_MAX = 10
+
+/**
+ * The headline figures in a row of tiles that wrap on a narrow screen. One long figure steps the
+ * whole row down a size, so the row keeps one hierarchy.
+ */
 export function KpiTiles(props: { kpis: readonly Kpi[]; minWidth: 220 | 240 }) {
+  const long = props.kpis.some((kpi) => kpi.value.length > DISPLAY_MAX)
   return (
     <dl
       className={cx(
@@ -42,9 +52,13 @@ export function KpiTiles(props: { kpis: readonly Kpi[]; minWidth: 220 | 240 }) {
       )}
     >
       {props.kpis.map((kpi) => (
-        <div className="card flex flex-col gap-3 px-6 py-6" key={kpi.label}>
+        <div className="card flex min-w-0 flex-col gap-3 px-6 py-6" key={kpi.label}>
           <dt className="text-small text-fg-secondary">{kpi.label}</dt>
-          <dd className="text-display tabular-nums">{kpi.value}</dd>
+          <dd
+            className={cx(long ? 'text-figure' : 'text-display', 'whitespace-nowrap tabular-nums')}
+          >
+            {kpi.value}
+          </dd>
           <dd className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-fg-label tabular-nums">
             {kpi.change && (
               <>

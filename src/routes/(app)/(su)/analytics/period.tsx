@@ -55,7 +55,11 @@ function RouteComponent() {
       <MonthlyPanel data={data} hidden={privacyMode} key={periodKey} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DonorsPanel donors={data.donors} gaveAgain={data.kpis.gaveAgain} />
+        <DonorsPanel
+          donors={data.donors}
+          gaveAgain={data.kpis.gaveAgain}
+          gifts={data.kpis.gifts.value}
+        />
         <GiftSizesPanel giftSizes={data.giftSizes} />
       </div>
 

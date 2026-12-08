@@ -196,7 +196,7 @@ export function MonthlyPanel(props: {
       {shown && (
         <ul
           aria-label={`${monthYearText(shown.month)} by fund`}
-          className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(216px,100%),1fr))] gap-2"
         >
           {shown.funds.map((fund) => (
             <li
