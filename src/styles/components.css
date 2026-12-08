@@ -502,12 +502,6 @@
     &[data-ending-style] {
       transition-duration: 120ms;
     }
-
-    /* Laid over the pill, its text sits 24px further in than the pill's, so it starts 24px to the
-       left and is 24px wider to cover the pill. */
-    &[data-side='none'] {
-      min-width: calc(var(--anchor-width) + 24px);
-    }
   }
 
   .pick-list {
