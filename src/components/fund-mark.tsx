@@ -1,7 +1,7 @@
 import type { Fund } from '#/core/brand/funds'
 import { cx } from '#/styles/cx'
 
-import { ChurchIcon, GlobeIcon, HeartIcon, SproutIcon } from './icons'
+import { HouseIcon, GlobeIcon, HeartIcon, SproutIcon } from './icons'
 
 const look = {
   future: { dot: 'bg-fund-future', Icon: SproutIcon, tile: 'bg-fund-future-tint text-fund-future' },
@@ -15,7 +15,7 @@ const look = {
     Icon: HeartIcon,
     tile: 'bg-fund-offering-tint text-fund-offering',
   },
-  tithe: { dot: 'bg-fund-tithe', Icon: ChurchIcon, tile: 'bg-fund-tithe-tint text-fund-tithe' },
+  tithe: { dot: 'bg-fund-tithe', Icon: HouseIcon, tile: 'bg-fund-tithe-tint text-fund-tithe' },
 } satisfies Record<Fund, unknown>
 
 /** A fund's icon on its tint. */
