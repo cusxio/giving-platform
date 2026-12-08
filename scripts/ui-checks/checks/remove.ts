@@ -22,7 +22,12 @@ async function analyticsSwitch(onPhone: boolean) {
   let trans = 0
   let anims = 0
   for (let index = 0; index < 4; index += 1) {
-    await t.page.locator('[data-an]:not([aria-current="page"])').first().click()
+    // The pointer arriving fades the link's hover colour. That is hover, not the switch.
+    const link = t.page.locator('[data-an]:not([aria-current="page"])').first()
+    await link.hover()
+    await sleep(300)
+    await drain(t.page)
+    await link.click()
     await sleep(700)
     const list = await drainWhere(t.page, (m) => m.inMain)
     trans += list.filter((m) => m.kind === 'CSSTransition').length
