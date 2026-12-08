@@ -53,7 +53,7 @@ export function SummarySheet(props: SummarySheetProps) {
         </div>
       </div>
       <button
-        className="btn main block flex-none"
+        className="btn main w-full flex-none"
         data-act="print"
         onClick={() => {
           globalThis.print()

@@ -44,7 +44,7 @@ export function OverviewWelcome(props: { firstName: string | null }) {
           </li>
         ))}
       </ul>
-      <Link className="btn main block" to="/">
+      <Link className="btn main w-full" to="/">
         <HeartIcon />
         Make your first gift
       </Link>
