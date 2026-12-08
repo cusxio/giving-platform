@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { AppPillNav } from '#/components/app-dock'
-import { PrivacyToggle } from '#/components/privacy-toggle'
+import { PrivacyEye } from '#/components/ui/privacy-eye'
 import { Logo } from '#/core/brand/logo'
 import type { User } from '#/modules/account'
 import { cx } from '#/styles/cx'
@@ -57,11 +57,9 @@ export function SiteHeader(props: SiteHeaderProps) {
         ) : (
           <>
             {privacy !== 'none' && (
-              <PrivacyToggle
-                className={cx(privacy === 'wide' && 'hidden lg:flex')}
-                labelled={privacy === 'everywhere'}
-                privacyMode={donor.privacyMode}
-              />
+              <span className={cx(privacy === 'wide' && 'hidden lg:flex')}>
+                <PrivacyEye privacyMode={donor.privacyMode} />
+              </span>
             )}
             {account && (
               <Link

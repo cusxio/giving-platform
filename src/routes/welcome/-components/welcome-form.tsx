@@ -1,11 +1,9 @@
-import { Form, FormError, FormSubmit } from '@ariakit/react'
+import { Form, FormError, FormInput } from '@ariakit/react'
 
 import { LockIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
-import { BusyRing } from '#/components/ui/spinner'
+import { Button } from '#/components/ui/button'
+import { Field } from '#/components/ui/field'
 import type { User } from '#/modules/account'
-import { cx } from '#/styles/cx'
 
 import { useWelcomeForm } from './use-welcome-form'
 
@@ -39,22 +37,22 @@ export function WelcomeForm(props: {
       </div>
 
       <div className="flex flex-col gap-4">
-        <Input
+        <Field
           autoCapitalize="words"
           autoComplete="given-name"
           label="First name"
           maxLength={32}
-          name={store.names.firstName}
           placeholder="Daniel"
+          render={<FormInput name={store.names.firstName} />}
         />
         <FormError className={fieldError} name={store.names.firstName} />
-        <Input
+        <Field
           autoCapitalize="words"
           autoComplete="family-name"
           label="Last name"
           maxLength={32}
-          name={store.names.lastName}
           placeholder="Tan"
+          render={<FormInput name={store.names.lastName} />}
         />
         <FormError className={fieldError} name={store.names.lastName} />
 
@@ -86,16 +84,9 @@ export function WelcomeForm(props: {
       )}
 
       <div className="mt-auto pt-8">
-        <FormSubmit
-          className={cx(
-            buttonVariants.main,
-            'w-full aria-disabled:bg-action! aria-disabled:text-on-action! aria-disabled:opacity-85',
-          )}
-          disabled={saving}
-        >
-          {saving && <BusyRing />}
-          {saving ? 'Saving…' : 'Continue'}
-        </FormSubmit>
+        <Button block type="submit" variant="main" waiting={saving && 'Saving…'}>
+          Continue
+        </Button>
       </div>
     </Form>
   )

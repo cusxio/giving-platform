@@ -124,7 +124,7 @@ describe('the period tab', () => {
     const page = await firstRender(true)
     const withoutBands = page.replaceAll(/Under RM [\d,]+|RM [\d,]+ (?:to [\d,]+|or more)/gu, '')
 
-    expect(page).toContain('RM —')
+    expect(page).toContain('RM •••')
     expect(withoutBands).not.toMatch(/RM\s?\d/u)
   })
 })

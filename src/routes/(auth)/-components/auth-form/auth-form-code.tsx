@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router'
 
 import { CheckIcon, ClockIcon, MailIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { InputOtp } from '#/components/ui/input-otp'
-import { BusyRing } from '#/components/ui/spinner'
 import { CODE_LIFETIME_MINUTES } from '#/modules/auth'
 import { cx } from '#/styles/cx'
 
@@ -136,20 +135,16 @@ function CodeActions(
 
   return (
     <>
-      <button
-        className={cx(
-          buttonVariants.main,
-          verifying && 'disabled:bg-action! disabled:text-on-action!',
-        )}
+      <Button
         disabled={!(code.length === 6 && status.kind === 'typing')}
         onClick={() => {
           onVerify(code)
         }}
-        type="button"
+        variant="main"
+        waiting={verifying && 'Signing in…'}
       >
-        {verifying && <BusyRing />}
-        {verifying ? 'Signing in…' : 'Continue'}
-      </button>
+        Continue
+      </Button>
       {left > 0 ? (
         <p className="mt-2 flex h-11 items-center justify-center text-small text-fg-label">
           Didn&apos;t get it? Send a new code in {countdown(left)}

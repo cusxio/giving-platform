@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useId } from 'react'
 
+import { Badge, STATUS_BADGE } from '#/components/ui/badge'
 import type { Overview } from '#/modules/history'
 import { cx } from '#/styles/cx'
 
@@ -57,7 +58,9 @@ function RecentRow(props: { gift: Gift; privacyMode: boolean }) {
 
   return (
     <Link
-      aria-label={[date, title, amount, status?.label.toLowerCase()].filter(Boolean).join(', ')}
+      aria-label={[date, title, amount, status && STATUS_BADGE[gift.status].label.toLowerCase()]
+        .filter(Boolean)
+        .join(', ')}
       className="flex min-h-16 items-center gap-3 px-4 py-2.5 lg:px-6"
       params={{ transactionId: gift.id }}
       to="/transactions/$transactionId"
@@ -88,7 +91,7 @@ function RecentRow(props: { gift: Gift; privacyMode: boolean }) {
         >
           {amount}
         </span>
-        {status && <span className={cx('text-[12px]', status.tone)}>{status.label}</span>}
+        {status && <Badge status={gift.status} />}
       </span>
     </Link>
   )

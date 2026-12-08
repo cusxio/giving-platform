@@ -28,7 +28,7 @@ describe('toast', () => {
     expect(sonnerCode.loaded).toBe(false)
 
     toast.error('Saved Card Unavailable', { description: 'Pick another card.' })
-    toast.success('Saved!')
+    toast.error('Invalid Details')
     toast.unexpected()
 
     await vi.waitFor(async () => {
@@ -36,7 +36,7 @@ describe('toast', () => {
     })
     await expect(shown()).resolves.toStrictEqual([
       ['error', 'Saved Card Unavailable', 'Pick another card.'],
-      ['success', 'Saved!', undefined],
+      ['error', 'Invalid Details', undefined],
       ['error', 'Something unexpected has occurred.', 'Please try again later.'],
     ])
   })
@@ -55,11 +55,11 @@ describe('toast', () => {
         ['Could not load the toast code', expect.any(Error)],
       ])
     })
-    fresh.toast.success('Shown once the toast code loads')
+    fresh.toast.error('Shown once the toast code loads')
 
     await vi.waitFor(async () => {
       await expect(shown()).resolves.toContainEqual([
-        'success',
+        'error',
         'Shown once the toast code loads',
         undefined,
       ])

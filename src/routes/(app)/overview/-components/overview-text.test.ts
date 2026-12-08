@@ -101,7 +101,7 @@ describe('the all-years hero', () => {
       'RM 5,900 in 2026 so far, RM 5,750 in all of 2025',
     )
     expect(words(allDelta(allHero(5900, 5210), true))).toBe(
-      'RM — in 2026 so far, RM — in all of 2025',
+      'RM ••• in 2026 so far, RM ••• in all of 2025',
     )
   })
 

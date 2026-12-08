@@ -1,13 +1,11 @@
 import { useState } from 'react'
 
 import { FundDot } from '#/components/fund-mark'
-import { buttonVariants } from '#/components/ui/button'
-import { BusyRing } from '#/components/ui/spinner'
+import { Button } from '#/components/ui/button'
 import { funds } from '#/core/brand/funds'
 import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
 import type { EarlierGift } from '#/modules/account'
 import { earlierTotal, useUpdateUserMutation } from '#/modules/account'
-import { cx } from '#/styles/cx'
 
 import type { Choice } from './welcome-done'
 
@@ -51,6 +49,8 @@ export function WelcomeGifts(props: {
       setFailed(true)
     }
   }
+
+  const show = `Show my ${gifts.length} earlier ${gifts.length === 1 ? 'gift' : 'gifts'}`
 
   return (
     <div className="flex flex-1 animate-rise flex-col">
@@ -118,24 +118,22 @@ export function WelcomeGifts(props: {
       )}
 
       <div className="mt-auto flex flex-col gap-2 pt-7">
-        <button
-          aria-busy={saving === 'show'}
-          className={cx(buttonVariants.main, 'w-full', saving === 'show' && 'opacity-85')}
+        <Button
+          block
           onClick={() => void choose('show')}
-          type="button"
+          variant="main"
+          waiting={saving === 'show' && show}
         >
-          {saving === 'show' && <BusyRing />}
-          Show my {gifts.length} earlier {gifts.length === 1 ? 'gift' : 'gifts'}
-        </button>
-        <button
-          aria-busy={saving === 'leave_out'}
-          className={cx(buttonVariants.second, 'w-full', saving === 'leave_out' && 'opacity-85')}
+          {show}
+        </Button>
+        <Button
+          block
           onClick={() => void choose('leave_out')}
-          type="button"
+          variant="second"
+          waiting={saving === 'leave_out' && 'Leave them out'}
         >
-          {saving === 'leave_out' && <BusyRing />}
           Leave them out
-        </button>
+        </Button>
       </div>
     </div>
   )

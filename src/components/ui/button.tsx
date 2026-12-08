@@ -1,38 +1,47 @@
-import type { ButtonProps } from '@ariakit/react'
-import { Button as BaseButton } from '@ariakit/react'
+import { Button as BaseButton } from '@base-ui/react/button'
 
 import { cx } from '#/styles/cx'
 
-const round = cx(
-  'inline-flex shrink-0 press items-center justify-center gap-2 rounded-full font-medium select-none',
-  'transition-[transform,opacity] disabled:cursor-default aria-disabled:cursor-default',
-)
+import { Spinner } from './spinner'
+
+type Variant = 'main' | 'second' | 'text'
 
 /**
- * One main action a screen, at 52. A second action at 48. A text button at 44.
+ * One main action a screen, white at 52. A second action on the well at 52. A text button at 44.
+ * A link that looks like a button takes these classes on its own `<a>`.
  */
 export const buttonVariants = {
-  main: cx(
-    round,
-    'h-13 px-6 text-base',
-    'bg-action text-on-action',
-    'disabled:bg-disabled disabled:text-fg-label aria-disabled:bg-disabled aria-disabled:text-fg-label',
-  ),
-  second: cx(
-    round,
-    'h-12 px-5 text-base',
-    'border border-hairline-strong bg-well text-fg',
-    'disabled:text-fg-label aria-disabled:text-fg-label',
-  ),
-  text: cx(round, 'h-11 px-4 text-[15px]', 'text-fg-secondary hover:text-fg'),
+  main: 'btn main',
+  second: 'btn second',
+  text: 'btn text',
+} satisfies Record<Variant, string>
+
+interface ButtonProps extends Omit<BaseButton.Props, 'className'> {
+  block?: boolean
+  className?: string
+  variant: Variant
+  /** The label while the action runs, such as "Opening eGHL…". The button keeps focus and its colour. */
+  waiting?: string | false
 }
 
 export function Button(props: ButtonProps) {
-  const { className, ...rest } = props
+  const { block = false, children, className, disabled, variant, waiting = false, ...rest } = props
+  const busy = waiting !== false
   return (
     <BaseButton
-      className={cx('inline-flex items-center justify-center select-none', className)}
+      className={cx(buttonVariants[variant], block && 'block', className)}
+      disabled={disabled === true || busy}
+      focusableWhenDisabled={busy}
       {...rest}
-    />
+    >
+      {busy ? (
+        <>
+          <Spinner />
+          {waiting}
+        </>
+      ) : (
+        children
+      )}
+    </BaseButton>
   )
 }

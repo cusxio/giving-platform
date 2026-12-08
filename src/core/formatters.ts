@@ -1,6 +1,10 @@
 import { TZDate, clientTz } from './date'
 
-const REDACTED_VALUE = '—'
+/** What a hidden amount shows in place of its digits. */
+const REDACTED_VALUE = '\u2022\u2022\u2022'
+
+/** A hidden amount, as every page shows it. */
+export const MASKED_AMOUNT = `RM ${REDACTED_VALUE}`
 
 export function createCurrencyFormatter(
   options?: Omit<Intl.NumberFormatOptions, 'currency' | 'style'> & {

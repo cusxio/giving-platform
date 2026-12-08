@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { CopyGiftId } from '#/components/gift-id-row'
 import { AlertIcon, CloseIcon, InfoIcon } from '#/components/icons'
+import { Badge } from '#/components/ui/badge'
 import { buttonVariants } from '#/components/ui/button'
 import { config } from '#/core/brand'
 import { createDateFormatter } from '#/core/formatters'
@@ -13,7 +14,7 @@ import { cx } from '#/styles/cx'
 
 import { dayMonthYear, exactMoney, money } from '../../-components/format'
 import { FundInk } from '../../-components/fund-dot'
-import { GIFT_STATUS, StatusPill } from '../../-components/gift-status'
+import { GIFT_STATUS } from '../../-components/gift-status'
 
 const dateAndTime = createDateFormatter({
   day: 'numeric',
@@ -77,7 +78,7 @@ export function GiftSheet(props: GiftSheetProps) {
         <span className="h-1 w-9 rounded-full bg-grabber" />
       </div>
       <div className="flex items-center justify-between pt-1 pl-1">
-        <StatusPill className="h-7 text-[13px]" status={gift.status} />
+        <Badge status={gift.status} />
         <DialogDismiss
           aria-label="Close"
           className="flex size-11 items-center justify-center rounded-full text-fg-secondary hover:text-fg"

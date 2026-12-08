@@ -14,7 +14,7 @@ export const NO_VALUE = '—'
 const whole = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
 const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-/** As `RM 371,800`, or `RM —` with amounts hidden. */
+/** As `RM 371,800`, or `RM •••` with amounts hidden. */
 export const money = (amount: number, hidden: boolean) => whole.format(amount, hidden)
 
 /** As `RM 150.00`. */
