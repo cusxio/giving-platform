@@ -100,7 +100,6 @@ function RouteComponent() {
   } = useAuthUser()
   const { data } = useSuspenseQueryDeferred(overviewQuery(user.id, user.journey, search.year))
   const [view, setView] = useState<View>('months')
-  const [picked, setPicked] = useState<{ month: number; year: Year } | null>(null)
   const [summary, setSummary] = useState(false)
   const picker = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
@@ -143,7 +142,6 @@ function RouteComponent() {
 
   const searchYear = (year: Year) => (year === data.defaultYear ? undefined : year)
   const pick = (next: Year) => {
-    setPicked(null)
     void navigate({ resetScroll: false, search: { year: searchYear(next) } })
   }
   const readYears = () => {
@@ -208,19 +206,7 @@ function RouteComponent() {
       {!empty && (
         <>
           {hero.kind === 'year' ? (
-            <YearHero
-              hero={hero}
-              hidden={hidden}
-              month={picked?.year === hero.year ? picked.month : null}
-              onMonth={(month) => {
-                setPicked(month === null ? null : { month, year: hero.year })
-              }}
-              onView={(next) => {
-                setPicked(null)
-                setView(next)
-              }}
-              view={view}
-            />
+            <YearHero hero={hero} hidden={hidden} key={hero.year} onView={setView} view={view} />
           ) : (
             <AllYearsHero
               hero={hero}

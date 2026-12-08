@@ -45,6 +45,7 @@ vi.mock<typeof RunningChart>(import('./-components/running-chart'), async (actua
 const { Route } = await import('./route')
 const { ByFund } = await import('./-components/by-fund')
 const { AllYearsHero, YearHero } = await import('./-components/overview-hero')
+const { MonthBars } = await import('./-components/month-bars')
 const { RecentGifts } = await import('./-components/recent-gifts')
 
 interface Search {
@@ -223,11 +224,11 @@ function renderAmounts(hidden: boolean) {
         hero: yearHero,
         hidden,
         key: 'year',
-        month: 0,
-        onMonth: noop,
         onView: noop,
         view: 'months',
       }),
+      // January picked, as after a tap.
+      createElement(MonthBars, { hero: yearHero, hidden, key: 'bars', month: 0, onMonth: noop }),
       createElement(AllYearsHero, { hero: allHero, hidden, key: 'all', onYear: noop }),
       createElement(ByFund, {
         funds: [{ amount: 3703.5, fundName: 'Tithe', share: 1 }],

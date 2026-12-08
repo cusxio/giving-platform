@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Suspense } from 'react'
+import { Suspense, useDeferredValue, useState } from 'react'
 
 import { Segmented } from '#/components/ui/segmented'
 import { useMediaQuery } from '#/hooks/use-media-query'
@@ -60,14 +60,18 @@ function HeroTop(props: {
 interface YearHeroProps {
   hero: YearHeroData
   hidden: boolean
-  month: number | null
-  onMonth: (month: number | null) => void
   onView: (view: View) => void
   view: View
 }
 
+/**
+ * The picked month lives here, so a finger scrubbing the bars re-renders the hero and not the page.
+ * The pill moves at once, and the chart mounts after it.
+ */
 export function YearHero(props: YearHeroProps) {
-  const { hero, hidden, month, onMonth, onView, view } = props
+  const { hero, hidden, onView, view } = props
+  const [month, setMonth] = useState<number | null>(null)
+  const body = useDeferredValue(view)
   return (
     <section className="hero">
       <HeroTop
@@ -86,16 +90,19 @@ export function YearHero(props: YearHeroProps) {
           <Segmented
             act="ov-view"
             label="Show the year as"
-            onChange={onView}
+            onChange={(next) => {
+              setMonth(null)
+              onView(next)
+            }}
             options={VIEWS}
             value={view}
           />
         </span>
       </HeroTop>
-      {view === 'running' ? (
+      {body === 'running' ? (
         <RunningTotal hero={hero} hidden={hidden} />
       ) : (
-        <MonthBars hero={hero} hidden={hidden} month={month} onMonth={onMonth} />
+        <MonthBars hero={hero} hidden={hidden} month={month} onMonth={setMonth} />
       )}
       <MonthsGiven hero={hero} />
     </section>
