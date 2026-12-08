@@ -57,7 +57,7 @@ export function GivingForm(props: GivingFormProps) {
     initialView,
   })
   const values = useStoreState(store, 'values')
-  const wide = useMediaQuery('(min-width: 64rem)')
+  const wide = useMediaQuery('(min-width: 56.25rem)')
   // A link with an amount out of range opens on that fund, so the donor sees why.
   const [openFund, setOpenFund] = useState<Fund | null>(
     () => funds.find((fund) => hasProblem(gift[fund])) ?? null,

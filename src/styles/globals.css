@@ -1,10 +1,88 @@
 @import 'tailwindcss';
+@import './theme.css';
+@import './components.css';
 
 @layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+    /* No text inflation when the phone turns sideways (MN-12). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* A pull at the top does not reload the page and drop the gift being built (MN-03). */
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  /* Taps fire at once and a quick second tap never zooms (MN-09). */
+  button,
+  a,
+  select,
+  label,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  /* A long press on a control selects nothing and opens no link preview (MN-07). */
+  button,
+  select,
+  [role='button'],
+  [role='switch'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
 }
 
-@import './theme.css';
+/* With Increase contrast on, edges and faint ink reach 3:1 and 4.5:1 on the page (A9). */
+@media (prefers-contrast: more) {
+  :root {
+    --color-hairline: rgb(255 255 255 / 0.4);
+    --color-hairline-strong: rgb(255 255 255 / 0.5);
+    --color-fg-faint: #8e8e93;
+  }
+}
+
+/* The change still happens. Nothing travels. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* A spinner still says it is busy, at half speed. */
+  .spin,
+  .animate-spin {
+    animation-duration: 1800ms !important;
+    animation-iteration-count: infinite !important;
+  }
+}

@@ -1,12 +1,11 @@
 import type { FormStore } from '@ariakit/react'
-import { Form, FormError, FormSubmit, useStoreState } from '@ariakit/react'
+import { Form, FormError, FormInput, useStoreState } from '@ariakit/react'
 import { Link } from '@tanstack/react-router'
 import type { Ref } from 'react'
 
 import { InfoIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
-import { Input } from '#/components/ui/input'
-import { BusyRing } from '#/components/ui/spinner'
+import { Button, buttonVariants } from '#/components/ui/button'
+import { Field } from '#/components/ui/field'
 import { config } from '#/core/brand'
 import { cx } from '#/styles/cx'
 
@@ -45,14 +44,13 @@ export function AuthFormEmail(props: AuthFormEmailProps) {
         validateOnBlur={false}
         validateOnChange={false}
       >
-        <Input
+        <Field
           autoCapitalize="none"
           autoComplete="email"
           inputMode="email"
           label="Email"
-          name={store.names.email}
           placeholder="you@example.com"
-          ref={emailRef}
+          render={<FormInput name={store.names.email} ref={emailRef} />}
           spellCheck={false}
         />
         <FormError
@@ -61,16 +59,9 @@ export function AuthFormEmail(props: AuthFormEmailProps) {
         />
 
         {problem === null ? (
-          <FormSubmit
-            className={cx(
-              buttonVariants.main,
-              'w-full aria-disabled:bg-action! aria-disabled:text-on-action! aria-disabled:opacity-85',
-            )}
-            disabled={sending}
-          >
-            {sending && <BusyRing />}
-            {sending ? 'Sending your code…' : 'Email me a code'}
-          </FormSubmit>
+          <Button block type="submit" variant="main" waiting={sending && 'Sending your code…'}>
+            Email me a code
+          </Button>
         ) : (
           <ProblemNote email={email} onTryOther={onTryOther} problem={problem} />
         )}

@@ -18,9 +18,6 @@ export const toast = {
   error(message: string, data?: ExternalToast) {
     show((t) => t.error(message, data))
   },
-  success(message: string, data?: ExternalToast) {
-    show((t) => t.success(message, data))
-  },
   unexpected() {
     toast.error('Something unexpected has occurred.', { description: 'Please try again later.' })
   },

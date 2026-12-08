@@ -1,6 +1,5 @@
 import { CheckIcon, PencilIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
-import { BusyRing } from '#/components/ui/spinner'
+import { Button } from '#/components/ui/button'
 import type { User } from '#/modules/account'
 import { cx } from '#/styles/cx'
 
@@ -93,18 +92,15 @@ export function ProfileGroup(props: { user: Pick<User, 'email' | 'firstName' | '
           >
             Discard
           </button>
-          <button
-            className={cx(
-              buttonVariants.main,
-              'h-12 px-5.5 aria-disabled:bg-action! aria-disabled:text-on-action! aria-disabled:opacity-85',
-            )}
-            aria-disabled={status === 'saving'}
+          <Button
+            className="h-12 px-5.5"
             form={FORM_ID}
             type="submit"
+            variant="main"
+            waiting={status === 'saving' && 'Saving…'}
           >
-            {status === 'saving' && <BusyRing />}
-            {status === 'saving' ? 'Saving…' : 'Save changes'}
-          </button>
+            Save changes
+          </Button>
         </div>
       )}
     </>

@@ -113,7 +113,7 @@ describe('the every year tab', () => {
 
     const page = text(await firstRender(true))
 
-    expect(page).toContain('RM —')
+    expect(page).toContain('RM •••')
     expect(page).not.toMatch(/RM\s?\d/u)
   })
 })

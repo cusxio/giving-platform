@@ -4,8 +4,7 @@ import type { ReactNode } from 'react'
 
 import { FundDot } from '#/components/fund-mark'
 import { InfoIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
-import { FormSubmitButton } from '#/components/ui/form-submit-button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { PaymentMethods, usePaysAnotherWay } from '#/components/ui/payment-methods'
 import { funds } from '#/core/brand'
 import { createCurrencyFormatter } from '#/core/formatters'
@@ -127,12 +126,15 @@ export function GivingFormReview(props: GivingFormReviewProps) {
               confirmation to {authenticated ? `${values.email}.` : 'the email above.'}
             </p>
             {ready ? (
-              <FormSubmitButton
-                className={cx(buttonVariants.main, 'w-full')}
-                submitting={submitting}
+              <Button
+                block
+                data-act="pay"
+                type="submit"
+                variant="main"
+                waiting={submitting && 'Opening eGHL…'}
               >
                 Give {total}
-              </FormSubmitButton>
+              </Button>
             ) : (
               <button className={cx(buttonVariants.main, 'w-full')} disabled type="button">
                 Give

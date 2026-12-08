@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 
 import { cx } from '#/styles/cx'
 
+import { AppShell } from './app-shell'
 import { FooterCopyright } from './footer-copyright'
-import { HeaderLogo } from './header-logo'
 import { buttonVariants } from './ui/button'
 
 const badgeTones = {
@@ -46,17 +46,16 @@ export function Message(props: MessageProps) {
 /** A whole page that says what happened and offers the way home. */
 export function MessageScreen(props: MessageProps) {
   return (
-    <div className="flex min-h-dvh flex-col px-4">
-      <HeaderLogo />
-      <main className="flex flex-1 flex-col justify-center pb-10">
+    <AppShell variant="bare">
+      <div className="flex flex-1 flex-col justify-center pb-10">
         <Message {...props} />
-      </main>
+      </div>
       <div className="flex animate-rise flex-col gap-1 pb-2 [animation-delay:240ms]">
         <Link className={cx(buttonVariants.main, 'w-full')} replace to="/">
           Go home
         </Link>
         <FooterCopyright />
       </div>
-    </div>
+    </AppShell>
   )
 }

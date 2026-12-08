@@ -29,7 +29,7 @@ vi.mock<typeof ReactQuery>(import('@tanstack/react-query'), async (actual) => ({
   useQueryClient: (() => cache.client) as typeof ReactQuery.useQueryClient,
 }))
 vi.mock<typeof Toaster>(import('#/components/ui/toaster'), () => ({
-  toast: { error: vi.fn<() => void>(), unexpected: vi.fn<() => void>() } as never,
+  toast: { error: vi.fn<() => void>(), unexpected: vi.fn<() => void>() },
 }))
 
 const { currentUserQuery, useUpdatePrivacyModeMutation, useUpdateUserMutation, welcomeQuery } =

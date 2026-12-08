@@ -151,7 +151,7 @@ function DisplayGroup(props: { privacyMode: boolean }) {
     <Group delay={120} title="Display">
       <SwitchRow
         checked={props.privacyMode}
-        hint="Shows RM — in place of every amount, share and total, on every page."
+        hint="Shows RM ••• in place of every amount, share and total, on every page."
         label="Hide amounts"
         onToggle={() => {
           toggle.mutate(!props.privacyMode)

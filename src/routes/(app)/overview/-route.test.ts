@@ -310,7 +310,7 @@ describe('the overview charts', () => {
     expect(visibleText(html)).not.toMatch(/1,234|3,456|2,222|432|321|450|RM\s?\d/u)
     expect(labels(html).filter((label) => /RM\s?\d|\d,\d{3}/u.test(label))).toStrictEqual([])
     expect(visibleText(html)).toContain('Last year’s figure is hidden too')
-    expect(html).toContain('RM —')
+    expect(html).toContain('RM •••')
   })
 })
 
@@ -427,7 +427,7 @@ describe('the recent gifts', () => {
       const html = await recentWords(status)
 
       expect(html).toMatch(/line-through[^>]*>RM\s210</u)
-      expect(visibleText(html)).toContain('Didn&#x27;t go through')
+      expect(visibleText(html)).toContain('Didn’t go through')
     },
   )
 

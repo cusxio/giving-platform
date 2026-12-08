@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { ArrowRightIcon } from '#/components/icons'
+import { Badge, STATUS_BADGE } from '#/components/ui/badge'
 import type { Fund } from '#/core/brand/funds'
 import { clientTz, now } from '#/core/date'
 import { createDateFormatter } from '#/core/formatters'
@@ -9,7 +10,7 @@ import { cx } from '#/styles/cx'
 
 import { dayMonth, dayMonthYear, exactMoney, listFunds, money } from '../../-components/format'
 import { FundInk } from '../../-components/fund-dot'
-import { GIFT_STATUS, StatusPill } from '../../-components/gift-status'
+import { GIFT_STATUS } from '../../-components/gift-status'
 
 import { fundTitle } from './gifts-filters'
 import type { GiftLine, giftsView } from './gifts-view'
@@ -95,7 +96,7 @@ function GiftLineRow(props: { line: GiftLine; privacyMode: boolean; today: strin
   const label = [
     `${privacyMode ? '' : `${amount} `}to ${listFunds(line.fundNames)}${line.partOf === null ? '' : ', part of a larger gift'}`,
     longDate.format(gift.createdAt),
-    status.label,
+    STATUS_BADGE[gift.status].label,
   ].join(', ')
 
   return (
@@ -134,7 +135,7 @@ function GiftLineRow(props: { line: GiftLine; privacyMode: boolean; today: strin
         >
           {amount}
         </span>
-        {!counted && <StatusPill status={gift.status} />}
+        {!counted && <Badge status={gift.status} />}
       </span>
     </Link>
   )

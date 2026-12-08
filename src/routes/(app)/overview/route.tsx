@@ -3,6 +3,7 @@ import * as v from 'valibot'
 
 import { HeartIcon } from '#/components/icons'
 import { buttonVariants } from '#/components/ui/button'
+import { PrivacyEye } from '#/components/ui/privacy-eye'
 import { config } from '#/core/brand'
 import { clientTz, now } from '#/core/date'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -120,6 +121,7 @@ function RouteComponent() {
           {years.includes('all') && (
             <PeriodControl className="flex-1 lg:flex-none" currentYear={today.getFullYear()} />
           )}
+          <PrivacyEye act="ov-eye" privacyMode={privacyMode} />
           <Link className={cx(buttonVariants.main, 'max-lg:hidden')} to="/">
             <HeartIcon />
             Give

@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { HeaderLogo } from '#/components/header-logo'
+import { AppShell } from '#/components/app-shell'
 import { assertExhaustive } from '#/core/assert-exhaustive'
 import { config } from '#/core/brand'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -41,46 +41,47 @@ function RouteComponent() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
-      <HeaderLogo />
-      {(() => {
-        switch (data.gift.status) {
-          case 'success': {
-            return <Success {...props} />
+    <AppShell variant="bare">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+        {(() => {
+          switch (data.gift.status) {
+            case 'success': {
+              return <Success {...props} />
+            }
+            case 'pending': {
+              return (
+                <Pending
+                  {...props}
+                  checked={checked}
+                  checking={checking}
+                  onCheck={() => {
+                    setChecking(true)
+                    void refetch().finally(() => {
+                      setChecking(false)
+                      setChecked(true)
+                    })
+                  }}
+                />
+              )
+            }
+            case 'failed': {
+              return <Failed {...props} />
+            }
+            case 'cancelled': {
+              return <Cancelled {...props} />
+            }
+            case 'held': {
+              return <Held {...props} />
+            }
+            case 'refunded': {
+              return <Refunded {...props} />
+            }
+            default: {
+              return assertExhaustive(data.gift.status)
+            }
           }
-          case 'pending': {
-            return (
-              <Pending
-                {...props}
-                checked={checked}
-                checking={checking}
-                onCheck={() => {
-                  setChecking(true)
-                  void refetch().finally(() => {
-                    setChecking(false)
-                    setChecked(true)
-                  })
-                }}
-              />
-            )
-          }
-          case 'failed': {
-            return <Failed {...props} />
-          }
-          case 'cancelled': {
-            return <Cancelled {...props} />
-          }
-          case 'held': {
-            return <Held {...props} />
-          }
-          case 'refunded': {
-            return <Refunded {...props} />
-          }
-          default: {
-            return assertExhaustive(data.gift.status)
-          }
-        }
-      })()}
-    </div>
+        })()}
+      </div>
+    </AppShell>
   )
 }
