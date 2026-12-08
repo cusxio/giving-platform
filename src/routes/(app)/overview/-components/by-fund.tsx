@@ -25,7 +25,7 @@ export function ByFund(props: { funds: Overview['funds']; hidden: boolean }) {
               </span>
               <span>
                 <b className="font-medium">{money(fund.amount, hidden)}</b>
-                {!hidden && <small>{percentLabel(percent, fund.share)}</small>}
+                <small>{hidden ? ' ' : percentLabel(percent, fund.share)}</small>
               </span>
             </div>
             <meter
