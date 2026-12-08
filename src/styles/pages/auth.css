@@ -223,8 +223,6 @@
     }
 
     &[data-wrong] {
-      animation: shake 280ms var(--ease-out);
-
       & input {
         box-shadow: 0 0 0 1px var(--color-error);
       }
@@ -249,7 +247,7 @@
     color: var(--color-fg-secondary);
   }
 
-  /* The welcome tick is the receipt's ring. */
+  /* The welcome tick looks like the receipt's ring, but only the receipt takes 420ms. */
   .done-mark {
     display: grid;
     place-items: center;
@@ -260,7 +258,7 @@
     background-color: var(--color-went-tint);
     box-shadow: inset 0 0 0 1.5px var(--color-went);
     color: var(--color-went);
-    animation: mark-pop 420ms var(--ease-out) both;
+    animation: mark-pop 220ms var(--ease-out) both;
   }
 
   @keyframes mark-pop {
