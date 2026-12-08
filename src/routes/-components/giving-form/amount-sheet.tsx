@@ -96,7 +96,11 @@ function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement 
   return (
     <>
       {/* The mirror shares the field's grid cell and sets its width, so the amount stays centred. */}
-      <label className="entry" data-base-ui-swipe-ignore="">
+      <label
+        className="entry"
+        data-base-ui-swipe-ignore=""
+        data-long={typed.length > 7 || undefined}
+      >
         <span className="rm">RM</span>
         <input
           aria-describedby={hint}

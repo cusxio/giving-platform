@@ -238,6 +238,13 @@
       white-space: pre;
       pointer-events: none;
     }
+
+    /* Past 7 characters, as 5000000.00, the amount steps down so it fits a 320 screen (B02). */
+    &[data-long] input,
+    &[data-long] .mirror {
+      font-size: var(--text-amount);
+      line-height: var(--text-amount--line-height);
+    }
   }
 
   .quick {
