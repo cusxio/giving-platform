@@ -79,6 +79,19 @@
       transform: scale(0.97);
     }
 
+    /* Button's idle and waiting labels share one cell, so the wider one sets the width. */
+    & .btn-labels {
+      display: inline-grid;
+
+      & > * {
+        display: inline-flex;
+        grid-area: 1 / 1;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+    }
+
     &.main {
       height: 52px;
       padding: 0 24px;
