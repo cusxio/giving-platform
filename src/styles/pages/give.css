@@ -136,18 +136,23 @@
     }
   }
 
-  /* The total stays in view above the tab bar, and scrolls with the page at its foot. */
+  /*
+   * The total stays in view above the tab bar, and scrolls with the page at its foot. A total too
+   * wide to sit beside Review, on a narrow phone or with large text, puts Review on a second row.
+   * The radius is half the one-row height, so one row is still a pill.
+   */
   .totalbar {
     position: sticky;
     bottom: var(--above-bar);
     z-index: 20;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     margin-top: 4px;
     padding: 8px 8px 8px 20px;
-    border-radius: 999px;
+    border-radius: 34px;
     background-color: var(--color-sheet);
     box-shadow: var(--shadow-edge), var(--shadow-float);
 
@@ -159,6 +164,10 @@
 
     & .linkish {
       margin-left: 12px;
+    }
+
+    & > .btn {
+      margin-left: auto;
     }
   }
 
