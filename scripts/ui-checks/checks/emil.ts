@@ -3,7 +3,7 @@
 import type { Page } from 'playwright-core'
 
 import type { Check } from '../lib.ts'
-import { desk, forcePseudo, go, need, phone, sleep, tab } from '../lib.ts'
+import { desk, forcePseudo, go, goto, need, phone, sleep, tab } from '../lib.ts'
 import type { RouteName } from '../routes.ts'
 
 const K = (id: string) => `emil/${id}`
@@ -176,7 +176,9 @@ export const checks: Check[] = [
         () => document.querySelectorAll('#main button[title]').length,
       )
       report(K('em-R1'), titled === 0, `${titled} Analytics buttons carry a native title tooltip`)
-      // The date-range trigger, built as a popover, must grow from the trigger.
+      // The date-range trigger, built as a popover, must grow from the trigger. It lives on the
+      // Period view, where the prototype's Analytics lands.
+      await goto(t, '/analytics/period', 1300)
       const r2 = await t.page.evaluate(async () => {
         const trigger = [...document.querySelectorAll<HTMLElement>('#main button')].find(
           (x) => /\d{4}/u.test(x.textContent ?? '') && /–/u.test(x.textContent ?? ''),
@@ -189,7 +191,10 @@ export const checks: Check[] = [
         await new Promise((resolve) => {
           setTimeout(resolve, 300)
         })
-        const pop = document.querySelector('[role="dialog"], [data-side], [popover]:popover-open')
+        // The popup, not Base UI's positioner around it, which also carries data-side.
+        const pop =
+          document.querySelector('[role="dialog"]') ??
+          document.querySelector('[popover]:popover-open, [data-side]')
         if (document.body.innerHTML.length === n) {
           return 'opens nothing'
         }
