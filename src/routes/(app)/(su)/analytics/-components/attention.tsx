@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { AlertIcon } from '#/components/icons'
 import { differenceInDays, now } from '#/core/date'
 import { createDateFormatter } from '#/core/formatters'
@@ -24,9 +26,13 @@ function stateOf(payment: Analytics['attention']['payments'][number]) {
   return `Processing for ${count.format(days)} ${days === 1 ? 'day' : 'days'}`
 }
 
-/** Held and long-pending payments of all time, by gift ID, for an operator to resolve at eGHL. */
+/**
+ * Held and long-pending payments of all time, by gift ID, for an operator to resolve at eGHL. The
+ * count shows; the list waits for See them.
+ */
 export function Attention(props: { attention: Analytics['attention'] }) {
   const { held, payments, stalePending } = props.attention
+  const [open, setOpen] = useState(false)
   const total = held + stalePending
   if (total === 0) {
     return null
@@ -34,22 +40,35 @@ export function Attention(props: { attention: Analytics['attention'] }) {
   return (
     <section
       aria-labelledby="attention-title"
-      className="flex animate-rise flex-col overflow-hidden rounded-card border border-confirming/35 bg-surface [animation-delay:30ms]"
+      className="card flex flex-col overflow-hidden edge-strong"
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 pt-5 pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-3">
         <h2 className="flex items-center gap-3 text-title" id="attention-title">
           <span
             aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-confirming-tint text-confirming"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-well text-fg-secondary"
           >
             <AlertIcon size={16} />
           </span>
           {`${count.format(total)} ${total === 1 ? 'payment needs' : 'payments need'} a look`}
         </h2>
-        <span className="text-small text-fg-secondary">All time, not only this period</span>
+        <div className="flex items-center gap-3">
+          <span className="text-small text-fg-secondary">All time</span>
+          <button
+            aria-controls="attention-list"
+            aria-expanded={open}
+            className="flex h-11 press items-center gap-2 rounded-full bg-well px-5 text-small font-medium edge-strong"
+            onClick={() => {
+              setOpen(!open)
+            }}
+            type="button"
+          >
+            {open ? 'Hide' : 'See them'}
+          </button>
+        </div>
       </div>
-      <div className="overflow-x-auto px-2">
-        <table className="w-full min-w-160 border-collapse">
+      <div className="overflow-x-auto px-2" hidden={!open} id="attention-list">
+        <table className="phone-stack attn w-full min-w-160 border-collapse">
           <thead>
             <tr>
               <th className={cx(TH, 'text-left')} scope="col">
@@ -65,15 +84,19 @@ export function Attention(props: { attention: Analytics['attention'] }) {
           </thead>
           <tbody>
             {payments.map((payment) => (
-              <tr className="border-t border-hairline" key={payment.id}>
-                <th className="px-4 py-3 text-left font-mono text-small font-normal" scope="row">
+              <tr className="rule-t" key={payment.id}>
+                <th
+                  className="px-4 py-3 text-left font-mono text-small font-normal"
+                  data-label="Gift ID"
+                  scope="row"
+                >
                   {payment.id}
                 </th>
-                <td className="px-4 py-3 whitespace-nowrap text-fg-chip">
+                <td className="px-4 py-3 whitespace-nowrap" data-label="Started">
                   {started.format(payment.startedAt)}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <span className="inline-flex h-7 items-center rounded-full bg-confirming-tint px-3 text-small font-medium whitespace-nowrap text-confirming">
+                <td className="px-4 py-3 text-right" data-label="State">
+                  <span className="inline-flex h-7 items-center rounded-full bg-well px-3 text-small font-medium whitespace-nowrap text-fg-secondary">
                     {stateOf(payment)}
                   </span>
                 </td>
@@ -82,11 +105,13 @@ export function Attention(props: { attention: Analytics['attention'] }) {
           </tbody>
         </table>
       </div>
-      <CardNote className="text-fg-secondary">
-        {payments.length < total
-          ? `The newest ${count.format(payments.length)} are listed. Look each one up at eGHL by its gift ID. No donor is named here.`
-          : 'Look each one up at eGHL by its gift ID. No donor is named here.'}
-      </CardNote>
+      {open && (
+        <CardNote className="text-fg-secondary">
+          {payments.length < total
+            ? `The newest ${count.format(payments.length)} are listed. Look each one up at eGHL by its gift ID. No donor is named here.`
+            : 'Look each one up at eGHL by its gift ID. No donor is named here.'}
+        </CardNote>
+      )}
     </section>
   )
 }

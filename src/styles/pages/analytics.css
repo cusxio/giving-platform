@@ -1,0 +1,351 @@
+/*
+ * Analytics. Staff come here to read numbers, so nothing enters, not even the page on first load,
+ * and the marks never move. Values are the prototype's (built/analytics-dplus.css).
+ */
+@layer components {
+  .page.an {
+    max-width: 1040px;
+    animation: none !important;
+  }
+
+  /* The picked month lights on a plain ease, and at once while a finger scrubs across the bars. */
+  .month-bars g {
+    transition: opacity 160ms ease;
+  }
+
+  .month-bars[data-scrubbing] g {
+    transition: none;
+  }
+
+  /* The date range grows from its trigger: in 180ms, out 120ms. */
+  .range-pop {
+    max-width: calc(100vw - 32px);
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+
+    &[data-ending-style] {
+      transition-duration: 120ms;
+    }
+
+    /* Reduced motion: a fade only. Layered and important, so it outranks the global 0.01ms. */
+    @media (prefers-reduced-motion: reduce) {
+      transition: opacity 160ms ease !important;
+
+      &[data-starting-style],
+      &[data-ending-style] {
+        transform: none;
+      }
+    }
+  }
+
+  /*
+   * The range calendar (react-day-picker's rdp-* classes). The two ends are white pills, the days
+   * between sit on a grey band, and months change at once. A cell is 40px on a desk, 36px where two
+   * months only just fit, and a seventh of the sheet on a phone.
+   */
+  .cal {
+    --cell: 40px;
+    --band: var(--color-raised);
+    position: relative;
+
+    @media (40rem <= width < 45rem) {
+      --cell: 36px;
+    }
+
+    & .rdp-months {
+      display: flex;
+      gap: 24px;
+    }
+
+    & .rdp-month {
+      flex: 1;
+    }
+
+    & .rdp-nav {
+      position: absolute;
+      inset-inline: 0;
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    & .rdp-button_previous,
+    & .rdp-button_next {
+      display: grid;
+      place-items: center;
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 50%;
+      color: var(--color-fg-secondary);
+      pointer-events: auto;
+      transition: color 160ms ease;
+
+      &[aria-disabled='true'] {
+        color: var(--color-fg-faint);
+        cursor: default;
+      }
+    }
+
+    & .rdp-month_caption {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: var(--cell);
+      font-weight: 500;
+    }
+
+    & .rdp-month_grid {
+      border-collapse: separate;
+      border-spacing: 0 2px;
+      margin-top: 4px;
+    }
+
+    & .rdp-weekday {
+      width: var(--cell);
+      height: 28px;
+      color: var(--color-fg-label);
+      font-size: var(--text-label);
+      line-height: var(--text-label--line-height);
+      font-weight: 500;
+    }
+
+    & .rdp-day {
+      width: var(--cell);
+      height: var(--cell);
+      padding: 0;
+    }
+
+    & .rdp-day_button {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      color: var(--color-fg);
+      transition: box-shadow 160ms ease;
+
+      &:disabled {
+        color: var(--color-fg-faint);
+        cursor: default;
+      }
+    }
+
+    /* Today: a quiet dot under the number. */
+    & .rdp-today .rdp-day_button::after {
+      content: '';
+      position: absolute;
+      bottom: 5px;
+      left: calc(50% - 2px);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.7;
+    }
+
+    & .rdp-range_middle {
+      background: var(--band);
+    }
+
+    & .rdp-range_middle:first-child,
+    & [data-hidden] + .rdp-range_middle {
+      border-start-start-radius: 999px;
+      border-end-start-radius: 999px;
+    }
+
+    & .rdp-range_middle:last-child,
+    & .rdp-range_middle:has(+ [data-hidden]) {
+      border-start-end-radius: 999px;
+      border-end-end-radius: 999px;
+    }
+
+    /* Each end carries half a band towards the other, unless the row or the month stops there. */
+    &:not(.pending) .rdp-range_start:not(:last-child, :has(+ [data-hidden])) {
+      background: linear-gradient(to right, transparent 50%, var(--band) 50%);
+    }
+
+    &:not(.pending) .rdp-range_end:not(:first-child, [data-hidden] + *) {
+      background: linear-gradient(to left, transparent 50%, var(--band) 50%);
+    }
+
+    /* A lone first day is only `selected`: react-day-picker marks the ends once both are picked. */
+    & :is(.rdp-range_start, .rdp-range_end) .rdp-day_button,
+    &.pending .rdp-selected .rdp-day_button {
+      background: var(--color-action);
+      color: var(--color-on-action);
+      font-weight: 500;
+    }
+
+    & [data-hidden] {
+      background: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      & .rdp-button_previous:not([aria-disabled='true']):hover,
+      & .rdp-button_next:not([aria-disabled='true']):hover {
+        color: var(--color-fg);
+      }
+
+      &
+        .rdp-day:not(.rdp-range_start, .rdp-range_end, .pending .rdp-selected)
+        .rdp-day_button:enabled:hover {
+        box-shadow: inset 0 0 0 1px var(--color-hairline-focus);
+      }
+    }
+
+    /* On a phone the month fills the sheet and a cell is at least 40px wide and 44px tall. */
+    @media (width < 40rem) {
+      & .rdp-month_grid {
+        width: 100%;
+      }
+
+      & .rdp-day {
+        width: auto;
+        height: 44px;
+      }
+
+      & .rdp-month_caption {
+        height: 44px;
+      }
+
+      & .rdp-button_previous,
+      & .rdp-button_next {
+        width: 44px;
+        height: 44px;
+      }
+    }
+  }
+
+  /*
+   * Under 640, a table too wide for the screen stacks each row: the name and its headline value on
+   * one line, every other value under it beside its column's name (`data-label`).
+   */
+  @media (width < 40rem) {
+    table.phone-stack {
+      display: block;
+      min-width: 0 !important;
+
+      & thead {
+        display: none;
+      }
+
+      & tbody {
+        display: block;
+      }
+
+      & tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        padding: 12px 16px;
+      }
+
+      & tr > * {
+        display: block;
+        padding: 0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+      }
+
+      & tr > :nth-child(2) {
+        text-align: right !important;
+      }
+
+      & tr > :nth-child(n + 3) {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        font-size: var(--text-small);
+        line-height: var(--text-small--line-height);
+        text-align: right !important;
+
+        &::before {
+          content: attr(data-label);
+          color: var(--color-fg-label);
+          text-align: left;
+        }
+      }
+
+      /* A share bar keeps a width: short beside the headline value, the rest of the line under it. */
+      & tr > :nth-child(2) > .share {
+        justify-content: flex-end;
+
+        & > [aria-hidden='true'] {
+          flex: none;
+          width: 56px;
+        }
+      }
+
+      & tr > :nth-child(n + 3) > .share {
+        flex: 1;
+        min-width: 0;
+        max-width: 60%;
+      }
+    }
+
+    /* The payments that need a look: the gift ID across the row, then when it started and its state. */
+    table.phone-stack.attn {
+      & tr > :first-child {
+        grid-column: 1 / -1;
+      }
+
+      & tr > :nth-child(2) {
+        grid-column: 1;
+        align-self: center;
+        font-size: var(--text-small);
+        line-height: var(--text-small--line-height);
+        text-align: left !important;
+        white-space: nowrap !important;
+      }
+
+      & tr > :nth-child(3) {
+        grid-column: 2;
+        display: block;
+
+        &::before {
+          content: none;
+        }
+      }
+    }
+  }
+}
+
+@layer utilities {
+  /*
+   * A pressable control whose colours change too: the press on --ease-out, the colours on a plain
+   * ease. In utilities, so it outranks `press` alone.
+   */
+  .press.tint {
+    transition-property: transform, color, background-color, box-shadow;
+    transition-duration: 120ms, 160ms, 160ms, 160ms;
+    transition-timing-function: var(--ease-out), ease, ease, ease;
+  }
+}
+
+/* A strong edge: a half-pixel ring, as D+ draws an outline Chrome would round up to 1px. */
+@utility edge-strong {
+  box-shadow:
+    0 0 0 0.5px var(--color-hairline-strong),
+    0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* A row divider: half a pixel. */
+@utility rule-t {
+  border-top: 0.5px solid var(--color-hairline);
+}
+
+@utility rule-t-strong {
+  border-top: 0.5px solid var(--color-hairline-strong);
+}

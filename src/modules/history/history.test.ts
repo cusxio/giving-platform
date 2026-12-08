@@ -10,6 +10,7 @@ import { recordingLogger } from '#/server/testing/recording-logger'
 import { errValue, okValue } from '#/server/testing/result'
 import { MEMBER, testContext } from '#/server/testing/test-context'
 
+import { paidWith } from './gifts'
 import { TransactionNotFound } from './history.errors'
 import type { getAvailableYears, getGifts, getOverview, getTransaction } from './history.functions'
 import {
@@ -21,7 +22,7 @@ import {
   transactionById,
   transactionItemsOf,
 } from './history.repository.server'
-import type { TransactionInput, YearInput } from './history.server'
+import type { OverviewInput, TransactionInput, YearInput } from './history.server'
 import {
   findOwnTransaction,
   getAvailableYearsAction,
@@ -44,18 +45,22 @@ const transaction = {
 }
 const PAID_AT = new Date('2025-02-01T02:01:00Z')
 interface Found {
-  payment: { message: null | string; paidAt: Date | null } | null
+  payment: { message: null | string; method: null | string; paidAt: Date | null } | null
   transaction: typeof transaction
 }
-const found: Found = { payment: { message: 'Approved', paidAt: PAID_AT }, transaction }
+const found: Found = {
+  payment: { message: 'Approved', method: 'CC', paidAt: PAID_AT },
+  transaction,
+}
 const items = [{ amountInCents: 5000, fundName: 'Tithe' }]
 const detail = {
   amount: 50,
   createdAt: transaction.createdAt,
-  give: { tithe: 50 },
+  fill: { tithe: 5000 },
   id: transaction.id,
   items: [{ amount: 50, fundName: 'Tithe' }],
   paidAt: PAID_AT,
+  paidWith: 'Card',
   status: 'success',
   told: null,
 }
@@ -123,13 +128,14 @@ const overviewDb = () =>
     .on(recentTransactions, () => [{ ...row, funds: ['Tithe'] }])
     .on(newestGiftItems, (_donor, statuses) => newestItem(statuses))
     .on(unexpiredSavedCards, () => [savedCard])
-const overviewQueries = [
-  successGiftItems.queryName,
-  recentTransactions.queryName,
+    .on(successYears, () => [2025])
+const sharedQueries = [
   newestGiftItems.queryName,
   newestGiftItems.queryName,
   unexpiredSavedCards.queryName,
+  successYears.queryName,
 ]
+const overviewQueries = [successGiftItems.queryName, recentTransactions.queryName, ...sharedQueries]
 const MARCH_1 = new Date('2025-03-01T04:00:00Z')
 
 const listed = (id: string, status: TransactionStatus, fundName: string, amount: number) => ({
@@ -177,7 +183,7 @@ describe('a transaction detail', () => {
     expect.hasAssertions()
 
     const failed: Found = {
-      payment: { message: 'The bank declined the card.', paidAt: null },
+      payment: { message: 'The bank declined the card.', method: 'DD', paidAt: null },
       transaction: { ...transaction, status: 'failed' },
     }
 
@@ -188,7 +194,12 @@ describe('a transaction detail', () => {
           { transactionId: transaction.id, viewerId: 2 },
         ),
       ),
-    ).toMatchObject({ paidAt: null, status: 'failed', told: 'The bank declined the card.' })
+    ).toMatchObject({
+      paidAt: null,
+      paidWith: 'Online banking',
+      status: 'failed',
+      told: 'The bank declined the card.',
+    })
   })
 
   it('reads a gift without a payment reply, and gives nothing again for a closed fund', async () => {
@@ -200,7 +211,22 @@ describe('a transaction detail', () => {
 
     expect(
       okValue(await findOwnTransaction({ db }, { transactionId: transaction.id, viewerId: 2 })),
-    ).toMatchObject({ give: null, paidAt: null, told: null })
+    ).toMatchObject({ fill: null, paidAt: null, paidWith: null, told: null })
+  })
+
+  it('adds up a fund named twice, in cents, to give the same again', async () => {
+    expect.hasAssertions()
+
+    const db = dbWith(found, [
+      { amountInCents: 4000, fundName: 'Offering' },
+      { amountInCents: 80_000, fundName: 'Tithe' },
+      { amountInCents: 1050, fundName: 'Offering' },
+      { amountInCents: 900, fundName: 'Building' },
+    ])
+
+    expect(
+      okValue(await findOwnTransaction({ db }, { transactionId: transaction.id, viewerId: 2 })),
+    ).toMatchObject({ fill: { offering: 5050, tithe: 80_000 } })
   })
 
   it('reads the latest payment reply with the gift', async () => {
@@ -213,7 +239,8 @@ describe('a transaction detail', () => {
       {
         params: [transaction.id, 1],
         sql: [
-          'select "payments"."message", "payments"."paid_at", "transactions"."amount",',
+          'select "payments"."message", "payments"."payment_method", "payments"."paid_at",',
+          '"transactions"."amount",',
           '"transactions"."created_at", "transactions"."id", "transactions"."status",',
           '"transactions"."user_id" from "transactions"',
           'left join "payments" on "payments"."transaction_id" = "transactions"."id"',
@@ -307,6 +334,28 @@ describe('a transaction detail', () => {
   })
 })
 
+describe('how a gift was paid', () => {
+  it.each([
+    ['CC', 'Card'],
+    ['DD', 'Online banking'],
+    ['WA', 'E-wallet'],
+    ['ANY', null],
+    ['OTC', null],
+    ['toString', null],
+    [null, null],
+  ])('reads %s as %s', (method, shown) => {
+    expect.hasAssertions()
+
+    expect(paidWith(method)).toBe(shown)
+  })
+})
+
+/** Answers the recent gifts of 2025 with `thisYear`, and of any other year with `lastYear`. */
+function recentFromStart<T>(thisYear: T, lastYear: T) {
+  return (scope: { start?: Date | null }) =>
+    scope.start?.getTime() === Date.UTC(2024, 11, 31, 16) ? thisYear : lastYear
+}
+
 describe('the overview', () => {
   it('reads everything for one Kuala Lumpur year in one round trip', async () => {
     expect.hasAssertions()
@@ -334,19 +383,58 @@ describe('the overview', () => {
       [donor, TRANSACTION_STATUSES],
       [donor, ['success']],
       [2],
+      [donor],
     ])
     expect(overview).toMatchObject({
+      defaultYear: 2025,
+      expiringCard: { cardType: 'VISA', expires: { month: 3, year: 2025 }, last4: '4242' },
       funds: [{ amount: 50, fundName: 'Tithe', share: 1 }],
       giveAgain: { give: { tithe: 50 } },
-      hero: { kind: 'year', today: 59, total: 50 },
-      notices: {
-        expiringCard: { cardType: 'VISA', expires: { month: 3, year: 2025 }, last4: '4242' },
-        failedGift: { amount: 70, give: { tithe: 70 } },
-      },
+      hero: { kind: 'year', running: { today: 59 }, total: 50 },
+      notice: { amount: 70, give: { tithe: 70 }, kind: 'missed' },
       recent: [{ ...row, amount: 50, funds: ['Tithe'] }],
-      rhythm: { gifts: 1, monthsGiven: 1, monthsSoFar: 3, usualGift: 50 },
+      year: 2025,
+      years: [2025],
     })
   })
+
+  it.each([
+    ['this year once it has a gift', [2024, 2025], 2025, 'this'],
+    ['last year while this year has none', [2024], 2024, 'last'],
+  ] as const)(
+    'opens on %s, reading both years in one round trip',
+    async (_case, years, year, recentOf) => {
+      expect.hasAssertions()
+
+      const recentByYear = {
+        last: [{ ...row, funds: ['Offering'], id: 'T-last' }],
+        this: [{ ...row, funds: ['Tithe'], id: 'T-this' }],
+      }
+      const db = overviewDb()
+        .on(successYears, () => [...years])
+        .on(recentTransactions, recentFromStart(recentByYear.this, recentByYear.last))
+
+      const overview = okValue(await loadOverview({ db }, { donor, now: MARCH_1, year: undefined }))
+
+      expect(db.roundTrips).toStrictEqual([
+        [
+          successGiftItems.queryName,
+          recentTransactions.queryName,
+          recentTransactions.queryName,
+          ...sharedQueries,
+        ],
+      ])
+      expect(db.calls[0]?.args).toStrictEqual([
+        {
+          donor,
+          endExclusive: new Date('2025-12-31T16:00:00Z'),
+          start: new Date('2022-12-31T16:00:00Z'),
+        },
+      ])
+      expect(overview.year).toBe(year)
+      expect(overview.recent.map((gift) => gift.id)).toStrictEqual([recentByYear[recentOf][0]?.id])
+    },
+  )
 
   it("lists each recent gift's funds in item order, five gifts at most", async () => {
     expect.hasAssertions()
@@ -413,70 +501,21 @@ describe('the overview', () => {
 
     const db = overviewDb()
     expectTypeOf<YearInput>().toEqualTypeOf<{ year: 'all' | number }>()
+    expectTypeOf<OverviewInput>().toEqualTypeOf<{ year?: 'all' | number }>()
     type Wire = Awaited<ReturnType<typeof getOverview>>
     expectTypeOf<Wire['hero']['kind']>().toEqualTypeOf<'all' | 'year'>()
-    interface PaceYear {
-      runningTotals: number[]
-      total: number
-      year: number
-    }
-    expectTypeOf<Extract<Wire['hero'], { kind: 'all' }>>().toEqualTypeOf<{
-      kind: 'all'
-      lastYearSameDay: number | null
-      since: Date | null
-      today: number
-      total: number
-      years: [PaceYear, ...PaceYear[]]
-    }>()
-    expectTypeOf<Extract<Wire['hero'], { kind: 'year' }>>().toEqualTypeOf<{
-      kind: 'year'
-      lastYear: number[] | null
-      lastYearSameDay: number | null
-      thisYear: number[]
-      today: number | null
-      total: number
-      year: number
-    }>()
-    type RhythmMonth =
-      | { month: number; state: 'before' | 'noGift' | 'notYet' }
-      | { month: number; state: 'given'; total: number }
-    expectTypeOf<Omit<Wire, 'hero'>>().toEqualTypeOf<{
-      funds: { amount: number; fundName: string; share: number }[]
-      giveAgain: Repeatable | null
-      notices: {
-        expiringCard: {
-          cardType: string
-          expires: { month: number; year: number }
-          last4: string
-        } | null
-        failedGift: Repeatable | null
-      }
-      recent: {
-        amount: number
-        createdAt: Date
-        funds: string[]
-        id: string
-        status: Row['status']
-      }[]
-      rhythm:
-        | {
-            gifts: number
-            kind: 'year'
-            months: RhythmMonth[]
-            monthsGiven: number
-            monthsSoFar: number
-            usualGift: number
-          }
-        | {
-            firstGift: Date | null
-            gifts: number
-            kind: 'all'
-            monthsGiven: number
-            monthsSoFar: number
-            usualGift: number
-            years: { months: RhythmMonth[]; year: number }[]
-          }
-    }>()
+    expectTypeOf<Wire['year']>().toEqualTypeOf<'all' | number>()
+    expectTypeOf<Wire['notice']>().toEqualTypeOf<{
+      amount: number
+      date: Date
+      funds: string[]
+      give: Repeatable['give'] | null
+      kind: 'confirming' | 'missed'
+    } | null>()
+    expectTypeOf<Wire['giveAgain']>().toEqualTypeOf<Repeatable | null>()
+    expectTypeOf<Wire['recent']>().toEqualTypeOf<
+      { amount: number; createdAt: Date; funds: string[]; id: string; status: Row['status'] }[]
+    >()
 
     const overview = await getOverviewAction({
       context: testContext(migrating, { db }),

@@ -6,9 +6,11 @@ import {
   compactMoney,
   gaveAgainText,
   groupCount,
+  nextGiftReadout,
   monthsOf,
   partialMonthsNote,
   rangeText,
+  secondGiftReadout,
   shareText,
   yearChangeText,
 } from './format'
@@ -70,10 +72,10 @@ describe("a year's change", () => {
 
 describe('a compact amount', () => {
   it.each([
-    [371_800, 'RM 372k'],
-    [1_530_000, 'RM 1.53M'],
-    [5500, 'RM 5.5k'],
-    [5000, 'RM 5k'],
+    [371_800, 'RM\u00A0372k'],
+    [1_530_000, 'RM\u00A01.53M'],
+    [5500, 'RM\u00A05.5k'],
+    [5000, 'RM\u00A05k'],
   ])('reads %d as %s', (amount, text) => {
     expect.hasAssertions()
 
@@ -153,4 +155,54 @@ describe('the days of a period', () => {
       }
     },
   )
+})
+
+describe('giving again', () => {
+  const window = { end: '2026-09-09', start: '2025-09-10' }
+
+  it('reads the share of new donors who gave a second time, beside a year earlier', () => {
+    expect.hasAssertions()
+
+    expect(
+      secondGiftReadout({
+        prior: { gaveAgain: 13, of: 21 },
+        value: { gaveAgain: 16, of: 24 },
+        window,
+      }),
+    ).toStrictEqual({
+      lines: ['16 of 24 new donors', '62% a year earlier'],
+      small: false,
+      value: '67%',
+    })
+  })
+
+  it('dashes under 10 new donors, and leaves out a year earlier under 10', () => {
+    expect.hasAssertions()
+
+    expect(
+      secondGiftReadout({ prior: { gaveAgain: 1, of: 2 }, value: { gaveAgain: 5, of: 9 }, window }),
+    ).toStrictEqual({ lines: [], small: true, value: '— under 10' })
+    expect(
+      secondGiftReadout({ prior: { gaveAgain: 1, of: 2 }, value: { gaveAgain: 5, of: 10 }, window })
+        .lines,
+    ).toStrictEqual(['5 of 10 new donors'])
+  })
+
+  it('reads the median days to the next gift, beside a year earlier', () => {
+    expect.hasAssertions()
+
+    expect(
+      nextGiftReadout({
+        prior: { gifts: 427, medianDays: 1 },
+        value: { gifts: 623, medianDays: 31 },
+      }),
+    ).toStrictEqual({
+      lines: ['Half of repeat gifts came sooner', '1 day a year earlier'],
+      small: false,
+      value: '31 days',
+    })
+    expect(
+      nextGiftReadout({ prior: { gifts: 0, medianDays: 0 }, value: { gifts: 9, medianDays: 4 } }),
+    ).toStrictEqual({ lines: [], small: true, value: '— under 10' })
+  })
 })

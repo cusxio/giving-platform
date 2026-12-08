@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 
-import { HeaderLogo } from '#/components/header-logo'
+import { AppShell } from '#/components/app-shell'
 import { assertExhaustive } from '#/core/assert-exhaustive'
 import { config } from '#/core/brand'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
@@ -41,8 +41,7 @@ function RouteComponent() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4">
-      <HeaderLogo />
+    <AppShell variant="bare">
       {(() => {
         switch (data.gift.status) {
           case 'success': {
@@ -81,6 +80,6 @@ function RouteComponent() {
           }
         }
       })()}
-    </div>
+    </AppShell>
   )
 }

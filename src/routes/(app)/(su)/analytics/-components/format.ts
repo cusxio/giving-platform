@@ -2,7 +2,9 @@ import type { Fund } from '#/core/brand/funds'
 import { funds } from '#/core/brand/funds'
 import { TZDate, clientTz } from '#/core/date'
 import { createCurrencyFormatter, createDateFormatter, monthLabel } from '#/core/formatters'
-import type { Change, Range, Rate } from '#/modules/analytics'
+import type { Analytics, Change, Range, Rate } from '#/modules/analytics'
+
+export { money } from '../../../-components/format'
 
 /** A group, band or fund under this shows a dash, and a percent needs this many behind it. */
 const MIN_GROUP = 10
@@ -14,9 +16,6 @@ export const NO_VALUE = '—'
 const whole = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
 const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-/** As `RM 371,800`, or `RM —` with amounts hidden. */
-export const money = (amount: number, hidden: boolean) => whole.format(amount, hidden)
-
 /** As `RM 150.00`. */
 export const exactMoney = (amount: number, hidden: boolean) => exact.format(amount, hidden)
 
@@ -27,12 +26,12 @@ export function compactMoney(amount: number, hidden: boolean) {
     return whole.format(amount, hidden)
   }
   if (thousands >= 1000) {
-    return `RM ${(amount / 1_000_000).toFixed(2)}M`
+    return `RM\u00A0${(amount / 1_000_000).toFixed(2)}M`
   }
   if (amount >= 10_000) {
-    return `RM ${thousands}k`
+    return `RM\u00A0${thousands}k`
   }
-  return `RM ${(amount / 1000).toFixed(1).replace(/\.0$/u, '')}k`
+  return `RM\u00A0${(amount / 1000).toFixed(1).replace(/\.0$/u, '')}k`
 }
 
 export const count = new Intl.NumberFormat('en-MY')
@@ -50,7 +49,7 @@ export const shareText = (part: number, of: number) => (isSmall(of) ? null : per
 export type Tone = 'down' | 'flat' | 'up'
 
 export const TONE_TEXT: Record<Tone, string> = {
-  down: 'text-missed',
+  down: 'text-error',
   flat: 'text-fg-label',
   up: 'text-went',
 }
@@ -219,4 +218,47 @@ export function gaveAgainText(value: Rate | null, prior: Rate | null) {
       ? '.'
       : `, against ${percent(prior.gaveAgain / prior.of)} a year earlier.`
   return `Gave again within 12 months: ${now}${before}`
+}
+
+/** A figure in the donors table: its value, dimmed under 10, and the lines under it. */
+export interface Readout {
+  readonly lines: readonly string[]
+  readonly small: boolean
+  readonly value: string
+}
+
+const SMALL: Readout = { lines: [], small: true, value: UNDER_TEN }
+
+/** As `67%`, over `16 of 24 new donors` and `62% a year earlier`. */
+export function secondGiftReadout(secondGift: Analytics['donors']['secondGift']): Readout {
+  const { prior, value } = secondGift
+  if (isSmall(value.of)) {
+    return SMALL
+  }
+  return {
+    lines: [
+      `${count.format(value.gaveAgain)} of ${count.format(value.of)} new donors`,
+      ...(isSmall(prior.of) ? [] : [`${percent(prior.gaveAgain / prior.of)} a year earlier`]),
+    ],
+    small: false,
+    value: percent(value.gaveAgain / value.of),
+  }
+}
+
+const daysText = (days: number) => `${count.format(days)} ${days === 1 ? 'day' : 'days'}`
+
+/** As `31 days`, over `Half of repeat gifts came sooner` and `31 days a year earlier`. */
+export function nextGiftReadout(nextGift: Analytics['donors']['nextGift']): Readout {
+  const { prior, value } = nextGift
+  if (isSmall(value.gifts)) {
+    return SMALL
+  }
+  return {
+    lines: [
+      'Half of repeat gifts came sooner',
+      ...(isSmall(prior.gifts) ? [] : [`${daysText(prior.medianDays)} a year earlier`]),
+    ],
+    small: false,
+    value: daysText(value.medianDays),
+  }
 }

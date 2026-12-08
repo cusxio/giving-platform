@@ -1,5 +1,5 @@
 import geistMonoFont from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
-import geistFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import interFont from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
@@ -7,8 +7,10 @@ import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/reac
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { lazy } from 'react'
 
+import { useArrival } from '#/components/app-shell'
 import { Error } from '#/components/error'
 import { config } from '#/core/brand/config'
+import { GiftAmountsProvider } from '#/routes/-hooks/gift-amounts'
 
 import css from '#/styles/globals.css?url'
 
@@ -21,13 +23,15 @@ export const Route = createRootRouteWithContext<{
   errorComponent: Error,
   head: () => ({
     links: [
-      { rel: 'preload', as: 'font', type: 'font/woff2', href: geistFont, crossOrigin: 'anonymous' },
+      { rel: 'preload', as: 'font', type: 'font/woff2', href: interFont, crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: css },
     ],
     meta: [
       // oxlint-disable-next-line unicorn/text-encoding-identifier-case
       { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+      { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+      { name: 'theme-color', content: '#000000' },
+      { name: 'color-scheme', content: 'dark' },
       { title: config.entity },
     ],
   }),
@@ -35,6 +39,8 @@ export const Route = createRootRouteWithContext<{
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  useArrival()
+
   return (
     <html className="h-full" lang="en">
       <head>
@@ -43,11 +49,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
 @font-face {
-  font-family: 'Geist Variable';
+  font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('${geistFont}') format('woff2-variations');
+  src: url('${interFont}') format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
@@ -62,8 +68,9 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body className="relative flex min-h-full flex-col bg-page font-sans text-body text-fg antialiased">
-        {children}
+      <body className="relative flex min-h-full flex-col">
+        <GiftAmountsProvider>{children}</GiftAmountsProvider>
+        <div id="layer" />
         {import.meta.env.MODE === 'development' && (
           <TanStackDevtools
             config={{ position: 'bottom-left', triggerHidden: true }}

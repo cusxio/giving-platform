@@ -13,8 +13,8 @@ export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
   const growth = growthNote(everyYear, hidden)
 
   return (
-    <Card aria-labelledby="years-title" className="flex flex-col overflow-hidden" delay={240}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 px-6 pt-5.5 pb-3.5">
+    <Card aria-labelledby="years-title" className="flex flex-col overflow-hidden">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1.5 px-6 pt-6 pb-4">
         <h2 className="text-title" id="years-title">
           Year by year
         </h2>
@@ -25,7 +25,7 @@ export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
         )}
       </div>
       <div className="overflow-x-auto px-2 pb-2">
-        <table className="w-full min-w-180 border-collapse tabular-nums">
+        <table className="phone-stack w-full min-w-180 border-collapse tabular-nums">
           <thead>
             <tr className="text-right">
               <th className={cx(TH, 'text-left')} scope="col">
@@ -58,38 +58,58 @@ export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
               )
               const share = largest > 0 ? row.received / largest : 0
               return (
-                <tr className="border-t border-hairline text-right" key={row.year}>
-                  <th className="p-4 text-left font-medium whitespace-nowrap" scope="row">
+                <tr className="text-right rule-t" key={row.year}>
+                  <th
+                    className="p-4 text-left font-medium whitespace-nowrap"
+                    data-label="Year"
+                    scope="row"
+                  >
                     {row.year}
                     {current && (
                       <span className="ml-2 text-small font-normal text-fg-label">so far</span>
                     )}
                   </th>
-                  <td className="p-4 text-left">
-                    <span className="flex items-center gap-3.5">
+                  <td className="p-4 text-left" data-label="Received">
+                    <span className="share flex items-center gap-4">
                       <ShareBar
                         color={current ? 'var(--color-fg)' : 'var(--color-fg-faint)'}
                         share={share}
                       />
-                      <span className="w-26 shrink-0 text-right font-medium">
+                      <span className="min-w-26 shrink-0 text-right font-medium whitespace-nowrap">
                         {money(row.received, hidden)}
                       </span>
                     </span>
                   </td>
-                  <td className={cx('p-4 whitespace-nowrap', TONE_TEXT[change.tone])}>
+                  <td
+                    className={cx('p-4 whitespace-nowrap', TONE_TEXT[change.tone])}
+                    data-label="Change"
+                  >
                     {change.text}
                   </td>
-                  <td className={cx('p-4', isSmall(row.gifts) ? 'text-fg-label' : 'text-fg-chip')}>
+                  <td
+                    className={cx(
+                      'p-4 whitespace-nowrap',
+                      isSmall(row.gifts) ? 'text-fg-label' : 'text-fg',
+                    )}
+                    data-label="Gifts"
+                  >
                     {groupCount(row.gifts)}
                   </td>
-                  <td className={cx('p-4', isSmall(row.donors) ? 'text-fg-label' : 'text-fg-chip')}>
+                  <td
+                    className={cx(
+                      'p-4 whitespace-nowrap',
+                      isSmall(row.donors) ? 'text-fg-label' : 'text-fg',
+                    )}
+                    data-label="Donors"
+                  >
                     {groupCount(row.donors)}
                   </td>
                   <td
                     className={cx(
                       'p-4 whitespace-nowrap',
-                      isSmall(row.gifts) ? 'text-fg-label' : 'text-fg-chip',
+                      isSmall(row.gifts) ? 'text-fg-label' : 'text-fg',
                     )}
+                    data-label="Usual gift"
                   >
                     {isSmall(row.gifts) ? UNDER_TEN : money(row.median, hidden)}
                   </td>

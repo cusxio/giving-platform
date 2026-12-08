@@ -23,8 +23,14 @@ const analytics: Analytics = {
       repeat: null,
       window: { end: '2025-11-10', start: '2024-11-11' },
     },
+    nextGift: { prior: { gifts: 3, medianDays: 40 }, value: { gifts: 12, medianDays: 28 } },
     notYet: 7,
     regular: { donors: 4, minMonths: 6, shareOfMoney: 0.71 },
+    secondGift: {
+      prior: { gaveAgain: 1, of: 4 },
+      value: { gaveAgain: 9, of: 12 },
+      window: { end: '2026-08-12', start: '2025-08-13' },
+    },
     segments: { cameBack: 1, new: 2, returning: 12 },
   },
   funds: [
@@ -52,12 +58,58 @@ const analytics: Analytics = {
   whenPeopleGive: [{ block: 3, gifts: 14, weekday: 7 }],
 }
 
+const none = { prior: 0, value: 0 }
+
+/** A period before the first gift: every figure is zero. */
+const empty: Analytics = {
+  ...analytics,
+  donors: {
+    ...analytics.donors,
+    change: { less: 0, more: 0, same: 0 },
+    gaveAgain: { ...analytics.donors.gaveAgain, firstTime: null },
+    nextGift: { prior: { gifts: 0, medianDays: 0 }, value: { gifts: 0, medianDays: 0 } },
+    notYet: 0,
+    regular: { donors: 0, minMonths: 6, shareOfMoney: 0 },
+    secondGift: {
+      ...analytics.donors.secondGift,
+      prior: { gaveAgain: 0, of: 0 },
+      value: { gaveAgain: 0, of: 0 },
+    },
+    segments: { cameBack: 0, new: 0, returning: 0 },
+  },
+  funds: [],
+  giftSizes: analytics.giftSizes.map((size) => ({
+    ...size,
+    amount: 0,
+    gifts: 0,
+    priorAmount: 0,
+    priorGifts: 0,
+  })),
+  kpis: {
+    donors: none,
+    gaveAgain: { prior: null, value: null },
+    gifts: none,
+    medianGift: none,
+    received: none,
+  },
+  monthly: [],
+  monthlyLastYear: [],
+  payments: [],
+  signedInGuest: { guest: { amount: 0, gifts: 0 }, user: { amount: 0, gifts: 0 } },
+  whenPeopleGive: [],
+}
+
+const shown = { data: analytics }
+
 vi.mock<typeof AnalyticsModule>(import('#/modules/analytics'), async (actual) => {
   const module = await actual()
   return {
     ...module,
     analyticsQuery: (search) =>
-      queryOptions({ ...module.analyticsQuery(search), queryFn: () => Promise.resolve(analytics) }),
+      queryOptions({
+        ...module.analyticsQuery(search),
+        queryFn: () => Promise.resolve(shown.data),
+      }),
   }
 })
 
@@ -72,7 +124,8 @@ const DEPS = { end: undefined, start: undefined }
 
 vi.spyOn(Route, 'useSearch').mockReturnValue(DEPS)
 
-async function firstRender(privacyMode: boolean) {
+async function firstRender(privacyMode: boolean, data = analytics) {
+  shown.data = data
   const queryClient = new QueryClient()
   queryClient.setQueryData(currentUserQuery().queryKey, {
     type: 'SUCCESS',
@@ -118,13 +171,38 @@ describe('the period tab', () => {
     expect(page).toMatch(/New\s+— under 10/u)
   })
 
+  it('reads how new donors gave again, and the days between gifts', async () => {
+    expect.hasAssertions()
+
+    const page = await firstRender(false)
+
+    expect(page).toMatch(/Second gift within 90 days of a first\s+75%\s+9 of 12 new donors\s+Time/u)
+    expect(page).toMatch(
+      /Time to the next gift\s+28 days\s+Half of repeat gifts came sooner\s+Gave again/u,
+    )
+    expect(page).toContain(
+      'New donors are those whose first gift came from 13 Aug 2025 to 12 Aug 2026',
+    )
+  })
+
   it('shows no amount while amounts are hidden, only the gift-size bands', async () => {
     expect.hasAssertions()
 
     const page = await firstRender(true)
-    const withoutBands = page.replaceAll(/Under RM [\d,]+|RM [\d,]+ (?:to [\d,]+|or more)/gu, '')
+    const withoutBands = page.replaceAll(/Under RM\s[\d,]+|RM\s[\d,]+ (?:to [\d,]+|or more)/gu, '')
 
-    expect(page).toContain('RM —')
+    expect(page).toContain('RM\u00A0•••')
     expect(withoutBands).not.toMatch(/RM\s?\d/u)
+  })
+
+  it('says once in each panel that a period has no gifts, and gives no usual gift', async () => {
+    expect.hasAssertions()
+
+    const page = await firstRender(false, empty)
+
+    expect(page.match(/No gifts in this period\./gu)).toHaveLength(3)
+    expect(page).toMatch(/Usual gift \(median\)\s+— under 10\s+Received each month/u)
+    expect(page).not.toContain('Returning')
+    expect(page).not.toContain('Under RM\u00A050')
   })
 })

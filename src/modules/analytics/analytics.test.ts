@@ -14,6 +14,7 @@ import {
   donorWindows,
   fundTotals,
   giftSizeBands,
+  givingAgain,
   givingHeatmap,
   heldPayments,
   monthlyByFund,
@@ -26,7 +27,7 @@ import { getAnalyticsAction, loadAnalytics } from './analytics.server'
 import type { Analytics, EveryYear } from './analytics.types'
 import { getEveryYearAction, loadEveryYear } from './every-year.server'
 import { GIFT_BAND_BOUNDS } from './gift-bands'
-import { resolvePeriod, spanOf, weekOfYear, windowsOf } from './period'
+import { SECOND_GIFT_DAYS, resolvePeriod, spanOf, weekOfYear, windowsOf } from './period'
 
 const TODAY = '2026-11-10'
 const period = resolvePeriod({}, TODAY)
@@ -69,6 +70,16 @@ function pageDb() {
         yearBeforePeriod: 1000,
       },
     ])
+    .on(givingAgain, () => ({
+      medianDays: 30.74,
+      newDonors: 24,
+      nextGifts: 623,
+      priorMedianDays: 30.5,
+      priorNewDonors: 21,
+      priorNextGifts: 427,
+      priorSecondGifts: 13,
+      secondGifts: 16,
+    }))
     .on(fundTotals, (span) =>
       isPeriod(span)
         ? [{ amount: 20_000, fundName: 'Tithe', gifts: 2, guest: 0, signedIn: 20_000 }]
@@ -96,6 +107,7 @@ const PAGE_QUERIES = [
   monthlyByFund.queryName,
   monthlyByFund.queryName,
   donorWindows.queryName,
+  givingAgain.queryName,
   fundTotals.queryName,
   fundTotals.queryName,
   giftSizeBands.queryName,
@@ -130,7 +142,7 @@ describe('the analytics workflow', () => {
       [spanOf({ end: '2026-11-10', start: '2026-01-01' })],
       [spanOf({ end: '2025-11-10', start: '2025-01-01' })],
     ])
-    expect(db.calls[7]?.args).toStrictEqual([windows.period, GIFT_BAND_BOUNDS])
+    expect(db.calls[8]?.args).toStrictEqual([windows.period, GIFT_BAND_BOUNDS])
   })
 
   it('answers in ringgit, with each figure beside last year', async () => {
@@ -152,6 +164,25 @@ describe('the analytics workflow', () => {
       user: { amount: 290, gifts: 2 },
     })
     expect(analytics.today).toBe(TODAY)
+  })
+
+  it('reads how new donors gave again, and the days between gifts, beside a year earlier', async () => {
+    expect.hasAssertions()
+
+    const db = pageDb()
+
+    const { donors } = okValue(await loadAnalytics({ db }, {}, TODAY))
+
+    expect(db.calls[5]?.args).toStrictEqual([windows, SECOND_GIFT_DAYS])
+    expect(donors.secondGift).toStrictEqual({
+      prior: { gaveAgain: 13, of: 21 },
+      value: { gaveAgain: 16, of: 24 },
+      window: { end: '2026-08-12', start: '2025-08-13' },
+    })
+    expect(donors.nextGift).toStrictEqual({
+      prior: { gifts: 427, medianDays: 31 },
+      value: { gifts: 623, medianDays: 31 },
+    })
   })
 
   it('lists the payments that need a look by gift ID, newest first, of all time', async () => {
@@ -488,6 +519,57 @@ describe('the analytics statements', () => {
 
     expect(selected).not.toContain('user_id')
     expect(sql).toContain('group by "transactions"."user_id"')
+  })
+
+  it('keep every sum a bigint, since a long period passes int4', async () => {
+    expect.hasAssertions()
+
+    const statements = await Promise.all(
+      [
+        periodTotals(windows.period),
+        monthlyByFund(windows.period),
+        donorWindows(windows),
+        fundTotals(windows.period),
+        yearTotals(),
+        weeklyTotalsByYear(),
+        giftSizeBands(windows.period, GIFT_BAND_BOUNDS),
+      ].map((query) => sqlOf(query)),
+    )
+
+    for (const sql of statements) {
+      expect(sql).toContain('SUM(')
+      expect(sql).not.toMatch(/SUM\([^)]*\)(?: FILTER \(WHERE .*?\))?, 0\)::integer/u)
+    }
+  })
+
+  it('reads a total past RM 21,474,836.47 as the number Postgres sent', async () => {
+    expect.hasAssertions()
+
+    const db = createDriverDb(() =>
+      Promise.resolve({
+        rowCount: 1,
+        rows: [[3, 12, '2147483648', 2, 5000, '12000000000', '11852516352', 10]],
+      }),
+    )
+    const totals = okValue(await db.run(periodTotals(windows.period)))
+
+    expect(totals).toMatchObject({
+      guestAmount: 2_147_483_648,
+      received: 12_000_000_000,
+      userAmount: 11_852_516_352,
+    })
+  })
+
+  it('follow each signed-in donor from gift to gift, leaving guests out', async () => {
+    expect.hasAssertions()
+
+    const sql = await sqlOf(givingAgain(windows, SECOND_GIFT_DAYS))
+
+    expect(sql).toContain('"transactions"."user_id" is not null')
+    expect(sql).toContain(
+      'OVER (PARTITION BY "transactions"."user_id" ORDER BY "transactions"."created_at", "transactions"."id")',
+    )
+    expect(sql).toContain('"at" < "before" + make_interval(days => $')
   })
 
   it("reads each transaction's newest payments row", async () => {

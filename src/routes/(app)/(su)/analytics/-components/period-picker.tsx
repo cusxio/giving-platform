@@ -1,181 +1,191 @@
+import { Popover } from '@base-ui/react/popover'
 import { useNavigate } from '@tanstack/react-router'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 
 import { CalendarIcon, ChevronDownIcon } from '#/components/icons'
-import { buttonVariants } from '#/components/ui/button'
+import { Sheet } from '#/components/ui/sheet'
+import { useMediaQuery } from '#/hooks/use-media-query'
 import type { Range } from '#/modules/analytics'
 import { MIN_PERIOD_DAYS } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
 import { dayText, rangeText } from './format'
-import type { Preset } from './period-readouts'
-import { presetsOf, rangeProblem } from './period-readouts'
+import type { Draft, Preset } from './period-readouts'
+import { pickDay, presetsOf } from './period-readouts'
+import { RangeCalendar } from './range-calendar'
 
-const chip = cx(
-  'flex h-11 press items-center rounded-full border px-4 text-[14px] font-medium whitespace-nowrap',
-  'transition-colors duration-160',
-)
+const chip =
+  'flex h-11 press tint items-center rounded-full px-4 text-small font-medium whitespace-nowrap'
 
-const dateInput = cx(
-  'h-11 rounded-[12px] border bg-well px-3 text-[15px] text-fg [color-scheme:dark]',
-  'focus:outline-none focus-visible:border-link',
-)
+const NO_LAST_DAY = 'Pick the last day.'
 
 interface PeriodPickerProps {
   period: Range
   today: string
 }
 
-/** Four presets and a typed range. A range under 7 days is refused before it is asked for. */
+/**
+ * Four presets and a range picked on a calendar: in a popover from 640px, in the bottom sheet
+ * below. A range under 7 days can't be picked.
+ */
 export function PeriodPicker(props: PeriodPickerProps) {
   const { period, today } = props
   const navigate = useNavigate()
-  const formId = useId()
-  const messageId = useId()
+  const wide = useMediaQuery('(min-width: 40rem)')
   const [open, setOpen] = useState(false)
-  const [from, setFrom] = useState(period.start)
-  const [to, setTo] = useState(period.end)
+  const [draft, setDraft] = useState<Draft>(period)
   const [problem, setProblem] = useState<string | null>(null)
 
   const show = (search: Preset['search']) => {
     setOpen(false)
-    setProblem(null)
     navigate({ search: { end: search.end, start: search.start }, to: '/analytics/period' }).catch(
       () => null,
     )
   }
 
-  const refused = open && problem !== null
+  const openChange = (next: boolean) => {
+    setOpen(next)
+    if (next) {
+      setDraft(period)
+      setProblem(null)
+    }
+  }
 
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <fieldset className="flex min-w-0 flex-wrap gap-2">
-          <legend className="sr-only">Period</legend>
-          {presetsOf(today).map((preset) => {
-            const on = preset.range.start === period.start && preset.range.end === period.end
-            return (
-              <button
-                aria-pressed={on}
-                className={cx(
-                  chip,
-                  on
-                    ? 'border-hairline-strong bg-raised text-fg'
-                    : 'border-hairline text-fg-secondary hover:text-fg',
-                )}
-                key={preset.label}
-                onClick={() => {
-                  if (!on) {
-                    show(preset.search)
-                  }
-                }}
-                type="button"
-              >
-                {preset.label}
-              </button>
-            )
-          })}
-        </fieldset>
+  const trigger = {
+    'aria-label': `Choose dates. Now ${rangeText(period)}`,
+    children: (
+      <>
+        <CalendarIcon className="text-fg-secondary" size={16} />
+        <span>{rangeText(period, ' – ')}</span>
+        <ChevronDownIcon className="text-fg-label" size={16} />
+      </>
+    ),
+    className: cx(chip, 'gap-2 bg-well pr-4 text-fg edge-strong'),
+  }
+
+  const form = (
+    <form
+      className="flex flex-col gap-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (draft.end === null) {
+          setProblem(NO_LAST_DAY)
+        } else {
+          show({ end: draft.end, start: draft.start })
+        }
+      }}
+    >
+      <dl aria-live="polite" className="grid grid-cols-2 gap-3">
+        <Readout label="From" value={dayText(draft.start)} />
+        <Readout label="To" value={draft.end === null ? null : dayText(draft.end)} />
+      </dl>
+      <RangeCalendar
+        draft={draft}
+        months={wide ? 2 : 1}
+        onPick={(day) => {
+          setDraft((current) => pickDay(current, day))
+          setProblem(null)
+        }}
+        today={today}
+      />
+      {problem === null ? (
+        <output className="text-small text-pretty text-fg-secondary">
+          {`The shortest period is ${MIN_PERIOD_DAYS.toString()} days. Up to ${dayText(today)}.`}
+        </output>
+      ) : (
+        <p className="text-small text-pretty text-error" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="flex items-center gap-2">
+        <button className="btn main grow" type="submit">
+          Show this period
+        </button>
         <button
-          aria-controls={formId}
-          aria-expanded={open}
-          aria-label={`Choose dates. Now ${rangeText(period)}`}
-          className={cx(
-            chip,
-            'gap-2 bg-well pr-3.5 text-fg',
-            refused ? 'border-missed' : 'border-hairline-strong',
-          )}
+          className="btn text"
           onClick={() => {
-            setOpen(!open)
-            setFrom(period.start)
-            setTo(period.end)
-            setProblem(null)
+            setOpen(false)
           }}
           type="button"
         >
-          <CalendarIcon className="text-fg-secondary" size={16} />
-          <span>{rangeText(period, ' – ')}</span>
-          <ChevronDownIcon
-            className={cx(
-              'text-fg-label transition-transform duration-220 ease-(--ease-calm)',
-              open && 'rotate-180',
-            )}
-            size={16}
-          />
+          Cancel
         </button>
       </div>
+    </form>
+  )
 
-      {open && (
-        <form
-          aria-label="Choose dates"
-          className="flex animate-rise flex-col gap-3 rounded-card border border-hairline bg-surface px-5 py-4"
-          id={formId}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            const found = rangeProblem(from, to)
-            setProblem(found)
-            if (found === null) {
-              show({ end: to, start: from })
-            }
-          }}
-        >
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1 text-small text-fg-secondary">
-              From
-              <input
-                aria-describedby={messageId}
-                aria-invalid={refused}
-                className={cx(dateInput, refused ? 'border-missed' : 'border-hairline-strong')}
-                max={today}
-                onChange={(event) => {
-                  setFrom(event.target.value)
-                  setProblem(null)
-                }}
-                type="date"
-                value={from}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-small text-fg-secondary">
-              To
-              <input
-                aria-describedby={messageId}
-                aria-invalid={refused}
-                className={cx(dateInput, refused ? 'border-missed' : 'border-hairline-strong')}
-                max={today}
-                onChange={(event) => {
-                  setTo(event.target.value)
-                  setProblem(null)
-                }}
-                type="date"
-                value={to}
-              />
-            </label>
-            <button className={cx(buttonVariants.main, 'h-12 px-5 text-[15px]')} type="submit">
-              Show this period
-            </button>
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <fieldset className="flex min-w-0 flex-wrap gap-2">
+        <legend className="sr-only">Period</legend>
+        {presetsOf(today).map((preset) => {
+          const on = preset.range.start === period.start && preset.range.end === period.end
+          return (
             <button
-              className={buttonVariants.text}
+              aria-pressed={on}
+              className={cx(
+                chip,
+                on
+                  ? 'bg-raised text-fg edge-strong'
+                  : 'text-fg-secondary shadow-edge hover:text-fg',
+              )}
+              key={preset.label}
               onClick={() => {
-                setOpen(false)
-                setProblem(null)
+                if (!on) {
+                  show(preset.search)
+                }
               }}
               type="button"
             >
-              Cancel
+              {preset.label}
             </button>
-          </div>
-          {refused ? (
-            <p className="text-small text-pretty text-missed" id={messageId} role="alert">
-              {problem}
-            </p>
-          ) : (
-            <output className="text-small text-pretty text-fg-secondary" id={messageId}>
-              {`The shortest period is ${MIN_PERIOD_DAYS.toString()} days. Up to ${dayText(today)}.`}
-            </output>
-          )}
-        </form>
+          )
+        })}
+      </fieldset>
+      {wide ? (
+        <Popover.Root onOpenChange={openChange} open={open}>
+          <Popover.Trigger {...trigger} />
+          <Popover.Portal>
+            <Popover.Positioner align="start" collisionPadding={16} sideOffset={8}>
+              <Popover.Popup
+                aria-label="Choose dates"
+                className="range-pop rounded-card bg-sheet p-5 shadow-float outline-none"
+              >
+                {form}
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      ) : (
+        <>
+          <button
+            {...trigger}
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            onClick={() => {
+              openChange(true)
+            }}
+            type="button"
+          />
+          <Sheet label="Choose dates" onOpenChange={openChange} open={open}>
+            <Sheet.Header>Choose dates</Sheet.Header>
+            {form}
+          </Sheet>
+        </>
       )}
+    </div>
+  )
+}
+
+/** A picked end of the period. The last day reads as waiting while only the first is picked. */
+function Readout(props: { label: string; value: string | null }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-item bg-well px-3 py-2 shadow-hair">
+      <dt className="text-small text-fg-label">{props.label}</dt>
+      <dd className={props.value === null ? 'text-fg-faint' : 'text-fg'}>
+        {props.value ?? 'Pick a day'}
+      </dd>
     </div>
   )
 }

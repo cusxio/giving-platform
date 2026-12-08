@@ -1,0 +1,151 @@
+/*
+ * The sheet: a bottom sheet below 640px, a centred dialog from 640px. Values are the prototype's
+ * (app.css .scrim, .sheet, .grab).
+ *
+ * The dim (.scrim) and the sheet are siblings, so the sheet stays opaque while the dim fades.
+ * Base UI sets --drawer-swipe-movement-y on the sheet and --drawer-swipe-progress on the dim while a
+ * finger drags. It registers both with `inherits: false`, so a drag frame restyles only those two.
+ */
+@layer components {
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--color-scrim);
+    opacity: calc(1 - var(--drawer-swipe-progress));
+    transition: opacity 500ms var(--ease-sheet);
+  }
+  .scrim[data-starting-style],
+  .scrim[data-ending-style] {
+    opacity: 0;
+  }
+  .scrim[data-swiping] {
+    transition: none;
+  }
+
+  .sheet-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    align-items: end;
+  }
+
+  .sheet {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    /* With a software keyboard up, the sheet's foot rises above it and the body scrolls inside. */
+    max-height: calc(92dvh - var(--drawer-keyboard-inset, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px
+      calc(20px + max(env(safe-area-inset-bottom), var(--drawer-keyboard-inset, 0px)));
+    background: var(--color-sheet);
+    border-radius: 28px 28px 0 0;
+    box-shadow:
+      0 -0.5px 0 0 rgb(255 255 255 / 0.14),
+      0 -20px 48px rgb(0 0 0 / 0.5),
+      0 120px 0 0 var(--color-sheet);
+    outline: none;
+    transform: translateY(var(--drawer-swipe-movement-y));
+    transition:
+      transform 500ms var(--ease-sheet),
+      padding-bottom 260ms var(--ease-sheet);
+  }
+  .sheet[data-starting-style],
+  .sheet[data-ending-style] {
+    transform: translateY(100%);
+  }
+
+  .grab {
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-raised);
+  }
+
+  .sheet .between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .sheet .title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: var(--text-title--font-weight);
+  }
+
+  /* A long total, or large text, wraps the main action instead of widening the sheet. */
+  .sheet .btn.main {
+    height: auto;
+    min-height: 52px;
+    padding-block: 14px;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 40rem) {
+    .scrim {
+      transition-duration: 220ms;
+      transition-timing-function: var(--ease-out);
+    }
+    .sheet-frame {
+      align-items: center;
+      justify-items: center;
+      padding: 24px;
+    }
+    .sheet {
+      width: 440px;
+      padding: 20px;
+      border-radius: 28px;
+      box-shadow:
+        0 0 0 0.5px rgb(255 255 255 / 0.14),
+        0 24px 48px -12px rgb(0 0 0 / 0.6);
+      transform: none;
+      transition:
+        transform 220ms var(--ease-out),
+        opacity 220ms var(--ease-out);
+    }
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+    .scrim[data-ending-style],
+    .sheet[data-ending-style] {
+      transition-duration: 160ms;
+    }
+    .grab {
+      display: none;
+    }
+  }
+
+  /*
+   * Reduced motion: the sheet and the dim fade, nothing slides. A finger still carries the sheet.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    .scrim,
+    .sheet {
+      transition: opacity 160ms ease !important;
+    }
+    .sheet,
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      transform: translateY(var(--drawer-swipe-movement-y));
+    }
+    .sheet[data-starting-style],
+    .sheet[data-ending-style] {
+      opacity: 0;
+    }
+    .scrim[data-swiping] {
+      transition: none !important;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { COUNTED_STATUS } from '#/core/transaction-status'
 import type { GiftRow } from '#/modules/history'
 import { fundOf } from '#/modules/history'
 
-const PAGE_SIZE = 8
+import { GIFT_STATUS } from '../../-components/gift-status'
 
 /** A gift as one row of the list: the whole gift, or the picked fund's share of it. */
 export interface GiftLine {
@@ -15,8 +15,34 @@ export interface GiftLine {
   readonly partOf: null | number
 }
 
+interface GiftMonth {
+  readonly key: string
+  readonly lines: readonly GiftLine[]
+  /** The first day of the month, in Kuala Lumpur. */
+  readonly month: Date
+  /** What went through this month. */
+  readonly total: number
+}
+
+export interface GiftsView {
+  /** Gifts eGHL is still confirming, whatever their month. They count toward no total. */
+  readonly confirming: readonly GiftLine[]
+  /** How many gifts went through. */
+  readonly count: number
+  /** Every gift listed, confirming or not. */
+  readonly listed: number
+  /** Every other gift by month, newest first. */
+  readonly months: readonly GiftMonth[]
+  readonly total: number
+}
+
 const sum = (amounts: readonly number[]) =>
   Math.round(amounts.reduce((total, amount) => total + amount * 100, 0)) / 100
+
+const counted = (lines: readonly GiftLine[]) =>
+  lines.filter((line) => line.gift.status === COUNTED_STATUS)
+
+const confirming = (line: GiftLine) => GIFT_STATUS[line.gift.status].state === 'confirming'
 
 function lineOf(gift: GiftRow, fund: Fund | undefined): GiftLine | null {
   if (fund === undefined) {
@@ -39,7 +65,7 @@ function lineOf(gift: GiftRow, fund: Fund | undefined): GiftLine | null {
   }
 }
 
-function byMonth(lines: readonly GiftLine[]) {
+function byMonth(lines: readonly GiftLine[]): GiftMonth[] {
   const months: { key: string; lines: GiftLine[]; month: Date }[] = []
   for (const line of lines) {
     const local = new TZDate(line.gift.createdAt, clientTz)
@@ -55,24 +81,27 @@ function byMonth(lines: readonly GiftLine[]) {
       })
     }
   }
-  return months
+  return months.map(({ key, lines: monthLines, month }) => ({
+    key,
+    lines: monthLines,
+    month,
+    total: sum(counted(monthLines).map((line) => line.amount)),
+  }))
 }
 
 /**
- * The list for a fund, or every fund, one page at a time. The total counts only completed gifts;
- * a gift that didn't go through, or is still being confirmed, is listed but never added.
+ * A year's gifts, all of them, for a fund or every fund. Totals and the count take only gifts that
+ * went through; a gift being confirmed waits in its own group, and one that didn't go through
+ * stays in its month and adds nothing.
  */
-export function giftsView(gifts: readonly GiftRow[], fund: Fund | undefined, page: number) {
+export function giftsView(gifts: readonly GiftRow[], fund?: Fund): GiftsView {
   const lines = gifts.flatMap((gift) => lineOf(gift, fund) ?? [])
-  const counted = lines.filter((line) => line.gift.status === COUNTED_STATUS)
-  const pages = Math.max(1, Math.ceil(lines.length / PAGE_SIZE))
-  const current = Math.min(Math.max(1, page), pages)
+  const went = counted(lines)
   return {
-    count: counted.length,
+    confirming: lines.filter((line) => confirming(line)),
+    count: went.length,
     listed: lines.length,
-    months: byMonth(lines.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)),
-    page: current,
-    pages,
-    total: sum(counted.map((line) => line.amount)),
+    months: byMonth(lines.filter((line) => !confirming(line))),
+    total: sum(went.map((line) => line.amount)),
   }
 }

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import type { Analytics } from '#/modules/analytics'
 import { cx } from '#/styles/cx'
 
+import { useScrub } from '../-hooks/use-scrub'
+
 import { Card, Dot } from './card'
 import {
   TONE_TEXT,
@@ -20,6 +22,8 @@ import { monthBars } from './period-readouts'
 
 const pct = (value: number) => `${value.toFixed(2)}%`
 
+const AXIS = 'absolute left-0 text-label font-normal tracking-normal text-fg-label'
+
 /** Each month's money stacked by fund, with a tick at the same month last year. */
 export function MonthlyPanel(props: {
   data: Pick<Analytics, 'monthly' | 'monthlyLastYear' | 'period'>
@@ -28,6 +32,7 @@ export function MonthlyPanel(props: {
   const { data, hidden } = props
   const bars = monthBars(data)
   const [picked, setPicked] = useState(bars.length - 1)
+  const scrub = useScrub(bars.length, setPicked)
   const top = niceTop(Math.max(0, ...bars.flatMap((bar) => [bar.total, bar.prior])))
   const band = 100 / bars.length
   const barWidth = Math.min(band * 0.56, 7)
@@ -39,9 +44,10 @@ export function MonthlyPanel(props: {
   const shown = bars[picked] ?? bars.at(-1)
   const shownChange = shown && changeText(shown.total, shown.prior)
   const note = partialMonthsNote(data.period)
+  const columns = { gridTemplateColumns: `repeat(${bars.length.toString()}, minmax(0, 1fr))` }
 
   return (
-    <Card aria-labelledby="monthly-title" className="flex flex-col gap-5 px-6 pt-6" delay={200}>
+    <Card aria-labelledby="monthly-title" className="flex flex-col gap-5 px-6 pt-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-1.5">
           <h2 className="text-title" id="monthly-title">
@@ -54,9 +60,7 @@ export function MonthlyPanel(props: {
         {shown && shownChange && (
           <div aria-live="polite" className="flex min-w-0 flex-col items-end gap-0.5 text-right">
             <span className="text-small text-fg-label">{monthYearText(shown.month)}</span>
-            <span className="text-[24px] font-medium tracking-[-0.02em] tabular-nums">
-              {money(shown.total, hidden)}
-            </span>
+            <span className="text-figure tabular-nums">{money(shown.total, hidden)}</span>
             <span className={cx('text-small', TONE_TEXT[shownChange.tone])}>
               {shownChange.tone === 'flat' || shown.prior === 0
                 ? shownChange.text
@@ -67,27 +71,25 @@ export function MonthlyPanel(props: {
       </div>
 
       <div className="flex flex-col gap-2">
-        <div className="relative h-60 animate-swap">
+        <div className="relative h-60">
           {!hidden &&
             [top, top / 2].map((value) => (
               <span
                 aria-hidden
-                className="absolute left-0 -translate-y-1/2 text-[11px] text-fg-label"
+                className={cx(AXIS, '-translate-y-1/2')}
                 key={value}
                 style={{ top: pct(100 - height(value)) }}
               >
                 {compactMoney(value, false)}
               </span>
             ))}
-          <span
-            aria-hidden
-            className="absolute bottom-0 left-0 -translate-y-1/3 text-[11px] text-fg-label"
-          >
+          <span aria-hidden className={cx(AXIS, 'bottom-0 -translate-y-1/3')}>
             0
           </span>
           <svg
             aria-label={`Money received each month by fund, ${rangeText(data.period)}, with the same month last year as a tick.${hidden ? ' Amounts are hidden.' : ''}`}
-            className="absolute inset-y-0 left-13 h-full w-[calc(100%-52px)] overflow-visible"
+            className="month-bars absolute inset-y-0 left-13 h-full w-[calc(100%-52px)] overflow-visible"
+            data-scrubbing={scrub.scrubbing || undefined}
           >
             {[0, 50, 100].map((at) => (
               <line
@@ -112,11 +114,7 @@ export function MonthlyPanel(props: {
               const x = index * band + (band - barWidth) / 2
               let base = 0
               return (
-                <g
-                  className="transition-opacity duration-160"
-                  key={bar.month}
-                  opacity={index === picked ? 1 : 0.78}
-                >
+                <g key={bar.month} opacity={index === picked ? 1 : 0.78}>
                   {bar.funds.map((fund) => {
                     const y = 100 - height(base + fund.amount)
                     base += fund.amount
@@ -147,8 +145,9 @@ export function MonthlyPanel(props: {
             })}
           </svg>
           <div
-            className="absolute inset-y-0 right-0 left-13 grid"
-            style={{ gridTemplateColumns: `repeat(${bars.length.toString()}, minmax(0, 1fr))` }}
+            className="absolute inset-y-0 right-0 left-13 grid touch-pan-y"
+            style={columns}
+            {...scrub.handlers}
           >
             {bars.map((bar, index) => {
               const change = changeText(bar.total, bar.prior)
@@ -156,7 +155,7 @@ export function MonthlyPanel(props: {
                 <button
                   aria-label={`${monthYearText(bar.month)}, ${money(bar.total, hidden)}. Same month last year ${money(bar.prior, hidden)}, ${change.text.toLowerCase()}.`}
                   aria-pressed={index === picked}
-                  className="h-full min-w-0 cursor-pointer rounded-[12px]"
+                  className="h-full min-w-0 rounded-item transition-colors duration-160 active:bg-hover"
                   key={bar.month}
                   onClick={() => {
                     setPicked(index)
@@ -164,7 +163,6 @@ export function MonthlyPanel(props: {
                   onMouseEnter={() => {
                     setPicked(index)
                   }}
-                  title={monthYearText(bar.month)}
                   type="button"
                 />
               )
@@ -173,15 +171,22 @@ export function MonthlyPanel(props: {
         </div>
         <div
           aria-hidden
-          className="ml-13 grid text-center text-[11px] text-fg-label"
-          style={{ gridTemplateColumns: `repeat(${bars.length.toString()}, minmax(0, 1fr))` }}
+          className="ml-13 grid text-center text-label font-normal tracking-normal text-fg-label"
+          style={columns}
         >
           {bars.map((bar, index) => {
             const month = Number(bar.month.slice(5, 7))
-            const text = multiYear && month === 1 ? bar.month.slice(0, 4) : shortMonth(month)
+            const year = multiYear && month === 1 ? bar.month.slice(0, 4) : null
+            const name = shortMonth(month)
             return (
               <span className={cx(index === picked && 'font-medium text-fg')} key={bar.month}>
-                {index % every === 0 || index === picked ? text : ''}
+                {(index % every === 0 || index === picked) &&
+                  (year ?? (
+                    <>
+                      <span className="sm:hidden">{name.slice(0, 1)}</span>
+                      <span className="max-sm:hidden">{name}</span>
+                    </>
+                  ))}
               </span>
             )
           })}
@@ -191,24 +196,26 @@ export function MonthlyPanel(props: {
       {shown && (
         <ul
           aria-label={`${monthYearText(shown.month)} by fund`}
-          className="grid grid-cols-[repeat(auto-fit,minmax(min(150px,100%),1fr))] gap-2"
+          className="grid grid-cols-[repeat(auto-fit,minmax(min(216px,100%),1fr))] gap-2"
         >
           {shown.funds.map((fund) => (
             <li
-              className="flex h-11 items-center justify-between gap-2 rounded-[14px] bg-well px-3.5 text-[14px] text-fg-chip"
+              className="flex h-11 items-center justify-between gap-3 rounded-item bg-well px-4 text-small"
               key={fund.fundName}
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Dot color={fundColor(fund.fundName)} />
-                {fund.fundName}
+                <span className="truncate">{fund.fundName}</span>
               </span>
-              <span className="font-medium text-fg tabular-nums">{money(fund.amount, hidden)}</span>
+              <span className="shrink-0 font-medium tabular-nums">
+                {money(fund.amount, hidden)}
+              </span>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="-mx-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline px-6 pt-3.5 pb-4.5 text-small text-fg-secondary">
+      <div className="-mx-6 flex flex-wrap items-center gap-x-4 gap-y-2 px-6 pt-4 pb-5 text-small text-fg-secondary rule-t">
         {fundNames.map((name) => (
           <span className="flex items-center gap-2" key={name}>
             <Dot color={fundColor(name)} />

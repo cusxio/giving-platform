@@ -1,233 +1,157 @@
 /*
- * The design language: four greys for depth, three text greys, one blue for the main action,
- * a colour per fund and a colour per status. Nothing else is a colour.
+ * The Collective language: pure black, layered greys, a white action, a colour per fund and one
+ * for a gift that went through. Nothing else is a colour. Values are the prototype's (app.css).
  */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
-  --color-page: #151515;
-  --color-surface: #1c1c1c;
-  --color-well: #232323;
-  --color-raised: #2e2e2e;
-  --color-disabled: #2a2a2a;
+  /* Only two widths change the layout: 640 turns a sheet into a dialog, 900 the tab bar into a sidebar. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 56.25rem;
 
-  --color-fg: #f2f2f2;
-  --color-fg-chip: #d4d4d4;
-  --color-fg-secondary: #a3a3a3;
-  --color-fg-label: #969696;
-  /* Last year's line and an open month's ring. */
-  --color-fg-faint: #6b6b6b;
+  /* Spacing stays in pixels, so a larger browser text size grows the type and not every gap. */
+  --spacing: 4px;
 
+  /* Layers, back to front. */
+  --color-page: #000000;
+  --color-surface: #151517;
+  --color-sheet: #19191b;
+  --color-well: #252528;
+  --color-raised: #333336;
+
+  --color-fg: #f5f5f7;
+  --color-fg-secondary: #b0b0b5;
+  --color-fg-label: #9c9ca1;
+  --color-fg-faint: #636366;
+
+  --color-hairline: rgb(255 255 255 / 0.1);
+  --color-hairline-strong: rgb(255 255 255 / 0.14);
+  --color-hairline-focus: rgb(255 255 255 / 0.4);
+  --color-hover: rgb(255 255 255 / 0.03);
+  --color-scrim: rgb(0 0 0 / 0.62);
+
+  --color-action: #ffffff;
+  --color-on-action: #000000;
+  /* The focus ring and the caret only. */
   --color-link: #7cb8ff;
-  --color-link-hover: #a8d0ff;
-  --color-action: #0a6cd4;
-  --color-on-action: #ffffff;
   --color-love: #ff9592;
-
-  --color-hairline: rgb(255 255 255 / 0.06);
-  --color-hairline-strong: rgb(255 255 255 / 0.1);
-  --color-grabber: #3a3a3a;
-  --color-floating: rgb(28 28 28 / 0.92);
 
   --color-fund-tithe: #f5d06b;
   --color-fund-offering: #f2a7a5;
   --color-fund-mission: #c3ec6b;
   --color-fund-future: #cdb0f7;
-  --color-fund-tithe-tint: #2a2416;
-  --color-fund-offering-tint: #2a1b1b;
-  --color-fund-mission-tint: #1f2a14;
-  --color-fund-future-tint: #241b2e;
-
   --color-went: #6fdc9a;
-  --color-went-tint: #13261b;
-  --color-confirming: #f5d06b;
-  --color-confirming-tint: #2a2416;
-  --color-missed: #f2a7a5;
-  --color-missed-tint: #2a1b1b;
+  /* Its own red, so an error never looks like Offering. */
+  --color-error: #ff5f57;
 
-  --text-display: 32px;
-  --text-display--line-height: 38px;
-  --text-display--font-weight: 500;
-  --text-amount: 40px;
-  --text-amount--line-height: 44px;
+  /* A tint is its colour at 16% over the card, so a tile and a dot read as one colour. */
+  --color-fund-tithe-tint: color-mix(in srgb, var(--color-fund-tithe) 16%, var(--color-surface));
+  --color-fund-offering-tint: color-mix(
+    in srgb,
+    var(--color-fund-offering) 16%,
+    var(--color-surface)
+  );
+  --color-fund-mission-tint: color-mix(
+    in srgb,
+    var(--color-fund-mission) 16%,
+    var(--color-surface)
+  );
+  --color-fund-future-tint: color-mix(in srgb, var(--color-fund-future) 16%, var(--color-surface));
+  --color-went-tint: color-mix(in srgb, var(--color-went) 16%, var(--color-surface));
+
+  /* Type follows the browser's text size. */
+  --text-entry: 3.5rem;
+  --text-entry--line-height: 1.1;
+  --text-entry--font-weight: 500;
+  --text-entry--letter-spacing: -0.02em;
+  --text-amount: 2.5rem;
+  --text-amount--line-height: 1.1;
   --text-amount--font-weight: 500;
-  --text-title: 17px;
-  --text-title--line-height: 24px;
+  --text-amount--letter-spacing: -0.02em;
+  --text-display: 2rem;
+  --text-display--line-height: 1.2;
+  --text-display--font-weight: 500;
+  --text-display--letter-spacing: -0.02em;
+  --text-figure: 1.375rem;
+  --text-figure--line-height: 1.25;
+  --text-figure--font-weight: 500;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.4;
   --text-title--font-weight: 500;
-  --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-small: 13px;
-  --text-small--line-height: 18px;
-  --text-label: 11px;
-  --text-label--line-height: 16px;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.4;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.45;
   --text-label--letter-spacing: 0.06em;
   --text-label--font-weight: 500;
+  /* Gift references only. */
+  --text-mono: 0.75rem;
+  --text-mono--line-height: 1.35;
 
-  --radius-input: 14px;
+  --radius-item: 12px;
   --radius-well: 16px;
   --radius-card: 20px;
   --radius-sheet: 28px;
 
-  --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-edge: 0 0 0 0.5px var(--color-hairline), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-halo: inset 0 0 0 1px var(--color-fg), 0 0 0 4px rgb(255 255 255 / 0.1);
+  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-hair: 0 0 0 0.5px var(--color-hairline);
+  --shadow-hair-strong: 0 0 0 0.5px var(--color-hairline-strong);
 
-  --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
+  /* Every movement. A colour change uses plain `ease`. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The phone sheet only. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --animate-swap: swap 220ms var(--ease-calm);
-  --animate-sheet-up: sheet-up 380ms var(--ease-calm);
-  --animate-fade-in: fade-in 220ms var(--ease-calm);
-  --animate-rise: rise 320ms var(--ease-calm) both;
-  --animate-pop: pop 420ms var(--ease-calm);
-  --animate-halo: halo 800ms var(--ease-calm) both;
-  --animate-roll: roll 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-shake: shake 360ms var(--ease-calm);
-
-  @keyframes swap {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-  }
-
-  @keyframes sheet-up {
-    from {
-      transform: translateY(100%);
-    }
-  }
+  /* Durations: 120 press, 160 hover and fades, 220 rise and glide, 420 the receipt ring, 500 the phone sheet. */
+  --animate-rise: rise 220ms var(--ease-out) both;
+  --animate-fade: fade 160ms ease both;
+  --animate-spin: spin 900ms linear infinite;
 
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(4px);
     }
   }
 
-  @keyframes pop {
-    0% {
-      opacity: 0;
-      transform: scale(0.6);
-    }
-    60% {
-      opacity: 1;
-      transform: scale(1.06);
-    }
-  }
-
-  @keyframes fade-in {
+  @keyframes fade {
     from {
       opacity: 0;
     }
   }
 
-  @keyframes halo {
-    from {
-      opacity: 0.4;
-      transform: scale(1);
-    }
+  @keyframes spin {
     to {
-      opacity: 0;
-      transform: scale(2.1);
+      transform: rotate(1turn);
     }
   }
 
-  /* Each digit column starts on 0 and ends where its own transform puts it. */
-  @keyframes roll {
-    from {
-      transform: translateY(0);
-    }
-  }
+  --container-col: 480px;
+  --container-mid: 840px;
 
-  /* A code that didn't work shakes once, side to side. */
-  @keyframes shake {
-    20% {
-      transform: translateX(-6px);
-    }
-    40% {
-      transform: translateX(5px);
-    }
-    60% {
-      transform: translateX(-3px);
-    }
-    80% {
-      transform: translateX(2px);
-    }
-  }
-
-  --breakpoint-bp-overview-2col: 52rem;
+  --color-link-hover: #a8d0ff;
 }
 
-@layer base {
-  html {
-    color-scheme: dark;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  a,
-  button,
-  input,
-  select,
-  textarea,
-  [role='button'] {
-    &:focus-visible {
-      outline: 2px solid var(--color-link);
-      outline-offset: 2px;
+/* Hover only where a pointer can hover, so a tap never leaves a control lit. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
     }
   }
 }
 
-/* Every button answers the finger. */
+/* A page control that presses in. The controls in components.css press on their own. */
 @utility press {
-  transition: transform 120ms var(--ease-calm);
+  transition: transform 120ms var(--ease-out);
 
   &:active:not(:disabled, [aria-disabled='true']) {
     transform: scale(0.97);
-  }
-}
-
-@utility no-scrollbar {
-  @apply [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
-}
-
-@keyframes plop {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  20% {
-    opacity: 1;
-  }
-}
-
-@keyframes blink {
-  0%,
-  70%,
-  100% {
-    opacity: 1;
-  }
-  20%,
-  50% {
-    opacity: 0;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* The change still happens. Nothing travels. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

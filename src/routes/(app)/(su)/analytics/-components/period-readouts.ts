@@ -3,19 +3,28 @@ import { MIN_PERIOD_DAYS, daysOf, resolvePeriod } from '#/modules/analytics'
 
 import { byFundOrder, isSmall, monthsOf, percent } from './format'
 
-export const SHORT_PERIOD = `The shortest period is ${MIN_PERIOD_DAYS.toString()} days. With fewer, one known gift could be read off this page.`
+/** A period being picked: both days, first to last, or a first day waiting for its other end. */
+export interface Draft {
+  readonly end: string | null
+  readonly start: string
+}
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u
+const ordered = (a: string, b: string): Range =>
+  a < b ? { end: b, start: a } : { end: a, start: b }
 
-/** Why a typed range can't be shown, or `null` when it can. */
-export function rangeProblem(from: string, to: string): string | null {
-  if (!ISO_DATE.test(from) || !ISO_DATE.test(to)) {
-    return 'Pick a first and a last day.'
+/** Whether `day` would close a lone first day into a period under 7 days. */
+export function tooClose(draft: Draft, day: string) {
+  return (
+    draft.end === null && day !== draft.start && daysOf(ordered(day, draft.start)) < MIN_PERIOD_DAYS
+  )
+}
+
+/** A full period starts over from the picked day. A lone first day takes the other end. */
+export function pickDay(draft: Draft, day: string): Draft {
+  if (draft.end !== null || tooClose(draft, day)) {
+    return { end: null, start: day }
   }
-  if (to < from) {
-    return 'The last day comes before the first.'
-  }
-  return daysOf({ end: to, start: from }) < MIN_PERIOD_DAYS ? SHORT_PERIOD : null
+  return day === draft.start ? draft : ordered(day, draft.start)
 }
 
 export interface Preset {
@@ -88,20 +97,17 @@ export function monthBars(data: Pick<Analytics, 'monthly' | 'monthlyLastYear' | 
 }
 
 export const BAND_LABELS: Record<GiftBand, string> = {
-  '100-199': 'RM 100 to 199',
-  '1000-plus': 'RM 1,000 or more',
-  '200-499': 'RM 200 to 499',
-  '50-99': 'RM 50 to 99',
-  '500-999': 'RM 500 to 999',
-  'under-50': 'Under RM 50',
+  '100-199': 'RM\u00A0100 to 199',
+  '1000-plus': 'RM\u00A01,000 or more',
+  '200-499': 'RM\u00A0200 to 499',
+  '50-99': 'RM\u00A050 to 99',
+  '500-999': 'RM\u00A0500 to 999',
+  'under-50': 'Under RM\u00A050',
 }
 
 export function giftSizesTakeaway(sizes: Analytics['giftSizes']) {
   const gifts = sizes.reduce((sum, size) => sum + size.gifts, 0)
   const money = sizes.reduce((sum, size) => sum + size.amount, 0)
-  if (gifts === 0) {
-    return 'No gifts in this period.'
-  }
   const large = sizes.filter((size) => size.band === '500-999' || size.band === '1000-plus')
   const largeGifts = large.reduce((sum, size) => sum + size.gifts, 0)
   const largeMoney = large.reduce((sum, size) => sum + size.amount, 0)

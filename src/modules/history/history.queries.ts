@@ -9,7 +9,7 @@ import {
   getOverview,
   getTransaction,
 } from './history.functions'
-import type { TransactionInput, YearInput } from './history.server'
+import type { OverviewInput, TransactionInput, YearInput } from './history.server'
 
 // The server reads the journey from the session. It stays in the keys so a journey change refetches.
 type Journey = SessionUser['journey']
@@ -30,9 +30,10 @@ export function lastGiftQuery(userId: number, journey: Journey) {
   })
 }
 
-export function overviewQuery(userId: number, journey: Journey, year: YearInput['year']) {
+/** With no year, the year the overview opens on, which the server picks. */
+export function overviewQuery(userId: number, journey: Journey, year: OverviewInput['year']) {
   return queryOptions({
-    queryFn: () => getOverview({ data: { year } }),
+    queryFn: () => getOverview({ data: year === undefined ? {} : { year } }),
     queryKey: ['overview', { journey, userId, year }],
   })
 }

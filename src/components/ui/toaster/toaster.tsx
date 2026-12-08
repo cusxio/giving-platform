@@ -1,31 +1,27 @@
-import type { CSSProperties } from 'react'
 import { Toaster as SonnerToaster } from 'sonner'
 
+/**
+ * Errors only. On a phone a toast sits above the tab bar, across the width; on a desk, at the
+ * bottom right. `--above-bar` in components.css clears the tab bar wherever it shows.
+ */
 export default function Toaster() {
   return (
     <SonnerToaster
-      richColors
-      style={
-        {
-          '--border-radius': 'var(--radius-well)',
-          '--error-bg': 'var(--color-missed-tint)',
-          '--error-border': 'var(--color-missed-tint)',
-          '--error-text': 'var(--color-missed)',
-          '--info-bg': 'var(--color-well)',
-          '--info-border': 'var(--color-hairline-strong)',
-          '--info-text': 'var(--color-fg)',
-          '--normal-bg': 'var(--color-well)',
-          '--normal-border': 'var(--color-hairline-strong)',
-          '--normal-text': 'var(--color-fg)',
-          '--success-bg': 'var(--color-went-tint)',
-          '--success-border': 'var(--color-went-tint)',
-          '--success-text': 'var(--color-went)',
-          '--warning-bg': 'var(--color-confirming-tint)',
-          '--warning-border': 'var(--color-confirming-tint)',
-          '--warning-text': 'var(--color-confirming)',
-        } as CSSProperties
-      }
+      mobileOffset={{ bottom: 'var(--above-bar)', left: 16, right: 16 }}
+      offset={{ bottom: 'var(--above-bar)', right: 24 }}
+      position="bottom-right"
       theme="dark"
+      toastOptions={{
+        classNames: { description: 'text-fg-secondary!', icon: 'text-error' },
+        style: {
+          background: 'var(--color-sheet)',
+          border: 0,
+          borderRadius: 'var(--radius-well)',
+          boxShadow: 'var(--shadow-edge), var(--shadow-float)',
+          color: 'var(--color-fg)',
+          fontSize: 'var(--text-body)',
+        },
+      }}
     />
   )
 }

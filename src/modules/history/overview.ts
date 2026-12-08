@@ -16,7 +16,10 @@ import type { TransactionStatus } from '#/core/transaction-status'
 /** A Kuala Lumpur calendar year, or every year. */
 export type OverviewYear = 'all' | number
 
-const FAILED_GIFT_NOTICE_DAYS = 7
+const MISSED_GIFT_NOTICE_DAYS = 7
+
+/** The order a month's bar stacks its funds, bottom up. A fund that no longer takes gifts sits on top. */
+const STACK: readonly Fund[] = ['tithe', 'offering', 'mission', 'future']
 
 interface GiftItemRow {
   readonly amount: number
@@ -77,6 +80,7 @@ export function scopeFor<Donor>(donor: Donor, year: OverviewYear) {
   return { donor, endExclusive: endDateUTCExclusive, start: startDateUTC }
 }
 
+/** The gifts a year's overview reads: that year and the one before, which its comparisons need. */
 export function giftScopeFor<Donor>(donor: Donor, year: OverviewYear) {
   const scope = scopeFor(donor, year)
   return year === 'all' ? scope : { ...scope, start: getYearDateRange(year - 1).startDateUTC }
@@ -87,7 +91,9 @@ export function fundOf(fundName: string): Fund | undefined {
   return funds.find((fund) => fund === fundName.toLowerCase())
 }
 
-const klYear = (date: Date) => new TZDate(date, clientTz).getFullYear()
+export const klYear = (date: Date) => new TZDate(date, clientTz).getFullYear()
+
+const klMonth = (date: Date) => new TZDate(date, clientTz).getMonth()
 
 const daysIn = (year: number) =>
   differenceInDays(new TZDate(year + 1, 0, 1, clientTz), new TZDate(year, 0, 1, clientTz))
@@ -102,16 +108,14 @@ function dayIndex(date: Date, year: number) {
   return differenceInDays(startOfDay(moved), startOfYear(moved))
 }
 
-function runningTotals(gifts: readonly Gift[], year: number, length: number) {
-  const perDay = Array.from({ length }, () => 0)
-  for (const gift of gifts) {
-    const day = dayIndex(gift.createdAt, year)
-    if (day < length) {
-      perDay[day] = (perDay[day] ?? 0) + gift.amount
-    }
-  }
-  let total = 0
-  return perDay.map((cents) => centsToRinggit((total += cents)))
+/**
+ * The year the overview opens on: this year, or last year while this year has no gift that went
+ * through and last year has one, so January does not open on an empty page.
+ */
+export function defaultYear(successYears: readonly number[], thisYear: number) {
+  return !successYears.includes(thisYear) && successYears.includes(thisYear - 1)
+    ? thisYear - 1
+    : thisYear
 }
 
 function groupGifts(rows: readonly GiftItemRow[]): Gift[] {
@@ -129,176 +133,142 @@ function groupGifts(rows: readonly GiftItemRow[]): Gift[] {
   return [...byId.values()]
 }
 
-export function median(amounts: readonly number[]) {
-  // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
-  const sorted = [...amounts].sort((a, b) => a - b)
-  const middle = Math.floor(sorted.length / 2)
-  if (sorted.length === 0) {
-    return 0
+const sumCents = (gifts: readonly Gift[]) => gifts.reduce((sum, gift) => sum + gift.amount, 0)
+
+/** Orders fund names as `order` lists the open funds, then closed funds by name. */
+function byFundOrder(order: readonly Fund[]) {
+  const rank = (name: string) => {
+    const fund = fundOf(name)
+    return fund === undefined ? order.length : order.indexOf(fund)
   }
-  return sorted.length % 2 === 1
-    ? (sorted[middle] ?? 0)
-    : Math.round(((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2)
+  return (a: string, b: string) => rank(a) - rank(b) || a.localeCompare(b)
 }
 
-function yearHero(gifts: readonly Gift[], year: number, now: TZDate) {
-  const thisYearGifts = gifts.filter((gift) => klYear(gift.createdAt) === year)
-  const lastYearGifts = gifts.filter((gift) => klYear(gift.createdAt) === year - 1)
-  const today = now.getFullYear() === year ? dayIndex(now, year) : null
-  const thisYear = runningTotals(thisYearGifts, year, today === null ? daysIn(year) : today + 1)
-  const lastYear =
-    lastYearGifts.length === 0 ? null : runningTotals(lastYearGifts, year, daysIn(year))
+const stackOrder = byFundOrder(STACK)
+const listOrder = byFundOrder(funds)
+
+/** Each fund's ringgit across `gifts`, bottom of the stack first. */
+function stackedFunds(gifts: readonly Gift[]) {
+  const cents = new Map<string, number>()
+  for (const { items } of gifts) {
+    for (const item of items) {
+      cents.set(item.fundName, (cents.get(item.fundName) ?? 0) + item.amount)
+    }
+  }
+  return (
+    [...cents]
+      // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+      .sort(([a], [b]) => stackOrder(a, b))
+      .map(([fundName, amount]) => ({ amount: centsToRinggit(amount), fundName }))
+  )
+}
+
+/** The total as it grew through `year`: one step per day with a gift, on `year`'s calendar. */
+function steps(gifts: readonly Gift[], year: number) {
+  const perDay = new Map<number, number>()
+  for (const gift of gifts) {
+    const day = dayIndex(gift.createdAt, year)
+    perDay.set(day, (perDay.get(day) ?? 0) + gift.amount)
+  }
+  let total = 0
+  return (
+    [...perDay]
+      // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+      .sort(([a], [b]) => a - b)
+      .map(([day, cents]) => ({ day, total: centsToRinggit((total += cents)) }))
+  )
+}
+
+function yearHero(gifts: readonly Gift[], year: number, now: TZDate, firstGift: Date | null) {
+  const thisYear = gifts.filter((gift) => klYear(gift.createdAt) === year)
+  const lastYear = gifts.filter((gift) => klYear(gift.createdAt) === year - 1)
+  const ongoing = now.getFullYear() === year
+  const today = ongoing ? dayIndex(now, year) : null
+  const nowMonth = now.getMonth()
+
+  const months = Array.from({ length: 12 }, (_, month) => {
+    const given = thisYear.filter((gift) => klMonth(gift.createdAt) === month)
+    const running = ongoing && month === nowMonth
+    const before =
+      ongoing && month > nowMonth
+        ? []
+        : lastYear.filter(
+            (gift) =>
+              klMonth(gift.createdAt) === month &&
+              (!running || new TZDate(gift.createdAt, clientTz).getDate() <= now.getDate()),
+          )
+    return {
+      funds: stackedFunds(given),
+      month,
+      prior: before.length === 0 ? null : centsToRinggit(sumCents(before)),
+      running,
+      total: centsToRinggit(sumCents(given)),
+    }
+  })
+
+  const given = months.map((month) => month.funds.length > 0)
+  const count = given.filter(Boolean).length
+  const began = firstGift !== null && klYear(firstGift) === year ? klMonth(firstGift) : 0
+  const open = (ongoing ? nowMonth + 1 : 12) - began
+  const byToday = lastYear.filter(
+    (gift) => today === null || dayIndex(gift.createdAt, year) <= today,
+  )
 
   return {
+    against:
+      lastYear.length === 0
+        ? null
+        : { sameDay: ongoing, total: centsToRinggit(sumCents(byToday)), year: year - 1 },
     kind: 'year' as const,
-    lastYear,
-    lastYearSameDay: lastYear?.[thisYear.length - 1] ?? null,
-    thisYear,
-    today,
-    total: thisYear.at(-1) ?? 0,
+    months,
+    monthsGiven: { count, everyMonth: count === open, given },
+    ongoing,
+    running: {
+      days: daysIn(year),
+      lastYear: lastYear.length === 0 ? null : steps(lastYear, year),
+      thisYear: steps(thisYear, year),
+      today,
+    },
+    total: centsToRinggit(sumCents(thisYear)),
     year,
   }
 }
 
-function earliestGift(gifts: readonly Gift[]) {
-  let earliest: Gift | undefined
+function allHero(gifts: readonly Gift[], firstGift: Date | null) {
+  const byYear = new Map<number, Gift[]>()
   for (const gift of gifts) {
-    if (earliest === undefined || gift.createdAt < earliest.createdAt) {
-      earliest = gift
-    }
+    const year = klYear(gift.createdAt)
+    byYear.set(year, [...(byYear.get(year) ?? []), gift])
   }
-  return earliest
-}
-
-function allHero(gifts: readonly Gift[], now: TZDate) {
-  const currentYear = now.getFullYear()
-  const today = dayIndex(now, currentYear)
-  const since = earliestGift(gifts)?.createdAt ?? null
-  const firstYear = since ? klYear(since) : currentYear
-  const yearRow = (year: number) => {
-    const totals = runningTotals(
-      gifts.filter((gift) => klYear(gift.createdAt) === year),
-      currentYear,
-      year === currentYear ? today + 1 : daysIn(currentYear),
-    )
-    return { runningTotals: totals, total: totals.at(-1) ?? 0, year }
-  }
-  const years: [ReturnType<typeof yearRow>, ...ReturnType<typeof yearRow>[]] = [
-    yearRow(currentYear),
-    ...Array.from({ length: currentYear - firstYear }, (_, i) => yearRow(currentYear - 1 - i)),
-  ]
-
   return {
     kind: 'all' as const,
-    lastYearSameDay: years[1]?.runningTotals[today] ?? null,
-    since,
-    today,
-    total: centsToRinggit(gifts.reduce((sum, gift) => sum + gift.amount, 0)),
-    years,
+    since: firstGift,
+    total: centsToRinggit(sumCents(gifts)),
+    years: [...byYear]
+      // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+      .sort(([a], [b]) => b - a)
+      .map(([year, given]) => ({
+        funds: stackedFunds(given),
+        total: centsToRinggit(sumCents(given)),
+        year,
+      })),
   }
 }
 
+/** Each fund's ringgit and share of the total, largest first. */
 function fundShares(gifts: readonly Gift[]) {
-  const byFund = new Map<string, number>()
-  for (const { items } of gifts) {
-    for (const item of items) {
-      byFund.set(item.fundName, (byFund.get(item.fundName) ?? 0) + item.amount)
-    }
-  }
-  const total = [...byFund.values()].reduce((sum, amount) => sum + amount, 0)
+  const given = stackedFunds(gifts)
+  const total = given.reduce((sum, fund) => sum + fund.amount, 0)
   return (
-    [...byFund]
+    given
       // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
-      .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))
-      .map(([fundName, amount]) => ({
-        amount: centsToRinggit(amount),
-        fundName,
-        share: amount / total,
-      }))
+      .sort((a, b) => b.amount - a.amount || a.fundName.localeCompare(b.fundName))
+      .map((fund) => Object.assign(fund, { share: fund.amount / total }))
   )
 }
 
-/** Months since year 0, so consecutive calendar months differ by one. */
-const monthNumber = (date: Date) => {
-  const local = new TZDate(date, clientTz)
-  return local.getFullYear() * 12 + local.getMonth()
-}
-
-type RhythmMonth =
-  | { month: number; state: 'before' | 'noGift' | 'notYet' }
-  | { month: number; state: 'given'; total: number }
-
-/** The twelve months of `year`. `from` and `to` are the month numbers of the first and last that count. */
-function rhythmMonths(
-  year: number,
-  centsByMonth: ReadonlyMap<number, number>,
-  from: number,
-  to: number,
-): RhythmMonth[] {
-  return Array.from({ length: 12 }, (_, i): RhythmMonth => {
-    const key = year * 12 + i
-    const month = i + 1
-    if (key < from) {
-      return { month, state: 'before' }
-    }
-    if (key > to) {
-      return { month, state: 'notYet' }
-    }
-    const cents = centsByMonth.get(key)
-    return cents === undefined
-      ? { month, state: 'noGift' }
-      : { month, state: 'given', total: centsToRinggit(cents) }
-  })
-}
-
-function giftStats(gifts: readonly Gift[]) {
-  const centsByMonth = new Map<number, number>()
-  for (const gift of gifts) {
-    const key = monthNumber(gift.createdAt)
-    centsByMonth.set(key, (centsByMonth.get(key) ?? 0) + gift.amount)
-  }
-
-  return {
-    centsByMonth,
-    stats: {
-      gifts: gifts.length,
-      monthsGiven: centsByMonth.size,
-      usualGift: centsToRinggit(median(gifts.map((gift) => gift.amount))),
-    },
-  }
-}
-
-function yearRhythm(gifts: readonly Gift[], year: number, now: TZDate) {
-  const monthsSoFar = now.getFullYear() === year ? now.getMonth() + 1 : 12
-  const { centsByMonth, stats } = giftStats(gifts)
-  return {
-    ...stats,
-    kind: 'year' as const,
-    months: rhythmMonths(year, centsByMonth, year * 12, year * 12 + monthsSoFar - 1),
-    monthsSoFar,
-  }
-}
-
-function allRhythm(gifts: readonly Gift[], now: TZDate) {
-  const { centsByMonth, stats } = giftStats(gifts)
-  const firstGift = earliestGift(gifts)?.createdAt ?? null
-  const to = monthNumber(now)
-  const from = firstGift ? monthNumber(firstGift) : to
-  const currentYear = now.getFullYear()
-  return {
-    ...stats,
-    firstGift,
-    kind: 'all' as const,
-    monthsSoFar: to - from + 1,
-    years: Array.from({ length: currentYear - Math.floor(from / 12) + 1 }, (_, i) => ({
-      months: rhythmMonths(currentYear - i, centsByMonth, from, to),
-      year: currentYear - i,
-    })),
-  }
-}
-
 /** A gift's amounts per fund that still takes gifts, as a giving link reads them, or `null` when none does. */
-export function giveSearch(items: readonly { amount: number; fundName: string }[]) {
+function giveSearch(items: readonly { amount: number; fundName: string }[]) {
   const cents = new Map<Fund, number>()
   for (const item of items) {
     const fund = fundOf(item.fundName)
@@ -330,13 +300,36 @@ export function repeatable(rows: readonly NewestItemRow[]) {
   }
 }
 
-function failedGift(rows: readonly NewestItemRow[], now: TZDate) {
+/** What the notice says of the newest gift. A gift that went through, or came back, says nothing. */
+const NOTICE_OF: Partial<Record<TransactionStatus, 'confirming' | 'missed'>> = {
+  cancelled: 'missed',
+  failed: 'missed',
+  held: 'confirming',
+  pending: 'confirming',
+}
+
+/**
+ * The newest gift while it is unsettled: being confirmed, or missed within the last week. A cancel
+ * and a page timeout look the same, so a missed gift is never said to be the donor's choice.
+ */
+function giftNotice(rows: readonly NewestItemRow[], now: TZDate) {
   const [newest] = rows
-  const failed = newest?.status === 'failed' || newest?.status === 'cancelled'
-  const fresh =
-    newest !== undefined &&
-    newest.createdAt.getTime() > addDays(now, -FAILED_GIFT_NOTICE_DAYS).getTime()
-  return failed && fresh ? repeatable(rows) : null
+  const kind = newest && NOTICE_OF[newest.status]
+  if (newest === undefined || kind === undefined) {
+    return null
+  }
+  const stale = newest.createdAt.getTime() <= addDays(now, -MISSED_GIFT_NOTICE_DAYS).getTime()
+  if (kind === 'missed' && stale) {
+    return null
+  }
+  return {
+    amount: centsToRinggit(newest.giftAmount),
+    date: newest.createdAt,
+    // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+    funds: [...new Set(rows.map((row) => row.fundName))].sort(listOrder),
+    give: giveSearch(rows),
+    kind,
+  }
 }
 
 const yearMonth = (date: TZDate) =>
@@ -355,28 +348,51 @@ function expiringCard(cards: readonly CardRow[], now: TZDate) {
     : null
 }
 
+/** The donor's first gift that went through, or the start of its year when `gifts` don't reach back to it. */
+function firstGiftOf(gifts: readonly Gift[], successYears: readonly number[]) {
+  const [firstYear] = successYears
+  if (firstYear === undefined) {
+    return null
+  }
+  let first: Date | null = null
+  for (const { createdAt } of gifts) {
+    if (klYear(createdAt) === firstYear && (first === null || createdAt < first)) {
+      first = createdAt
+    }
+  }
+  return first ?? new TZDate(firstYear, 0, 1, clientTz)
+}
+
 export interface OverviewRows {
   readonly cards: readonly CardRow[]
   readonly giftItems: readonly GiftItemRow[]
   readonly newestAny: readonly NewestItemRow[]
   readonly newestSuccess: readonly NewestItemRow[]
   readonly recent: readonly RecentRow[]
+  /** Kuala Lumpur years with a gift that went through, ascending. */
+  readonly successYears: readonly number[]
 }
 
 export function summarizeOverview(year: OverviewYear, rows: OverviewRows, now: Date) {
   const today = new TZDate(now, clientTz)
+  const thisYear = today.getFullYear()
+  const opensOn = defaultYear(rows.successYears, thisYear)
   const gifts = groupGifts(rows.giftItems)
   const shown = year === 'all' ? gifts : gifts.filter((gift) => klYear(gift.createdAt) === year)
-  const includesToday = year === 'all' || year === today.getFullYear()
+  const firstGift = firstGiftOf(gifts, rows.successYears)
+  const reachesToday = year === 'all' || year === thisYear || year === opensOn
+  const years = [...new Set([thisYear, ...rows.successYears])]
+  // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+  years.sort((a, b) => b - a)
 
   return {
+    defaultYear: opensOn,
+    everGave: rows.successYears.length > 0,
+    expiringCard: reachesToday ? expiringCard(rows.cards, today) : null,
     funds: fundShares(shown),
-    giveAgain: includesToday ? repeatable(rows.newestSuccess) : null,
-    hero: year === 'all' ? allHero(gifts, today) : yearHero(gifts, year, today),
-    notices: {
-      expiringCard: includesToday ? expiringCard(rows.cards, today) : null,
-      failedGift: includesToday ? failedGift(rows.newestAny, today) : null,
-    },
+    giveAgain: reachesToday ? repeatable(rows.newestSuccess) : null,
+    hero: year === 'all' ? allHero(gifts, firstGift) : yearHero(gifts, year, today, firstGift),
+    notice: reachesToday ? giftNotice(rows.newestAny, today) : null,
     recent: rows.recent.map((row) => ({
       amount: centsToRinggit(row.amount),
       createdAt: row.createdAt,
@@ -384,6 +400,8 @@ export function summarizeOverview(year: OverviewYear, rows: OverviewRows, now: D
       id: row.id,
       status: row.status,
     })),
-    rhythm: year === 'all' ? allRhythm(gifts, today) : yearRhythm(shown, year, today),
+    year,
+    /** The picker's years, newest first: this year and every year with a gift that went through. */
+    years,
   }
 }

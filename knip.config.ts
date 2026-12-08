@@ -7,6 +7,10 @@ export default {
   ignoreDependencies: [
     // Run by the commit-msg hook in .moon/workspace.yml, which knip does not read.
     '@commitlint/cli',
+    // Run by agents through the intent-skills block in AGENTS.md.
+    '@tanstack/intent',
   ],
+  // Agent skills, vendored with their own helper scripts.
+  ignore: ['.agents/**'],
   vitest: { entry: ['**/*.test.ts'] },
 } satisfies KnipConfig
