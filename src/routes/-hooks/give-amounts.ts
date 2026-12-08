@@ -83,6 +83,13 @@ export function toSearch(amounts: Amounts): FundSearch {
   )
 }
 
+/** What Pay sends: every fund in ringgit, 0 for a fund the gift leaves out. */
+export const toContributions = (amounts: Amounts) =>
+  Object.fromEntries(funds.map((fund) => [fund, centsToRinggit(amounts[fund] ?? 0)])) as Record<
+    Fund,
+    number
+  >
+
 /** A gift named in ringgit, by a giving link or a past gift, in cents. */
 export function centsOf(gift: Partial<Record<Fund, number | string>>): Amounts {
   return Object.fromEntries(

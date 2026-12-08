@@ -2,12 +2,12 @@ import { assertExhaustive } from '#/core/assert-exhaustive'
 import type { StartContributionResponse } from '#/modules/payments'
 
 /** The fields a guest fills in on the review. A signed-in donor gives as themselves. */
-type GuestField = 'email' | 'firstName' | 'lastName'
+export type GuestField = 'email' | 'firstName' | 'lastName'
 
 const GUEST_FIELDS: ReadonlySet<string> = new Set<GuestField>(['email', 'firstName', 'lastName'])
 
 /** Each toast the review can raise, with its words. `unexpected` is the toaster's own. */
-const TOASTS = {
+export const TOASTS = {
   'card-unavailable': {
     description: 'This card can’t be used right now. Please choose another payment method.',
     title: 'Saved Card Unavailable',
@@ -22,7 +22,7 @@ const TOASTS = {
   },
 } as const
 
-type Toast = keyof typeof TOASTS | 'unexpected'
+export type Toast = keyof typeof TOASTS | 'unexpected'
 
 /** What the review does with the server's answer to Pay. */
 export type SubmissionOutcome =

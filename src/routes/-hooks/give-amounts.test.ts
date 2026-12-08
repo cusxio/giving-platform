@@ -7,6 +7,7 @@ import {
   draftCents,
   fillFrom,
   sameAmounts,
+  toContributions,
   toSearch,
   totalCents,
 } from './give-amounts'
@@ -100,6 +101,17 @@ describe('the review link', () => {
 
     expect(toSearch(amounts)).toStrictEqual({ offering: 40.5, tithe: 800 })
     expect(centsOf({ offering: '40.5', tithe: '800' })).toStrictEqual(amounts)
+  })
+
+  it('pays every fund in ringgit, 0 for a fund the gift leaves out', () => {
+    expect.hasAssertions()
+
+    expect(toContributions({ offering: 4050, tithe: 80_000 })).toStrictEqual({
+      future: 0,
+      mission: 0,
+      offering: 40.5,
+      tithe: 800,
+    })
   })
 })
 

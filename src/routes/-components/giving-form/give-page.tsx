@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router'
+import { useLocation, useNavigate, useRouter } from '@tanstack/react-router'
 import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -13,7 +13,7 @@ import { MASKED_AMOUNT } from '#/core/formatters'
 import type { LastGift } from '#/modules/history'
 import { fundAmountProblem } from '#/modules/payments'
 import type { GiveSearch, LinkedGift } from '#/routes/-hooks/fund-search'
-import { linkedGift } from '#/routes/-hooks/fund-search'
+import { linkedGift, opensOnDetails } from '#/routes/-hooks/fund-search'
 import { useGiftAmounts } from '#/routes/-hooks/gift-amounts'
 import type { Amounts } from '#/routes/-hooks/give-amounts'
 import {
@@ -29,6 +29,7 @@ import {
 import { lastGiftDay } from '#/routes/-hooks/last-gift'
 
 import { AmountSheet } from './amount-sheet'
+import { ReviewSheet } from './review-sheet'
 
 interface GivePageProps {
   /** Amounts are masked: the donor's Hide amounts setting. */
@@ -113,6 +114,25 @@ export function GivePage(props: GivePageProps) {
 
   useFillOnArrival(againRow)
 
+  // The review follows the URL: a gift that can go through opens it, and it closes when the gift
+  // leaves the URL. It keeps what it showed while it slides away.
+  const router = useRouter()
+  const fromGive = useLocation({ select: (location) => location.state.fromGive === true })
+  const reviewButton = useRef<HTMLButtonElement>(null)
+  const reviewing = opensOnDetails(gift) ? giftKey : null
+  const [review, setReview] = useState(() =>
+    reviewing === null ? null : { amounts, key: reviewing, open: true },
+  )
+  if (reviewing !== null && review?.key !== reviewing) {
+    setReview({ amounts, key: reviewing, open: true })
+  }
+  if (reviewing === null && review?.open === true) {
+    setReview({ ...review, open: false })
+  }
+  const closeReview = () => {
+    setReview((last) => last && { ...last, open: false })
+  }
+
   const openAmount = (fund: Fund) => {
     setEditing((last) => ({ entry: (last?.entry ?? 0) + 1, fromLink: false, fund }))
     setAmountOpen(true)
@@ -190,6 +210,7 @@ export function GivePage(props: GivePageProps) {
           onClick={() => {
             void navigate({ search: toSearch(amounts), state: { fromGive: true }, to: '/' })
           }}
+          ref={reviewButton}
           variant="main"
         >
           Review
@@ -231,6 +252,33 @@ export function GivePage(props: GivePageProps) {
           }}
           open={amountOpen}
           returnTo={returnTo}
+        />
+      )}
+
+      {review !== null && (
+        <ReviewSheet
+          amounts={review.amounts}
+          finalFocus={reviewButton}
+          onOpenChange={(open) => {
+            if (!open) {
+              closeReview()
+            }
+          }}
+          onOpenChangeComplete={(open) => {
+            if (open) {
+              return
+            }
+            setReview(null)
+            // Closed by the donor, so the URL still names the gift. Give's own entry is behind it.
+            if (reviewing !== null) {
+              if (fromGive) {
+                router.history.back()
+              } else {
+                void navigate({ replace: true, search: {}, to: '/' })
+              }
+            }
+          }}
+          open={review.open}
         />
       )}
     </div>
