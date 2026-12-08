@@ -1,13 +1,14 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import * as v from 'valibot'
 
 import { AppShell } from '#/components/app-shell'
 import { Error } from '#/components/error'
-import { GiftIdRow } from '#/components/gift-id-row'
+import { CopyGiftId } from '#/components/gift-id-row'
 import { ClockIcon } from '#/components/icons'
+import { Page } from '#/components/page'
 import { buttonVariants } from '#/components/ui/button'
 import { config } from '#/core/brand'
-import { cx } from '#/styles/cx'
 
 const searchSchema = v.object({
   gift: v.optional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9]{1,64}$/u))),
@@ -42,22 +43,17 @@ function ReceiptNotLoaded(props: { gift: string }) {
 
   return (
     <AppShell variant="bare">
-      <div className="flex flex-1 flex-col gap-3.5 px-1 pt-5">
-        <span className="flex size-14 shrink-0 animate-pop items-center justify-center rounded-full bg-confirming-tint text-confirming">
-          <ClockIcon size={26} />
+      <Page className="flex flex-col gap-3 pt-6" width="col">
+        <span aria-hidden className="msg-mark">
+          <ClockIcon size={24} />
         </span>
-        <h1 className="animate-rise text-display tracking-[-0.025em] text-balance [animation-delay:120ms]">
-          We couldn’t load your receipt
-        </h1>
-        <p className="animate-rise text-pretty text-fg-secondary [animation-delay:180ms]">
+        <h1 className="text-display text-balance">We couldn’t load your receipt</h1>
+        <p className="text-pretty text-fg-secondary">
           Your payment may still have gone through.{' '}
           <span className="font-medium text-fg">Please don’t pay again yet.</span>
         </p>
 
-        <ol
-          aria-label="What to do"
-          className="mt-1.5 flex animate-rise flex-col rounded-well bg-well px-4 py-0.5 [animation-delay:220ms]"
-        >
+        <ol aria-label="What to do" className="card rows px-4 py-1">
           {steps.map((step, index) => (
             <Step index={index + 1} key={step.title} title={step.title}>
               {step.lead}
@@ -65,38 +61,37 @@ function ReceiptNotLoaded(props: { gift: string }) {
           ))}
           <Step index={steps.length + 1} title="Still unsure?">
             Email{' '}
-            <a className="text-link hover:text-link-hover" href={mail}>
+            <a className="linkish" href={mail}>
               {config.email.finance}
             </a>{' '}
             with the gift ID below.
           </Step>
         </ol>
 
-        <div className="animate-rise [animation-delay:260ms]">
-          <GiftIdRow id={gift} />
+        <div className="card flex items-center justify-between gap-3 py-1 pr-2 pl-4">
+          <span className="text-fg-secondary">Gift ID</span>
+          <CopyGiftId className="rounded-full px-2 text-fg-secondary" id={gift} />
         </div>
-      </div>
 
-      <div className="flex animate-rise flex-col gap-2 pt-4 pb-5 [animation-delay:300ms]">
         <Link
-          className={cx(buttonVariants.main, 'w-full')}
+          className={`${buttonVariants.main} w-full`}
           params={{ transactionId: gift }}
           to="/transaction/receipt/$transactionId"
         >
           Open the receipt
         </Link>
-        <Link className={cx(buttonVariants.text, 'h-12 w-full text-base')} replace to="/">
+        <Link className={`${buttonVariants.text} w-full`} replace to="/">
           Back to home
         </Link>
-      </div>
+      </Page>
     </AppShell>
   )
 }
 
-function Step(props: { children: React.ReactNode; index: number; title: string }) {
+function Step(props: { children: ReactNode; index: number; title: string }) {
   const { children, index, title } = props
   return (
-    <li className="flex items-start gap-3 border-hairline py-3 not-first:border-t">
+    <li className="flex items-start gap-3 py-3">
       <span
         aria-hidden
         className="flex size-6 shrink-0 items-center justify-center rounded-full bg-raised text-small font-medium"

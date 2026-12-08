@@ -40,13 +40,3 @@ export function CopyGiftId(props: { className?: string; id: string }) {
     </button>
   )
 }
-
-/** The gift ID on its own row, for a page that has nothing else to show of the gift. */
-export function GiftIdRow(props: { id: string }) {
-  return (
-    <div className="flex h-12 items-center justify-between gap-3 rounded-well bg-well pr-1 pl-4">
-      <span className="text-fg-secondary">Gift ID</span>
-      <CopyGiftId className="rounded-full px-3 text-fg-secondary" id={props.id} />
-    </div>
-  )
-}

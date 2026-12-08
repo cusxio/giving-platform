@@ -182,15 +182,15 @@ function ProblemNote(props: { email: string; onTryOther: () => void; problem: Pr
         )}
       </output>
       {problem === 'no-account' ? (
-        <Link className={`${buttonVariants.main} block`} search={{ email }} to="/welcome/signup">
+        <Link className={`${buttonVariants.main} w-full`} search={{ email }} to="/welcome/signup">
           Create an account with this email
         </Link>
       ) : (
-        <Link className={`${buttonVariants.main} block`} search={{ email }} to="/auth/login">
+        <Link className={`${buttonVariants.main} w-full`} search={{ email }} to="/auth/login">
           Sign in with this email
         </Link>
       )}
-      <button className={`${buttonVariants.text} block`} onClick={onTryOther} type="button">
+      <button className={`${buttonVariants.text} w-full`} onClick={onTryOther} type="button">
         Try a different email
       </button>
     </div>
