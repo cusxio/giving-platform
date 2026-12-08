@@ -87,13 +87,19 @@ export function YearsTable(props: { everyYear: EveryYear; hidden: boolean }) {
                     {change.text}
                   </td>
                   <td
-                    className={cx('p-4', isSmall(row.gifts) ? 'text-fg-label' : 'text-fg')}
+                    className={cx(
+                      'p-4 whitespace-nowrap',
+                      isSmall(row.gifts) ? 'text-fg-label' : 'text-fg',
+                    )}
                     data-label="Gifts"
                   >
                     {groupCount(row.gifts)}
                   </td>
                   <td
-                    className={cx('p-4', isSmall(row.donors) ? 'text-fg-label' : 'text-fg')}
+                    className={cx(
+                      'p-4 whitespace-nowrap',
+                      isSmall(row.donors) ? 'text-fg-label' : 'text-fg',
+                    )}
                     data-label="Donors"
                   >
                     {groupCount(row.donors)}
