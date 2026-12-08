@@ -4,7 +4,6 @@
  * wins, because utilities come after components. The sheet's rules live in sheet.css.
  */
 @layer components {
-  /* ---- surfaces ---- */
   .card {
     background-color: var(--color-surface);
     border-radius: var(--radius-card);
@@ -59,7 +58,6 @@
     }
   }
 
-  /* ---- buttons ---- */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -205,6 +203,10 @@
       transform: scale(0.97);
     }
 
+    &:disabled {
+      opacity: 0.4;
+    }
+
     &.glass {
       margin: 0;
       background-color: rgb(0 0 0 / 0.36);
@@ -216,13 +218,11 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-      &:hover {
+      &:hover:not(:disabled) {
         color: var(--color-fg);
       }
     }
   }
-
-  /* ---- choices ---- */
 
   /* A switch between a few choices: the raised pill glides under the labels. */
   .seg {
@@ -505,7 +505,6 @@
     }
   }
 
-  /* ---- status and funds ---- */
   .badge {
     display: inline-flex;
     align-items: center;
@@ -603,7 +602,6 @@
     }
   }
 
-  /* ---- fields ---- */
   .field {
     display: flex;
     align-items: center;
@@ -657,7 +655,6 @@
     }
   }
 
-  /* ---- the shell ---- */
   .shell {
     display: flex;
     flex-direction: column;
@@ -944,7 +941,6 @@
     }
   }
 
-  /* ---- pages ---- */
   .page {
     width: 100%;
     margin: 0 auto;
