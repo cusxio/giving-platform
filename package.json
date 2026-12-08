@@ -9,7 +9,9 @@
     "dev": "vite dev",
     "dev:email": "email dev --dir ./src/modules/auth/emails",
     "preview": "vite preview",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "ui:checks": "node scripts/ui-checks/run.ts",
+    "ui:fixtures": "node scripts/ui-checks/fixtures.ts"
   },
   "dependencies": {
     "@ariakit/react": "^0.4.42",
@@ -73,6 +75,7 @@
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
     "pino-pretty": "^13.2.0",
+    "playwright-core": "1.65.2",
     "rollup-plugin-bundle-stats": "^4.22.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
