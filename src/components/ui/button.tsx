@@ -29,7 +29,7 @@ export function Button(props: ButtonProps) {
   const busy = waiting !== false
   return (
     <BaseButton
-      className={cx(buttonVariants[variant], block && 'block', className)}
+      className={cx(buttonVariants[variant], block && 'w-full', className)}
       disabled={disabled === true || busy}
       focusableWhenDisabled={busy}
       {...rest}

@@ -197,7 +197,7 @@ function Review(props: ReviewProps) {
             </span>
           </p>
           <Link
-            className={cx(buttonVariants.main, 'block')}
+            className={cx(buttonVariants.main, 'w-full')}
             search={{ email: guest.email, ...toSearch(amounts) }}
             to="/auth/login"
           >

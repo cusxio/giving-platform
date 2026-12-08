@@ -3,12 +3,12 @@ import type { ReactNode } from 'react'
 
 import { FundDot } from '#/components/fund-mark'
 import { CopyGiftId } from '#/components/gift-id-row'
-import { LockIcon } from '#/components/icons'
+import { CheckIcon, LockIcon } from '#/components/icons'
 import { buttonVariants } from '#/components/ui/button'
 import { config } from '#/core/brand'
 import type { Fund } from '#/core/brand/funds'
 import { funds } from '#/core/brand/funds'
-import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
+import { createCurrencyFormatter, createDateFormatter, MASKED_AMOUNT } from '#/core/formatters'
 import type { Receipt } from '#/modules/payments'
 import type { FundSearch } from '#/routes/-hooks/fund-search'
 import { cx } from '#/styles/cx'
@@ -24,9 +24,9 @@ export interface ReceiptProps {
   onHiddenChange: (hidden: boolean) => void
 }
 
-const MASK = 'RM •••'
-const whole = createCurrencyFormatter({ showSymbol: true })
 const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
+const figure = createCurrencyFormatter({ decimal: 'always' })
+const dayOnly = createDateFormatter({ day: 'numeric', month: 'short', year: 'numeric' })
 const dateAndTime = createDateFormatter({
   day: 'numeric',
   hour: '2-digit',
@@ -35,7 +35,6 @@ const dateAndTime = createDateFormatter({
   month: 'short',
   year: 'numeric',
 })
-const dayOnly = createDateFormatter({ day: 'numeric', month: 'short', year: 'numeric' })
 const timeOnly = createDateFormatter({ hour: '2-digit', hourCycle: 'h23', minute: '2-digit' })
 
 export const formatTotal = (amount: number) => exact.format(amount)
@@ -43,6 +42,12 @@ export const formatDay = (date: Date) => dayOnly.format(date)
 export const formatTime = (date: Date) => timeOnly.format(date)
 
 const fundOf = (name: string): Fund | undefined => funds.find((fund) => fund === name.toLowerCase())
+
+/** Funds read in Give's order; a fund the app doesn't know goes last. */
+const fundOrder = (name: string) => {
+  const fund = fundOf(name)
+  return fund === undefined ? funds.length : funds.indexOf(fund)
+}
 
 /** The gift's amounts as a giving link, so "Give again" opens the review on them. */
 function sameAmounts(donor: Donor): FundSearch {
@@ -75,138 +80,109 @@ export function FinanceLink(props: { gift: Gift }) {
   )
 }
 
-/** The page: what happened at the top, what to do next at the bottom. */
-export function ReceiptFrame(props: { actions: ReactNode; children: ReactNode }) {
-  return (
-    <>
-      <main className="flex flex-col">{props.children}</main>
-      <div className="mt-auto flex flex-col gap-2 pt-5 pb-6">{props.actions}</div>
-    </>
-  )
+/**
+ * The receipt: one centred column on the bare shell. It holds still when it arrives, even back
+ * from eGHL. Only a gift that went through draws its ring in.
+ */
+export function ReceiptPage(props: { children: ReactNode }) {
+  return <div className="page col stack centre receipt">{props.children}</div>
 }
 
-/** The icon, title and lead of a status. */
-export function StatusHead(props: {
-  children?: ReactNode
-  className?: string
-  lead: ReactNode
-  mark: ReactNode
-  title: string
-}) {
-  const { children, className, lead, mark, title } = props
+/** The ring of a gift that went through: the one thing on the page that moves. */
+export function Ring() {
   return (
-    <div className={cx('flex flex-col items-center gap-3.5 px-2 pb-5 text-center', className)}>
-      {mark}
-      {children}
-      <h1 className="animate-rise text-display tracking-[-0.025em] text-balance [animation-delay:120ms]">
-        {title}
-      </h1>
-      <p className="animate-rise text-pretty text-fg-secondary [animation-delay:180ms]">{lead}</p>
-    </div>
-  )
-}
-
-const tones = {
-  confirming: 'bg-confirming-tint text-confirming',
-  missed: 'bg-missed-tint text-missed',
-  plain: 'bg-raised text-fg',
-  went: 'bg-went-tint text-went',
-}
-
-export function StatusMark(props: {
-  children: ReactNode
-  className?: string
-  tone: keyof typeof tones
-}) {
-  const { children, className, tone } = props
-  return (
-    <span
-      className={cx(
-        'relative flex size-18 shrink-0 animate-pop items-center justify-center rounded-full',
-        tones[tone],
-        className,
-      )}
-    >
-      {children}
+    <span className="ring">
+      <CheckIcon size={20} />
     </span>
   )
 }
 
-/**
- * The funds and amounts for the donor, then the day and the gift ID for anyone. Each fund row
- * rises `rowDelay` ms in, one after another.
- */
-export function GiftCard(
-  props: ReceiptProps & { className?: string; rowDelay?: number; total: boolean },
-) {
-  const { className, donor, gift, hidden, onHiddenChange, rowDelay = 240, total } = props
-  const money = (amount: number) =>
-    hidden ? MASK : (Number.isInteger(amount) ? whole : exact).format(amount)
+/** Every other status is grey: only a payment that went through has a colour. */
+export function Mark(props: { children: ReactNode }) {
+  return <span className="mark">{props.children}</span>
+}
 
+/** The title and the line under it. */
+export function Head(props: { lead: ReactNode; title: string }) {
   return (
-    <section
-      aria-label="Gift details"
-      className={cx(
-        'flex animate-rise flex-col rounded-card border border-hairline bg-surface px-4 py-1',
-        className,
+    <>
+      <h1 className="text-display text-balance">{props.title}</h1>
+      <p className="sub text-pretty text-fg-secondary">{props.lead}</p>
+    </>
+  )
+}
+
+/** The total, large, with the currency small beside it. */
+export function Amount(props: { amount: number; hidden: boolean }) {
+  return (
+    <div className="amount">
+      <small>RM</small>
+      {props.hidden ? '•••' : figure.format(props.amount)}
+    </div>
+  )
+}
+
+/** Each fund and its amount for the donor, with the total when asked, and the privacy switch. */
+export function Lines(props: ReceiptProps & { donor: Donor; total: boolean }) {
+  const { donor, hidden, onHiddenChange, total } = props
+  const money = (amount: number) => (hidden ? MASKED_AMOUNT : exact.format(amount))
+  const items = [...donor.items]
+    // oxlint-disable-next-line unicorn/no-array-sort -- Avoid toSorted until the runtime lib supports it.
+    .sort((a, b) => fundOrder(a.fundName) - fundOrder(b.fundName))
+  return (
+    <section aria-label="Gift details" className="card lines">
+      {items.map((item) => {
+        const fund = fundOf(item.fundName)
+        return (
+          <div className="line" key={item.fundName}>
+            {fund === undefined ? <span aria-hidden className="dot" /> : <FundDot fund={fund} />}
+            <span className="grow">{item.fundName}</span>
+            <span>{money(item.amount)}</span>
+          </div>
+        )
+      })}
+      {total && (
+        <div className="line total">
+          <span className="grow">Total</span>
+          <b>{money(donor.amount)}</b>
+        </div>
       )}
-    >
-      {donor !== null && (
-        <>
-          {donor.items.map((item, index) => {
-            const fund = fundOf(item.fundName)
-            return (
-              <div
-                className="flex h-11 animate-rise items-center gap-2.5"
-                key={item.fundName}
-                style={{ animationDelay: `${rowDelay + index * 70}ms` }}
-              >
-                {fund === undefined ? (
-                  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-fg-label" />
-                ) : (
-                  <FundDot fund={fund} />
-                )}
-                <span className="flex-1 text-fg-chip">{item.fundName}</span>
-                <span className={cx('tabular-nums', hidden && 'text-fg-secondary')}>
-                  {money(item.amount)}
-                </span>
-              </div>
-            )
-          })}
-          {total && (
-            <div className="flex h-11 items-center justify-between border-t border-hairline-strong">
-              <span className="font-medium">Total</span>
-              <span className={cx('text-title tabular-nums', hidden && 'text-fg-secondary')}>
-                {hidden ? MASK : exact.format(donor.amount)}
-              </span>
-            </div>
-          )}
-          {donor.hideAmounts && (
-            <div className="flex h-11 items-center justify-between border-t border-hairline-strong text-small text-fg-secondary">
-              <span>{hidden ? 'Amounts are hidden' : 'Amounts are showing'}</span>
-              <button
-                className="h-11 press px-1 font-medium text-link"
-                onClick={() => {
-                  onHiddenChange(!hidden)
-                }}
-                type="button"
-              >
-                {hidden ? 'Show amounts' : 'Hide amounts'}
-              </button>
-            </div>
-          )}
-        </>
+      {donor.hideAmounts && (
+        <div className="line">
+          <span className="grow">{hidden ? 'Amounts are hidden' : 'Amounts are showing'}</span>
+          <button
+            className="linkish"
+            onClick={() => {
+              onHiddenChange(!hidden)
+            }}
+            type="button"
+          >
+            {hidden ? 'Show amounts' : 'Hide amounts'}
+          </button>
+        </div>
       )}
-      <div
-        className={cx(
-          'flex h-11 items-center justify-between text-small text-fg-label',
-          donor !== null && 'border-t border-hairline-strong',
-        )}
-      >
-        <time dateTime={gift.createdAt.toISOString()}>{dateAndTime.format(gift.createdAt)}</time>
-        <CopyGiftId id={gift.id} />
-      </div>
     </section>
+  )
+}
+
+/** When, and the gift ID to read out to finance. A press on the ID copies it. */
+export function Facts(props: { gift: Gift; withTime: boolean }) {
+  const { gift, withTime } = props
+  return (
+    <div className="card kv">
+      <div>
+        <span>Date</span>
+        <b>
+          <time dateTime={gift.createdAt.toISOString()}>
+            {(withTime ? dateAndTime : dayOnly).format(gift.createdAt)}
+          </time>
+        </b>
+      </div>
+      <div>
+        <span>Reference</span>
+        <CopyGiftId className="-my-[11px] text-fg-label" id={gift.id} />
+      </div>
+    </div>
   )
 }
 
@@ -214,17 +190,17 @@ export function GiftCard(
 export function PrivateNote() {
   return (
     <>
-      <div className="mt-3 flex animate-rise items-start gap-3 rounded-card border border-hairline bg-surface px-4 py-3.5 [animation-delay:240ms]">
-        <LockIcon className="mt-0.5 shrink-0 text-fg-secondary" />
+      <div className="card note">
+        <LockIcon className="text-fg-secondary" size={16} />
         <span className="flex flex-col gap-0.5">
-          <span className="font-medium">The amount and funds are private</span>
-          <span className="text-small text-pretty text-fg-secondary">
+          <b>The amount and funds are private</b>
+          <span>
             They show to the donor only: on the device that gave, for the first day, and after
             signing in.
           </span>
         </span>
       </div>
-      <p className="mt-3.5 animate-rise px-2 text-center text-small text-pretty text-fg-secondary [animation-delay:280ms]">
+      <p className="sub text-small text-pretty text-fg-secondary">
         Gave without an account? Create one with the same email, and this gift appears in your
         history.
       </p>
@@ -249,7 +225,7 @@ export function PrivateActions(props: { gift: Gift }) {
 
 export function BackToHome(props: { label?: string }) {
   return (
-    <Link className={cx(buttonVariants.text, 'h-12 w-full text-base')} replace to="/">
+    <Link className={cx(buttonVariants.text, 'w-full')} replace to="/">
       {props.label ?? 'Back to home'}
     </Link>
   )

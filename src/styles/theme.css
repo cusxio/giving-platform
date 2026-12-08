@@ -153,8 +153,6 @@
   --animate-sheet-up: sheet-up 380ms var(--ease-calm);
   --animate-fade-in: fade-in 220ms var(--ease-calm);
   --animate-pop: pop 420ms var(--ease-calm);
-  --animate-halo: halo 800ms var(--ease-calm) both;
-  --animate-roll: roll 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-shake: shake 360ms var(--ease-calm);
 
   @keyframes swap {
@@ -184,24 +182,6 @@
   @keyframes fade-in {
     from {
       opacity: 0;
-    }
-  }
-
-  @keyframes halo {
-    from {
-      opacity: 0.4;
-      transform: scale(1);
-    }
-    to {
-      opacity: 0;
-      transform: scale(2.1);
-    }
-  }
-
-  /* Each digit column starts on 0 and ends where its own transform puts it. */
-  @keyframes roll {
-    from {
-      transform: translateY(0);
     }
   }
 
