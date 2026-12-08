@@ -80,14 +80,11 @@ export function PeriodPicker(props: PeriodPickerProps) {
       >
         <Popover.Trigger
           aria-label={`Choose dates. Now ${rangeText(period)}`}
-          className={cx(chip, 'group gap-2 bg-well pr-4 text-fg edge-strong')}
+          className={cx(chip, 'gap-2 bg-well pr-4 text-fg edge-strong')}
         >
           <CalendarIcon className="text-fg-secondary" size={16} />
           <span>{rangeText(period, ' – ')}</span>
-          <ChevronDownIcon
-            className="text-fg-label transition-transform duration-220 ease-out group-data-popup-open:rotate-180"
-            size={16}
-          />
+          <ChevronDownIcon className="text-fg-label" size={16} />
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner align="start" collisionPadding={16} sideOffset={8}>

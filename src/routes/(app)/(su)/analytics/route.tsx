@@ -10,9 +10,9 @@ export const Route = createFileRoute('/(app)/(su)/analytics')({
   head: () => ({ meta: [{ title: `Analytics · ${config.entity}` }] }),
 })
 
-/** The lit view changes at once: its colours never fade, as the view switch is a navigation. */
+/** The lit view changes at once, as the view switch is a navigation. Only the hover colour fades in. */
 const view = cx(
-  'flex h-11 press items-center rounded-full px-4 text-small font-medium text-fg-secondary hover:text-fg',
+  'flex h-11 press items-center rounded-full px-4 text-small font-medium text-fg-secondary hover:text-fg hover:[transition:color_160ms_var(--ease-out),transform_120ms_var(--ease-out)]',
   'data-[status=active]:bg-raised data-[status=active]:text-fg',
 )
 
