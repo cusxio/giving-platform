@@ -3,7 +3,7 @@
  * for a gift that went through. Nothing else is a colour. Values are the prototype's (app.css).
  */
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
   /* Only two widths change the layout: 640 turns a sheet into a dialog, 900 the tab bar into a sidebar. */

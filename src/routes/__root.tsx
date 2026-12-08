@@ -1,5 +1,5 @@
 import geistMonoFont from '@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url'
-import geistFont from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url'
+import interFont from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
@@ -23,7 +23,7 @@ export const Route = createRootRouteWithContext<{
   errorComponent: Error,
   head: () => ({
     links: [
-      { rel: 'preload', as: 'font', type: 'font/woff2', href: geistFont, crossOrigin: 'anonymous' },
+      { rel: 'preload', as: 'font', type: 'font/woff2', href: interFont, crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: css },
     ],
     meta: [
@@ -49,11 +49,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           dangerouslySetInnerHTML={{
             __html: `
 @font-face {
-  font-family: 'Geist Variable';
+  font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('${geistFont}') format('woff2-variations');
+  src: url('${interFont}') format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
