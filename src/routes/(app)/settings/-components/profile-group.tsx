@@ -1,142 +1,132 @@
-import { CheckIcon, PencilIcon } from '#/components/icons'
+import type { MouseEvent } from 'react'
+
+import { CheckIcon } from '#/components/icons'
 import { Button } from '#/components/ui/button'
-import type { User } from '#/modules/account'
-import { cx } from '#/styles/cx'
 
-import { Group, divided } from './settings-group'
-import { nameProblem } from './settings-text'
-import { useProfile } from './use-profile'
+import type { Names } from './profile-draft'
+import { Group } from './settings-group'
+import type { Profile } from './use-profile'
 
-const FORM_ID = 'settings-profile'
+/**
+ * Saving or discarding hides the save bar under the focused button, so focus moves to the form
+ * and never drops to the page.
+ */
+const toForm = (form: HTMLFormElement | null) => {
+  form?.focus({ preventScroll: true })
+}
 
-/** The donor's name, which they can change, and the email they sign in with, which they can't here. */
-export function ProfileGroup(props: { user: Pick<User, 'email' | 'firstName' | 'lastName'> }) {
-  const { user } = props
-  const profile = useProfile(user)
-  const { draft, missing, status } = profile
-  const problem = nameProblem(missing)
-
+/**
+ * The donor's name, which they can change, and the email they sign in with. Enter in either
+ * field saves through the save bar's submit button, which names this form.
+ */
+export function ProfileGroup(props: { email: string; profile: Profile }) {
+  const { email, profile } = props
   return (
-    <>
-      <Group
-        aside={
-          status === 'saved' &&
-          !profile.dirty && (
-            <output className="flex h-6 animate-fade-in items-center gap-1 rounded-full bg-went-tint px-2.5 text-[12px] font-medium text-went">
-              <CheckIcon size={12} strokeWidth={2.4} />
-              Saved
-            </output>
-          )
-        }
-        delay={40}
-        footnote={
-          <>
-            {problem !== '' && (
-              <p className="mx-1 mt-2 animate-rise text-small text-missed" role="alert">
-                {problem}
-              </p>
-            )}
-            {status === 'failed' && (
-              <p className="mx-1 mt-2 animate-rise text-small text-missed" role="alert">
-                We couldn&apos;t save your name. Try again in a moment.
-              </p>
-            )}
-          </>
-        }
-        title="Profile"
+    <Group
+      aside={
+        profile.phase === 'saved' && (
+          <output className="badge went">
+            <CheckIcon size={14} />
+            Saved
+          </output>
+        )
+      }
+      note={
+        profile.phase === 'failed' && (
+          <p className="grp-note text-missed" role="alert">
+            We couldn&apos;t save your name. Try again in a moment.
+          </p>
+        )
+      }
+      title="Profile"
+    >
+      <form
+        id="profile"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          const form = event.currentTarget
+          void profile.save().then((saved) => {
+            if (saved) {
+              toForm(form)
+            }
+          })
+        }}
+        tabIndex={-1}
       >
-        <form
-          id={FORM_ID}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault()
-            void profile.save()
-          }}
-        >
-          <NameRow
-            autoComplete="given-name"
-            invalid={missing.first}
-            label="First name"
-            onType={(value) => {
-              profile.type('first', value)
-            }}
-            value={draft.first}
-          />
-          <NameRow
-            autoComplete="family-name"
-            className={divided}
-            invalid={missing.last}
-            label="Last name"
-            onType={(value) => {
-              profile.type('last', value)
-            }}
-            value={draft.last}
-          />
-        </form>
-        <div className={cx('flex min-h-14 flex-col gap-0.5 px-4 py-3', divided)}>
-          <span className="truncate">{user.email}</span>
-          <span className="text-small text-pretty text-fg-secondary">
-            You sign in with this email.
-          </span>
-        </div>
-      </Group>
-
-      {profile.dirty && (
-        <div className="fixed inset-x-3 bottom-3 z-30 mx-auto flex max-w-112 animate-rise items-center justify-between gap-3 rounded-[22px] border border-hairline-strong bg-floating py-2.5 pr-2.5 pl-2 shadow-float backdrop-blur-lg">
-          <button
-            className="h-12 press rounded-full px-3.5 font-medium text-fg-secondary hover:text-fg"
-            onClick={() => {
-              profile.discard()
-            }}
-            type="button"
-          >
-            Discard
-          </button>
-          <Button
-            className="h-12 px-5.5"
-            form={FORM_ID}
-            type="submit"
-            variant="main"
-            waiting={status === 'saving' && 'Saving…'}
-          >
-            Save changes
-          </Button>
-        </div>
-      )}
-    </>
+        <NameRow autoComplete="given-name" field="first" label="First name" profile={profile} />
+        <NameRow autoComplete="family-name" field="last" label="Last name" profile={profile} />
+      </form>
+      <div className="srow">
+        <span className="grow">
+          {email}
+          <small>You sign in with this email.</small>
+        </span>
+      </div>
+    </Group>
   )
 }
 
 function NameRow(props: {
   autoComplete: string
-  className?: string
-  invalid: boolean
+  field: keyof Names
   label: string
-  onType: (value: string) => void
-  value: string
+  profile: Profile
 }) {
-  const { autoComplete, className, invalid, label, onType, value } = props
+  const { autoComplete, field, label, profile } = props
   return (
-    <label
-      className={cx(
-        'flex min-h-14 cursor-text items-center gap-3 px-4 transition-colors duration-160 focus-within:bg-well',
-        invalid && 'shadow-[inset_2px_0_0_var(--color-missed)]',
-        className,
-      )}
-    >
-      <span className="w-24 shrink-0 text-fg-secondary">{label}</span>
+    <label className="srow">
+      <span className="k">{label}</span>
       <input
-        aria-invalid={invalid}
         autoCapitalize="words"
         autoComplete={autoComplete}
-        className="h-13.5 min-w-0 flex-1 bg-transparent text-right caret-link outline-none"
+        className="v"
+        enterKeyHint="done"
         maxLength={32}
+        name={field}
         onChange={(event) => {
-          onType(event.target.value)
+          profile.type(field, event.target.value)
         }}
-        value={value}
+        value={profile.draft[field]}
       />
-      <PencilIcon className="shrink-0 text-fg-label" size={16} />
     </label>
+  )
+}
+
+/**
+ * Discard and Save for a changed name. It stays mounted and toggles `hidden`, so it can fade in
+ * and out, sticky at the foot of the page above the tab bar.
+ */
+export function SaveBar(props: { profile: Profile }) {
+  const { profile } = props
+  const saving = profile.phase === 'saving'
+  const handleDiscard = (event: MouseEvent<HTMLButtonElement>) => {
+    profile.discard()
+    toForm(event.currentTarget.form)
+  }
+  return (
+    <div hidden={!profile.changed} id="savebar">
+      <Button
+        data-act="name-discard"
+        disabled={saving}
+        form="profile"
+        onClick={handleDiscard}
+        type="button"
+        variant="text"
+      >
+        Discard
+      </Button>
+      <Button
+        data-act="name-save"
+        disabled={!profile.complete}
+        form="profile"
+        id="name-save"
+        type="submit"
+        variant="main"
+        waiting={saving && 'Saving…'}
+      >
+        Save changes
+      </Button>
+    </div>
   )
 }
