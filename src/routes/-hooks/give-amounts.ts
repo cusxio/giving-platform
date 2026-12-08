@@ -1,10 +1,11 @@
 import { assertExhaustive } from '#/core/assert-exhaustive'
 import { funds } from '#/core/brand'
 import type { Fund } from '#/core/brand/funds'
+import { createCurrencyFormatter } from '#/core/formatters'
 import { centsToRinggit, ringgitToCents } from '#/core/money'
 import { MAX_FUND_AMOUNT, MIN_FUND_AMOUNT } from '#/modules/payments'
 
-import type { FundSearch, LinkedGift } from './fund-search'
+import type { FundSearch } from './fund-search'
 
 /** The gift being built: each fund's amount in integer cents. A fund with no amount is absent. */
 export type Amounts = Partial<Record<Fund, number>>
@@ -14,6 +15,19 @@ export type AmountsAction =
   | { type: 'fill'; amounts: Amounts }
   | { type: 'remove'; fund: Fund }
   | { type: 'set'; cents: number; fund: Fund }
+
+/** A fund's name as the page shows it: `Tithe`. */
+export const fundLabel = (fund: Fund) => `${fund.charAt(0).toUpperCase()}${fund.slice(1)}`
+
+const whole = createCurrencyFormatter({ showSymbol: true })
+const exact = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
+
+/** `RM 800`, or `RM 40.50` when the amount has sen. */
+export const ringgit = (cents: number) =>
+  (cents % 100 === 0 ? whole : exact).format(centsToRinggit(cents))
+
+/** `RM 840.00`: a total always shows its sen. */
+export const ringgitExact = (cents: number) => exact.format(centsToRinggit(cents))
 
 const MIN_CENTS = ringgitToCents(MIN_FUND_AMOUNT)
 const MAX_CENTS = ringgitToCents(MAX_FUND_AMOUNT)
@@ -69,8 +83,8 @@ export function toSearch(amounts: Amounts): FundSearch {
   )
 }
 
-/** A giving link's amounts in cents. */
-export function centsOf(gift: LinkedGift): Amounts {
+/** A gift named in ringgit, by a giving link or a past gift, in cents. */
+export function centsOf(gift: Partial<Record<Fund, number | string>>): Amounts {
   return Object.fromEntries(
     funds.flatMap((fund) => {
       const typed = gift[fund]

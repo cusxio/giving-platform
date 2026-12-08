@@ -1,10 +1,4 @@
-import { clientTz, differenceInDays } from '#/core/date'
-
-/** Days without a gift after which the give page greets a donor by name. */
-const GAP_DAYS = 90
-
-export const backAfterGap = (lastGiven: Date, today: Date) =>
-  differenceInDays(today, lastGiven) > GAP_DAYS
+import { clientTz } from '#/core/date'
 
 /** The day of the last gift in the church's time zone, such as `8 Oct`, with the year when it isn't this year. */
 const yearOf = (date: Date) =>
