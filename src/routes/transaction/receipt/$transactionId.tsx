@@ -42,46 +42,44 @@ function RouteComponent() {
 
   return (
     <AppShell variant="bare">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        {(() => {
-          switch (data.gift.status) {
-            case 'success': {
-              return <Success {...props} />
-            }
-            case 'pending': {
-              return (
-                <Pending
-                  {...props}
-                  checked={checked}
-                  checking={checking}
-                  onCheck={() => {
-                    setChecking(true)
-                    void refetch().finally(() => {
-                      setChecking(false)
-                      setChecked(true)
-                    })
-                  }}
-                />
-              )
-            }
-            case 'failed': {
-              return <Failed {...props} />
-            }
-            case 'cancelled': {
-              return <Cancelled {...props} />
-            }
-            case 'held': {
-              return <Held {...props} />
-            }
-            case 'refunded': {
-              return <Refunded {...props} />
-            }
-            default: {
-              return assertExhaustive(data.gift.status)
-            }
+      {(() => {
+        switch (data.gift.status) {
+          case 'success': {
+            return <Success {...props} />
           }
-        })()}
-      </div>
+          case 'pending': {
+            return (
+              <Pending
+                {...props}
+                checked={checked}
+                checking={checking}
+                onCheck={() => {
+                  setChecking(true)
+                  void refetch().finally(() => {
+                    setChecking(false)
+                    setChecked(true)
+                  })
+                }}
+              />
+            )
+          }
+          case 'failed': {
+            return <Failed {...props} />
+          }
+          case 'cancelled': {
+            return <Cancelled {...props} />
+          }
+          case 'held': {
+            return <Held {...props} />
+          }
+          case 'refunded': {
+            return <Refunded {...props} />
+          }
+          default: {
+            return assertExhaustive(data.gift.status)
+          }
+        }
+      })()}
     </AppShell>
   )
 }

@@ -23,6 +23,18 @@ export function parseFundSearch(search: Record<string, unknown>): FundSearch {
   return Object.fromEntries(funds.map((fund) => [fund, amountFrom(search[fund])]))
 }
 
+/** Give's search: a gift to review, or one fund's amount sheet (`?sheet=amount&fund=tithe`). */
+export type GiveSearch = FundSearch & { fund?: Fund | undefined; sheet?: 'amount' | undefined }
+
+export function parseGiveSearch(search: Record<string, unknown>): GiveSearch {
+  const fund = funds.find((each) => each === search.fund)
+  return {
+    ...parseFundSearch(search),
+    fund,
+    sheet: search.sheet === 'amount' && fund !== undefined ? 'amount' : undefined,
+  }
+}
+
 export function linkedGift(search: FundSearch): LinkedGift {
   const amounts: LinkedGift = {}
   for (const fund of funds) {

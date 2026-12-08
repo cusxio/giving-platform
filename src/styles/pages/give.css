@@ -1,0 +1,636 @@
+/*
+ * Give, its amount and review sheets, and the receipt, under the prototype's class names
+ * (pages.css), which the browser checks select by.
+ */
+@layer components {
+  /* ---- give ---- */
+
+  /* Give the same again: one row of what the last gift was made of. */
+  .lr > .grow {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .lr-amt {
+    margin-left: auto;
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .lr-ic {
+    display: grid;
+    flex: none;
+
+    & > span {
+      display: grid;
+      place-items: center;
+    }
+
+    & .on {
+      color: var(--color-went);
+    }
+
+    & .off {
+      color: var(--color-fg-secondary);
+    }
+  }
+
+  /* A long gift wraps its funds instead of squeezing them (B07). */
+  .bd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+
+    & span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+  }
+
+  /*
+   * Both states are drawn in one grid cell, so a press changes the row where it is. The leaving
+   * icon shrinks to half and blurs out; the title only fades and blurs.
+   */
+  .lr .swap {
+    display: grid;
+
+    & > * {
+      grid-area: 1 / 1;
+      transition:
+        opacity 220ms var(--ease-out),
+        transform 220ms var(--ease-out),
+        filter 220ms var(--ease-out);
+    }
+  }
+
+  .lr .title > * {
+    transform-origin: left center;
+  }
+
+  .lr[aria-pressed='true'] .lr-ic .off,
+  .lr[aria-pressed='false'] .lr-ic .on {
+    opacity: 0;
+    transform: scale(0.5);
+    filter: blur(2px);
+  }
+
+  .lr[aria-pressed='true'] .title .off,
+  .lr[aria-pressed='false'] .title .on {
+    opacity: 0;
+    filter: blur(2px);
+  }
+
+  /* A fund: a press opens its amount. The row darkens the moment a finger lands (MN-04). */
+  .fund {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 68px;
+    padding: 12px 16px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out);
+
+    & b {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+      font-weight: 500;
+    }
+
+    & .amt {
+      font-size: var(--text-title);
+      line-height: var(--text-title--line-height);
+      font-weight: 500;
+    }
+
+    & .add {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-fg-secondary);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: var(--color-hover);
+      }
+    }
+
+    &:active {
+      background-color: var(--color-well);
+    }
+  }
+
+  /* The total stays in view above the tab bar, and scrolls with the page at its foot. */
+  .totalbar {
+    position: sticky;
+    bottom: var(--above-bar);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 4px;
+    padding: 8px 8px 8px 20px;
+    border-radius: 999px;
+    background-color: var(--color-sheet);
+    box-shadow: var(--shadow-edge), var(--shadow-float);
+
+    & .t {
+      font-size: var(--text-figure);
+      line-height: var(--text-figure--line-height);
+      font-weight: 500;
+    }
+
+    & .linkish {
+      margin-left: 12px;
+    }
+  }
+
+  /* A guest's Give has no tab bar under it. */
+  .shell.bare .totalbar {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+
+  @media (width >= 56.25rem) {
+    .shell.bare .totalbar {
+      bottom: 24px;
+    }
+  }
+
+  /* ---- the amount sheet ---- */
+
+  /*
+   * RM, then the typed amount, centred. The field and its mirror share one grid cell, so the cell
+   * is as wide as the text and the field fills it.
+   */
+  .entry {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    justify-content: center;
+    column-gap: 8px;
+    padding: 12px 0 4px;
+    cursor: text;
+
+    & .rm {
+      grid-area: 1 / 1;
+      color: var(--color-fg-secondary);
+      font-size: var(--text-figure);
+      line-height: var(--text-figure--line-height);
+    }
+
+    & input,
+    & .mirror {
+      grid-area: 1 / 2;
+      padding: 0;
+      font-family: inherit;
+      font-size: var(--text-entry);
+      line-height: var(--text-entry--line-height);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & input {
+      width: 0;
+      min-width: 100%;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--color-fg);
+      text-align: left;
+      caret-color: var(--color-fg);
+
+      &::placeholder {
+        color: var(--color-fg-faint);
+      }
+    }
+
+    /* Two pixels past the text leave the caret room. */
+    & .mirror {
+      padding-right: 2px;
+      visibility: hidden;
+      white-space: pre;
+      pointer-events: none;
+    }
+  }
+
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+
+    & button {
+      height: 44px;
+      border: 0;
+      border-radius: 999px;
+      background-color: var(--color-well);
+      box-shadow: var(--shadow-hair-strong);
+      color: var(--color-fg);
+      font: inherit;
+      font-weight: 500;
+      transition:
+        transform 120ms var(--ease-out),
+        background-color 160ms;
+
+      &:active {
+        transform: scale(0.97);
+      }
+
+      &[aria-pressed='true'] {
+        background-color: var(--color-raised);
+        box-shadow: var(--shadow-edge);
+      }
+    }
+  }
+
+  .hint {
+    color: var(--color-fg-label);
+    font-size: var(--text-small);
+    text-align: center;
+
+    &.bad {
+      color: var(--color-error);
+    }
+  }
+
+  /* ---- the review sheet ---- */
+
+  /* Who gives. A long or unbroken name or email wraps instead of pushing the sheet wide (B05a). */
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+
+    & > .grow {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    & small {
+      display: block;
+      color: var(--color-fg-secondary);
+      font-size: var(--text-small);
+    }
+
+    & .linkish {
+      flex: none;
+      align-self: center;
+    }
+  }
+
+  /* What goes to each fund, then the total. The receipt's card uses the same lines. */
+  .lines {
+    padding: 4px 16px;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+
+    & .grow {
+      flex: 1;
+      min-width: 0;
+      color: var(--color-fg-secondary);
+    }
+
+    &.total {
+      border-top: 0.5px solid var(--color-hairline-strong);
+
+      & .grow {
+        color: var(--color-fg);
+        font-weight: 500;
+      }
+
+      & b {
+        font-size: var(--text-title);
+        font-weight: 500;
+      }
+    }
+  }
+
+  .sheet .lbl {
+    padding: 4px 4px 0;
+  }
+
+  /* Pay with: one row a way to pay, the checked one raised. Its dot is a ring that fills. */
+  .pay {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+
+    & label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      border-radius: var(--radius-item);
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out);
+
+      &:has([data-checked]) {
+        background-color: var(--color-raised);
+        box-shadow: var(--shadow-edge);
+      }
+
+      &:active {
+        background-color: var(--color-raised);
+      }
+    }
+
+    & .grow {
+      flex: 1;
+      min-width: 0;
+    }
+
+    & small {
+      display: block;
+      color: var(--color-fg-label);
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+    }
+
+    & .dot {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid var(--color-fg-label);
+      border-radius: 50%;
+
+      &[data-checked] {
+        border: 6px solid var(--color-fg);
+        background-color: var(--color-page);
+      }
+    }
+
+    & .other {
+      flex: none;
+      width: 34px;
+      height: 24px;
+      border: 1px dashed var(--color-fg-label);
+      border-radius: 4px;
+    }
+  }
+
+  /* A guest's email that has an account: sign in to keep the gift. */
+  .note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    color: var(--color-fg-secondary);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-wrap: pretty;
+
+    & svg {
+      flex: none;
+      margin-top: 1px;
+      color: var(--color-link);
+    }
+
+    & b {
+      color: var(--color-fg);
+      font-weight: 500;
+    }
+  }
+
+  .err {
+    color: var(--color-error);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  /* The review's body while the saved cards load: about its own height, so the sheet holds still. */
+  .review-wait {
+    min-height: 360px;
+  }
+
+  /* A status that needs no colour: grey, as only a payment that went through has one. */
+  .mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: var(--color-well);
+    box-shadow: inset 0 0 0 1.5px var(--color-hairline-strong);
+    color: var(--color-fg-secondary);
+  }
+
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px 0;
+    color: var(--color-fg-label);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    text-align: center;
+  }
+
+  /* ---- the receipt ---- */
+
+  .receipt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-top: 24px;
+    text-align: center;
+
+    /* Cards and actions take the column's width; their text reads from the left. */
+    & .card,
+    & .well,
+    & .btn {
+      align-self: stretch;
+    }
+
+    & .card,
+    & .well {
+      text-align: left;
+    }
+
+    /* An unbroken email wraps instead of widening the page (B05b). */
+    & .sub {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+
+    & .amount {
+      font-size: var(--text-amount);
+      line-height: var(--text-amount--line-height);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+
+      & small {
+        margin-right: 6px;
+        color: var(--color-fg-secondary);
+        font-size: var(--text-figure);
+        font-weight: 400;
+        letter-spacing: 0;
+      }
+    }
+
+    & .lines .dot {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--color-fg-label);
+    }
+
+    & .lines .linkish {
+      margin-left: auto;
+    }
+
+    /* Each step's mark: done, now, still to come. Grey: the payment hasn't gone through yet. */
+    & .steps .line + .line {
+      border-top: 0.5px solid var(--color-hairline);
+    }
+
+    & .step {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border: 1.5px solid var(--color-hairline-strong);
+      border-radius: 50%;
+
+      &.done {
+        border: 0;
+        background-color: var(--color-raised);
+        color: var(--color-fg);
+      }
+
+      &.now {
+        border: 2px solid var(--color-hairline-strong);
+        border-top-color: var(--color-fg-secondary);
+        border-right-color: var(--color-fg-secondary);
+      }
+    }
+
+    & .steps .when {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    & .kv {
+      padding: 4px 16px;
+
+      & > div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 0;
+      }
+
+      & > div + div {
+        border-top: 0.5px solid var(--color-hairline);
+      }
+
+      & span {
+        color: var(--color-fg-secondary);
+      }
+
+      & b {
+        font-weight: 500;
+      }
+    }
+
+    & .told {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 16px;
+    }
+
+    & .record {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px;
+
+      & b {
+        font-weight: 500;
+      }
+    }
+
+    & .note b {
+      color: var(--color-fg);
+    }
+  }
+
+  /* The receipt holds still when it arrives, even on a first load back from eGHL. Important, to
+     win over the reduced-motion page fade in components.css too. */
+  html:not([data-arrived]) .page.receipt {
+    animation: none !important;
+  }
+
+  /* A gift that went through: the ring draws in, the only movement on the page. */
+  .ring {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background-color: var(--color-went-tint);
+    box-shadow: inset 0 0 0 1.5px var(--color-went);
+    color: var(--color-went);
+    animation: ring-in 420ms var(--ease-out) both;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes ring-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The again row's icon and title only fade. */
+  .lr .swap > * {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity 160ms ease !important;
+  }
+
+  /* The ring fades in, and nothing travels. */
+  .ring {
+    animation: ring-fade 160ms ease both !important;
+  }
+}
