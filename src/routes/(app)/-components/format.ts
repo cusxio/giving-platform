@@ -1,9 +1,14 @@
 import { createCurrencyFormatter, createDateFormatter } from '#/core/formatters'
 
-const currency = createCurrencyFormatter({ showSymbol: true })
+const wholeCurrency = createCurrencyFormatter({ maximumFractionDigits: 0, showSymbol: true })
 const exactCurrency = createCurrencyFormatter({ decimal: 'always', showSymbol: true })
 
-export const money = (amount: number, privacyMode: boolean) => currency.format(amount, privacyMode)
+/** Whole ringgit as "RM 840", and any sen to two places, as "RM 1,934.50". */
+export const money = (amount: number, privacyMode: boolean) =>
+  (Number.isInteger(Math.round(amount * 100) / 100) ? wholeCurrency : exactCurrency).format(
+    amount,
+    privacyMode,
+  )
 
 /** A total to the sen, as the hero shows it. */
 export const exactMoney = (amount: number, privacyMode: boolean) =>

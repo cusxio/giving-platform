@@ -1,6 +1,7 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import { Outlet, createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import * as v from 'valibot'
 
+import { Page, PageHead } from '#/components/page'
 import { config } from '#/core/brand'
 import { funds } from '#/core/brand/funds'
 import { clientTz, now } from '#/core/date'
@@ -9,7 +10,7 @@ import { useAuthUser } from '#/modules/account'
 import { availableYearsQuery, giftsQuery } from '#/modules/history'
 
 import { GiftsEmpty } from './-components/gifts-empty'
-import { FundChips, YearSegments } from './-components/gifts-filters'
+import { GiftsTools } from './-components/gifts-filters'
 import { GiftsList } from './-components/gifts-list'
 import { giftsView } from './-components/gifts-view'
 
@@ -20,11 +21,7 @@ const year = v.pipe(
   v.minValue(2000),
   v.check((value) => value <= now(clientTz).getFullYear() + 1),
 )
-const searchSchema = v.object({
-  fund: v.optional(v.picklist(funds)),
-  page: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(2))),
-  year: v.optional(v.union([year, v.literal('all')])),
-})
+const searchSchema = v.object({ fund: v.optional(v.picklist(funds)), year: v.optional(year) })
 type GiftsSearch = v.InferOutput<typeof searchSchema>
 
 /** Each field is read on its own, so one bad value doesn't drop the others. */
@@ -33,14 +30,14 @@ function parseSearch(search: Record<string, unknown>): GiftsSearch {
     const parsed = v.safeParse(searchSchema.entries[key], search[key])
     return parsed.success ? (parsed.output as GiftsSearch[K]) : undefined
   }
-  return { fund: pick('fund'), page: pick('page'), year: pick('year') }
+  return { fund: pick('fund'), year: pick('year') }
 }
 
-/** The years a donor can pick, newest first, with every year when there is more than one. */
+/** This year and every year with a gift that went through, newest first. */
 function yearChoices(currentYear: number, dataYears: readonly number[]) {
   const years = [...new Set([currentYear, ...dataYears])]
   years.sort((a, b) => b - a)
-  return years.length > 1 ? [...years, 'all' as const] : years
+  return years
 }
 
 export const Route = createFileRoute('/(app)/transactions')({
@@ -66,11 +63,11 @@ export const Route = createFileRoute('/(app)/transactions')({
       ...availableYearsQuery(userId, journey),
       staleTime: 'static',
     })
-    const years: readonly (number | 'all')[] = yearChoices(currentYear, dataYears)
+    const years = yearChoices(currentYear, dataYears)
     if (!years.includes(effectiveYear) || deps.year === currentYear) {
       throw redirect({
         replace: true,
-        search: (prev) => ({ ...prev, page: undefined, year: undefined }),
+        search: (prev) => ({ ...prev, year: undefined }),
         to: '/transactions',
       })
     }
@@ -80,7 +77,7 @@ export const Route = createFileRoute('/(app)/transactions')({
 })
 
 function RouteComponent() {
-  const { fund, page = 1 } = Route.useSearch()
+  const { fund } = Route.useSearch()
   const { currentYear, years } = Route.useLoaderData()
   const { year = currentYear } = Route.useLoaderDeps()
   const {
@@ -88,30 +85,42 @@ function RouteComponent() {
     userSettings: { privacyMode },
   } = useAuthUser()
   const { data: gifts } = useSuspenseQueryDeferred(giftsQuery(userId, journey, year))
+  const navigate = useNavigate({ from: Route.fullPath })
 
+  // Nothing moves on a pick: the list is redrawn in place and the page keeps its scroll.
+  const pick = (next: GiftsSearch) => {
+    void navigate({ replace: true, resetScroll: false, search: (prev) => ({ ...prev, ...next }) })
+  }
   const neverGave = years.length === 1 && gifts.length === 0
 
   return (
-    <div className="mx-auto flex w-full max-w-118 flex-col">
-      <header className="flex animate-rise flex-col gap-0.5 pt-4 pb-5">
-        <h1 className="text-[28px] font-medium tracking-[-0.02em]">Gifts</h1>
-        {neverGave && <p className="text-fg-secondary">No gifts yet</p>}
-      </header>
+    <Page className="gifts" width="mid">
+      <PageHead title="Gifts" />
       {neverGave ? (
         <GiftsEmpty />
       ) : (
         <>
-          <YearSegments year={year} years={years} />
-          <FundChips fund={fund} />
+          <GiftsTools
+            fund={fund}
+            onFund={(next) => {
+              pick({ fund: next })
+            }}
+            onYear={(next) => {
+              pick({ year: next === currentYear ? undefined : next })
+            }}
+            year={year}
+            years={years}
+          />
           <GiftsList
+            current={year === currentYear}
             fund={fund}
             privacyMode={privacyMode}
-            view={giftsView(gifts, fund, page)}
+            view={giftsView(gifts, fund)}
             year={year}
           />
         </>
       )}
       <Outlet />
-    </div>
+    </Page>
   )
 }

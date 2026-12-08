@@ -3,6 +3,7 @@
 @import './components.css';
 @import './sheet.css';
 @import './pages/you.css';
+@import './pages/gifts.css';
 
 @layer base {
   html {

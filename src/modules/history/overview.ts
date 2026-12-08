@@ -298,7 +298,7 @@ function allRhythm(gifts: readonly Gift[], now: TZDate) {
 }
 
 /** A gift's amounts per fund that still takes gifts, as a giving link reads them, or `null` when none does. */
-export function giveSearch(items: readonly { amount: number; fundName: string }[]) {
+function giveSearch(items: readonly { amount: number; fundName: string }[]) {
   const cents = new Map<Fund, number>()
   for (const item of items) {
     const fund = fundOf(item.fundName)

@@ -1,0 +1,163 @@
+/*
+ * Gifts and the gift sheet, under the prototype's class names, which the browser checks select by.
+ */
+@layer components {
+  /* A sideways fling at the end of the chips never moves the page or goes back. */
+  .gifts .filter {
+    overscroll-behavior-x: contain;
+  }
+
+  /* A gift in a list: names and amount on a phone, five columns on a desk. */
+  .g-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'what amt'
+      'what st';
+    align-items: center;
+    column-gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 16px;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 160ms var(--ease-out);
+
+    &:active {
+      background-color: var(--color-well);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:active) {
+        background-color: var(--color-hover);
+      }
+    }
+  }
+
+  .g-what {
+    grid-area: what;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+
+    /* The dots take one width whatever the count, so every name starts at one x (F11). */
+    & .dots {
+      flex: none;
+      width: 20px;
+    }
+
+    & .grow {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Fund names take two lines before they are cut. */
+    & b {
+      display: -webkit-box;
+      overflow: hidden;
+      font-weight: 500;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    & small {
+      display: block;
+      color: var(--color-fg-label);
+      font-size: var(--text-small);
+      line-height: var(--text-small--line-height);
+    }
+  }
+
+  .g-what .when + .part::before {
+    content: ' \00b7  ';
+    white-space: pre;
+  }
+
+  .g-amt {
+    grid-area: amt;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .g-st {
+    grid-area: st;
+    text-align: right;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .g-date,
+  .g-ref {
+    display: none;
+  }
+
+  .g-ref {
+    color: var(--color-fg-label);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--text-mono--line-height);
+  }
+
+  .g-row.confirming .g-amt {
+    color: var(--color-fg-secondary);
+  }
+
+  .g-row.missed .g-amt,
+  .g-row.refunded .g-amt {
+    color: var(--color-fg-label);
+    text-decoration: line-through;
+  }
+
+  @media (width >= 56.25rem) {
+    /* A 20-character gift ID and a seven-figure amount each fit their column (B03). */
+    .g-row {
+      grid-template-columns: 76px minmax(0, 1fr) 132px 144px 136px;
+      grid-template-areas: 'date what st ref amt';
+      min-height: 52px;
+    }
+
+    .g-date {
+      display: block;
+      grid-area: date;
+      color: var(--color-fg-secondary);
+    }
+
+    .g-ref {
+      display: block;
+      grid-area: ref;
+      text-align: right;
+    }
+
+    .g-what small .when {
+      display: none;
+    }
+
+    .g-what .when + .part::before {
+      content: none;
+    }
+
+    .g-what small:not(:has(.part)) {
+      display: none;
+    }
+  }
+
+  /* The gift's sheet. */
+  .detail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .kv > div + div {
+    border-top: 0.5px solid var(--color-hairline);
+  }
+}
