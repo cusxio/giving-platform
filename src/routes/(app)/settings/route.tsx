@@ -116,7 +116,7 @@ function PoliciesGroup() {
 function StaffGroup() {
   return (
     <Group className="lg:hidden" title="Staff">
-      <Link className="srow" to="/analytics">
+      <Link className="srow" search={{ end: undefined, start: undefined }} to="/analytics/period">
         <TrendIcon />
         <span className="grow">Analytics</span>
         <ChevronRightIcon size={14} />
