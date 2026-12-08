@@ -99,9 +99,6 @@ export const BAND_LABELS: Record<GiftBand, string> = {
 export function giftSizesTakeaway(sizes: Analytics['giftSizes']) {
   const gifts = sizes.reduce((sum, size) => sum + size.gifts, 0)
   const money = sizes.reduce((sum, size) => sum + size.amount, 0)
-  if (gifts === 0) {
-    return 'No gifts in this period.'
-  }
   const large = sizes.filter((size) => size.band === '500-999' || size.band === '1000-plus')
   const largeGifts = large.reduce((sum, size) => sum + size.gifts, 0)
   const largeMoney = large.reduce((sum, size) => sum + size.amount, 0)

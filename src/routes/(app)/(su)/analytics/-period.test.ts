@@ -58,12 +58,58 @@ const analytics: Analytics = {
   whenPeopleGive: [{ block: 3, gifts: 14, weekday: 7 }],
 }
 
+const none = { prior: 0, value: 0 }
+
+/** A period before the first gift: every figure is zero. */
+const empty: Analytics = {
+  ...analytics,
+  donors: {
+    ...analytics.donors,
+    change: { less: 0, more: 0, same: 0 },
+    gaveAgain: { ...analytics.donors.gaveAgain, firstTime: null },
+    nextGift: { prior: { gifts: 0, medianDays: 0 }, value: { gifts: 0, medianDays: 0 } },
+    notYet: 0,
+    regular: { donors: 0, minMonths: 6, shareOfMoney: 0 },
+    secondGift: {
+      ...analytics.donors.secondGift,
+      prior: { gaveAgain: 0, of: 0 },
+      value: { gaveAgain: 0, of: 0 },
+    },
+    segments: { cameBack: 0, new: 0, returning: 0 },
+  },
+  funds: [],
+  giftSizes: analytics.giftSizes.map((size) => ({
+    ...size,
+    amount: 0,
+    gifts: 0,
+    priorAmount: 0,
+    priorGifts: 0,
+  })),
+  kpis: {
+    donors: none,
+    gaveAgain: { prior: null, value: null },
+    gifts: none,
+    medianGift: none,
+    received: none,
+  },
+  monthly: [],
+  monthlyLastYear: [],
+  payments: [],
+  signedInGuest: { guest: { amount: 0, gifts: 0 }, user: { amount: 0, gifts: 0 } },
+  whenPeopleGive: [],
+}
+
+const shown = { data: analytics }
+
 vi.mock<typeof AnalyticsModule>(import('#/modules/analytics'), async (actual) => {
   const module = await actual()
   return {
     ...module,
     analyticsQuery: (search) =>
-      queryOptions({ ...module.analyticsQuery(search), queryFn: () => Promise.resolve(analytics) }),
+      queryOptions({
+        ...module.analyticsQuery(search),
+        queryFn: () => Promise.resolve(shown.data),
+      }),
   }
 })
 
@@ -78,7 +124,8 @@ const DEPS = { end: undefined, start: undefined }
 
 vi.spyOn(Route, 'useSearch').mockReturnValue(DEPS)
 
-async function firstRender(privacyMode: boolean) {
+async function firstRender(privacyMode: boolean, data = analytics) {
+  shown.data = data
   const queryClient = new QueryClient()
   queryClient.setQueryData(currentUserQuery().queryKey, {
     type: 'SUCCESS',
@@ -146,5 +193,16 @@ describe('the period tab', () => {
 
     expect(page).toContain('RM •••')
     expect(withoutBands).not.toMatch(/RM\s?\d/u)
+  })
+
+  it('says once in each panel that a period has no gifts, and gives no usual gift', async () => {
+    expect.hasAssertions()
+
+    const page = await firstRender(false, empty)
+
+    expect(page.match(/No gifts in this period\./gu)).toHaveLength(3)
+    expect(page).toMatch(/Usual gift \(median\)\s+— under 10\s+Received each month/u)
+    expect(page).not.toContain('Returning')
+    expect(page).not.toContain('Under RM 50')
   })
 })

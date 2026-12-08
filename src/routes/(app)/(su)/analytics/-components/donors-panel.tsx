@@ -77,57 +77,62 @@ function groupsOf(donors: Analytics['donors']): Group[] {
 export function DonorsPanel(props: {
   donors: Analytics['donors']
   gaveAgain: Analytics['kpis']['gaveAgain']
+  gifts: number
 }) {
-  const { donors, gaveAgain } = props
+  const { donors, gaveAgain, gifts } = props
   return (
     <Card aria-labelledby="donors-title" className="flex flex-col overflow-hidden">
       <h2 className="px-6 pt-6 pb-3 text-title" id="donors-title">
         Donors
       </h2>
-      <div className="px-2">
-        <table className="w-full border-collapse tabular-nums">
-          <thead>
-            <tr>
-              <th className={cx(TH, 'text-left')} scope="col">
-                Group
-              </th>
-              <th className={cx(TH, 'text-right')} scope="col">
-                This period
-              </th>
-            </tr>
-          </thead>
-          {groupsOf(donors).map((group) => (
-            <tbody key={group.name}>
-              <tr className="rule-t-strong">
-                <th
-                  className="px-4 pt-4 pb-1.5 text-left text-small font-medium text-fg-secondary"
-                  colSpan={2}
-                  scope="colgroup"
-                >
-                  {group.name}
+      {gifts === 0 ? (
+        <p className="px-6 py-8 text-center text-fg-secondary">No gifts in this period.</p>
+      ) : (
+        <div className="px-2">
+          <table className="w-full border-collapse tabular-nums">
+            <thead>
+              <tr>
+                <th className={cx(TH, 'text-left')} scope="col">
+                  Group
+                </th>
+                <th className={cx(TH, 'text-right')} scope="col">
+                  This period
                 </th>
               </tr>
-              {group.rows.map((row) => (
-                <tr className="rule-t" key={row.name}>
-                  <th className="px-4 py-3 text-left font-normal max-sm:w-1/2" scope="row">
-                    {row.name}
+            </thead>
+            {groupsOf(donors).map((group) => (
+              <tbody key={group.name}>
+                <tr className="rule-t-strong">
+                  <th
+                    className="px-4 pt-4 pb-1.5 text-left text-small font-medium text-fg-secondary"
+                    colSpan={2}
+                    scope="colgroup"
+                  >
+                    {group.name}
                   </th>
-                  <td className="px-4 py-3 text-right sm:whitespace-nowrap">
-                    <span className={row.readout.small ? 'text-fg-label' : 'font-medium'}>
-                      {row.readout.value}
-                    </span>
-                    {row.readout.lines.map((line) => (
-                      <span className="block text-small text-fg-label" key={line}>
-                        {line}
-                      </span>
-                    ))}
-                  </td>
                 </tr>
-              ))}
-            </tbody>
-          ))}
-        </table>
-      </div>
+                {group.rows.map((row) => (
+                  <tr className="rule-t" key={row.name}>
+                    <th className="px-4 py-3 text-left font-normal max-sm:w-1/2" scope="row">
+                      {row.name}
+                    </th>
+                    <td className="px-4 py-3 text-right sm:whitespace-nowrap">
+                      <span className={row.readout.small ? 'text-fg-label' : 'font-medium'}>
+                        {row.readout.value}
+                      </span>
+                      {row.readout.lines.map((line) => (
+                        <span className="block text-small text-fg-label" key={line}>
+                          {line}
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
       <div className="mx-4 mt-2 mb-4 flex flex-col gap-1.5 rounded-well bg-well px-4 py-4">
         <span className="font-medium">{gaveAgainText(gaveAgain.value, gaveAgain.prior)}</span>
         <span className="text-small text-pretty text-fg-secondary">
