@@ -2,11 +2,11 @@ import { Link } from '@tanstack/react-router'
 
 import { RepeatIcon } from '#/components/icons'
 import type { Overview } from '#/modules/history'
+import { centsOf } from '#/routes/-hooks/give-amounts'
 
 import { dayMonth, money } from '../../-components/format'
 import { FundInk } from '../../-components/fund-dot'
 
-import { giveFill } from './give-fill'
 import { closedFundsNote } from './overview-words'
 
 /** The last gift that went through, and the way back to Give with its amounts filled in. */
@@ -17,7 +17,7 @@ export function AgainRow(props: { gift: NonNullable<Overview['giveAgain']>; hidd
   const note = closedFundsNote(gift.items)
   return (
     <>
-      <Link className="card lr" data-act="again" state={{ giveFill: giveFill(gift.give) }} to="/">
+      <Link className="card lr" data-act="again" state={{ giveFill: centsOf(gift.give) }} to="/">
         <span className="grow">
           <span className="lbl">Your last gift · {dayMonth.format(gift.date)}</span>
           <b className="text-title">Give the same again</b>

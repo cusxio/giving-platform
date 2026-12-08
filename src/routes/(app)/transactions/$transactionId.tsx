@@ -2,18 +2,14 @@ import { createFileRoute, useLocation, useNavigate, useRouter } from '@tanstack/
 import { useRef, useState } from 'react'
 
 import { Sheet } from '#/components/ui/sheet'
-import type { Fund } from '#/core/brand/funds'
 import { useSuspenseQueryDeferred } from '#/hooks/use-suspense-query-deferred'
 import { useAuthUser } from '#/modules/account'
 import { transactionQuery } from '#/modules/history'
 
 import { GiftSheetBody } from './-components/gift-sheet'
 
-// Give declares `giveFill` too (ARCH section 9); the two declarations are the same type, so they merge.
 declare module '@tanstack/react-router' {
   interface HistoryState {
-    /** Integer cents by fund, for Give to fill in once on arrival. */
-    giveFill?: Partial<Record<Fund, number>>
     /** The gift's sheet was opened from the gifts list, so closing it goes back there. */
     fromGifts?: true
   }

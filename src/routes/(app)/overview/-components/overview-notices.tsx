@@ -2,10 +2,10 @@ import { Link } from '@tanstack/react-router'
 
 import { cardLabel } from '#/components/ui/payment-methods'
 import type { Overview } from '#/modules/history'
+import { centsOf } from '#/routes/-hooks/give-amounts'
 
 import { dayMonth, money } from '../../-components/format'
 
-import { giveFill } from './give-fill'
 import { MONTHS, andList } from './overview-words'
 
 /** The newest gift, while it is unsettled. A gift that went through says nothing here. */
@@ -27,7 +27,7 @@ export function GiftNotice(props: { gift: NonNullable<Overview['notice']>; hidde
         <Link
           className="btn second"
           data-act="again"
-          state={{ giveFill: giveFill(gift.give) }}
+          state={{ giveFill: centsOf(gift.give) }}
           to="/"
         >
           Try again
