@@ -77,6 +77,10 @@ function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement 
   const [typed, setTyped] = useState(
     () => draft ?? (cents === undefined ? '' : String(centsToRinggit(cents))),
   )
+  // Decided once per opening: Done sets the amount before the sheet leaves, and a Remove button
+  // appearing then would grow the closing sheet.
+  // oxlint-disable-next-line react/hook-use-state -- Read once per opening and never set.
+  const [removable] = useState(cents !== undefined)
   const hint = useId()
   const ok = draftCents(typed)
   const bad = typed !== '' && ok === null
@@ -154,7 +158,7 @@ function AmountEntry(props: AmountEditing & { input: RefObject<HTMLInputElement 
       >
         Done
       </Button>
-      {cents !== undefined && (
+      {removable && (
         <Button block data-act="amt-remove" onClick={onRemove} variant="text">
           Remove from this gift
         </Button>
