@@ -1,6 +1,6 @@
 import type { Analytics } from '#/modules/analytics'
 
-import { changeOver, changeText, count, exactMoney, money } from './format'
+import { UNDER_TEN, changeOver, changeText, count, exactMoney, isSmall, money } from './format'
 import type { Kpi } from './kpi-tiles'
 import { KpiTiles } from './kpi-tiles'
 
@@ -26,12 +26,15 @@ export function KpiRow(props: { hidden: boolean; kpis: Analytics['kpis'] }) {
       note: `· ${count.format(donors.prior)} last year`,
       value: count.format(donors.value),
     },
-    {
-      change: changeOver(gifts, changeText(medianGift.value, medianGift.prior)),
-      label: 'Usual gift (median)',
-      note: `· ${exactMoney(medianGift.prior, hidden)} last year`,
-      value: exactMoney(medianGift.value, hidden),
-    },
+    // Under 10 gifts the median is a dash, as in the years table.
+    isSmall(gifts.value)
+      ? { label: 'Usual gift (median)', value: UNDER_TEN }
+      : {
+          change: changeOver(gifts, changeText(medianGift.value, medianGift.prior)),
+          label: 'Usual gift (median)',
+          note: `· ${exactMoney(medianGift.prior, hidden)} last year`,
+          value: exactMoney(medianGift.value, hidden),
+        },
   ]
   return <KpiTiles kpis={kpis} minWidth={220} />
 }
