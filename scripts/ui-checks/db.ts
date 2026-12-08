@@ -103,6 +103,15 @@ export async function writeFixtures() {
       )
       const userId = rows[0]?.id
       await client.query('insert into user_settings (user_id) values ($1)', [userId])
+      // The card goes with the user when clearFixtures deletes it (on delete cascade).
+      if (user.card !== undefined) {
+        const { exp, holder, mask, token, type } = user.card
+        await client.query(
+          `insert into saved_payment_methods (token, token_type, user_id, card_holder, card_no_mask, card_exp, card_type, last_used_at)
+           values ($1, 'OCP', $2, $3, $4, $5, $6, now())`,
+          [token, userId, holder, mask, exp, type],
+        )
+      }
       for (const gift of user.gifts) {
         const items = Object.entries(gift.parts).map(([fund, ringgit]) => {
           const id = fundId.get(fund)
