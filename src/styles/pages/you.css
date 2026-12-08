@@ -1,0 +1,140 @@
+/* The You page: its groups of rows, the name form and the save bar. */
+@layer components {
+  .grp {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .grp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+    padding: 0 4px;
+
+    /* "Saved" fades in and stays until the next keystroke. */
+    & .badge {
+      animation: fade 220ms var(--ease-out) both;
+    }
+  }
+
+  .grp-note {
+    padding: 0 4px;
+    color: var(--color-fg-label);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  /* .srow sets a zero border after .rows draws its hairline, so the rows draw it back. */
+  .rows > :is(.srow, form) + .srow {
+    border-top-width: 0.5px;
+  }
+
+  /* The name form is one child of the card, so its rows divide and round themselves. */
+  .rows > form {
+    & > * + * {
+      border-top: 0.5px solid var(--color-hairline);
+    }
+
+    & > :first-child {
+      border-top-left-radius: inherit;
+      border-top-right-radius: inherit;
+    }
+  }
+
+  label.srow {
+    cursor: text;
+    transition: background-color 160ms;
+
+    &:focus-within {
+      background-color: var(--color-well);
+    }
+  }
+
+  .srow .k {
+    flex: none;
+    width: 96px;
+    color: var(--color-fg-secondary);
+  }
+
+  .srow .v {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    text-align: right;
+    caret-color: var(--color-link);
+  }
+
+  /* 17px on a touch screen, so iOS never zooms on focus (MN-01). */
+  @media (pointer: coarse) {
+    .srow .v {
+      font-size: 1.0625rem;
+    }
+  }
+
+  #profile:focus {
+    outline: 0;
+  }
+
+  /*
+   * Sticky at the foot of the page, clear of the tab bar on a phone and 24px up on a desk. It
+   * rises 8px and fades in over 220ms, and leaves the same way over 160ms. display moves with
+   * it, so a closed bar takes no space.
+   */
+  #savebar {
+    position: sticky;
+    z-index: 20;
+    bottom: var(--above-bar);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 4px;
+    padding: 8px 8px 8px 12px;
+    border-radius: 999px;
+    background-color: var(--color-sheet);
+    box-shadow: var(--shadow-edge), var(--shadow-float);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 220ms var(--ease-out),
+      display 220ms allow-discrete;
+
+    & .btn.main {
+      height: 48px;
+    }
+
+    &[hidden] {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition-duration: 160ms;
+    }
+  }
+
+  @starting-style {
+    #savebar {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* Under reduced motion the bar and Saved still arrive gently: a fade, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  #savebar,
+  #savebar[hidden] {
+    transform: none;
+    transition:
+      opacity 160ms ease,
+      display 160ms allow-discrete !important;
+  }
+
+  .grp-top .badge {
+    animation: fade 160ms ease both !important;
+  }
+}
