@@ -8,7 +8,7 @@ import { fundOf } from '#/modules/history'
 
 import { dayMonth, money } from '../../-components/format'
 
-/** The row's class, which colours its amount: confirming in grey, missed and refunded struck. */
+/** The row's class, as the Gifts page's rows take it: confirming in grey, missed and refunded struck. */
 const TONE: Record<TransactionStatus, string> = {
   cancelled: 'missed',
   failed: 'missed',
@@ -39,7 +39,9 @@ export function RecentGifts(props: { gifts: Overview['recent']; hidden: boolean 
               <FundDots funds={gift.funds.flatMap((name) => fundOf(name) ?? [])} />
               <span className="grow">
                 <b>{gift.funds.length > 0 ? gift.funds.join(', ') : 'Gift'}</b>
-                <small>{date}</small>
+                <small>
+                  <span className="when">{date}</span>
+                </small>
               </span>
             </span>
             <span className="g-st">
